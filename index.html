@@ -352,8 +352,8 @@ const maps=[
  ['Production Floor',-15,-10,'Assemble toys'],['Packaging',0,-10,'Wrap gifts'],['Conveyor Room',15,-10,'Sync belt'],['Workshop',-15,10,'Tune robots'],['Control Centre',0,10,'Boot console'],['Storage',15,10,'Sort crates']],
  [[-8,-10,2,8],[8,-10,2,8],[-8,10,2,8],[8,10,2,8],[-14,0,10,2],[14,0,10,2],[0,-6,7,1],[0,6,7,1]]]
 ];
-const colors=['#ff98bb','#97cfff','#a5efc5','#ffe080','#c2a3ff','#ff956f','#f7f4ff','#88e3ea'];
-const closet={species:['Bun','Kit','Pup','Axolotl','Bear'],color:colors,pattern:['Plain','Snow bib','Freckles','Tiger'],eyes:['Midnight','Ocean','Emerald','Dreamy'],face:['Smile','Mischief','Surprise','Fangs'],hat:['None','Sprout','Crown','Party','Halo'],glasses:['None','Round','Shades','Stardust'],accessory:['None','Scarf','Bow tie','Pearls','Headphones'],outfit:['None','Sailor','Explorer','Superhero','Royal']};
+const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
+const closet={species:['Bunny','Panda','Cat','Bear','Duck','Sheep'],color:colors,pattern:['Plain','Snow bib','Freckles','Blaze'],eyes:['Sparkle','Ocean','Starry','Happy'],face:['Smile','Cat smile','Wink joy','Playful'],hat:['None','Sprout','Cap','Crown','Halo'],glasses:['None','Round','Shades','Stardust'],accessory:['None','Scarf','Bow tie','Backpack','Headphones'],outfit:['Signature','Pink Hoodie','Sky Hoodie','Royal Cape','Star Hoodie']};
 const basic=Object.fromEntries(Object.keys(closet).map(k=>[k,0]));
 function need(k,i){return ['hat','glasses','accessory','outfit'].includes(k)&&i>=3?i-1:1}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -385,6 +385,7 @@ function clearLine(m,a,b,pad=.57){
 }
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 let initializeApp,getApps,getApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence
 let getDatabase,ref,get,update,onValue,onChildAdded,onDisconnect,set,remove,push,runTransaction,serverTimestamp,rtQuery,orderByChild,limitToLast
 let getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs
@@ -711,6 +712,18 @@ const R=new T.WebGLRenderer({canvas,antialias:!!opt.aa,alpha:true,powerPreferenc
  }catch{}
 })()
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(47,1,.06,gfxPresets[opt.preset]?.far||96),v3=(...a)=>new T.Vector3(...a)
+R.outputColorSpace=T.SRGBColorSpace
+let envTex=null
+try{
+ if(!isSoftwareGl){
+  const pmrem=new T.PMREMGenerator(R),roomEnv=new RoomEnvironment()
+  const rtEnv=pmrem.fromScene(roomEnv,.04)
+  envTex=rtEnv.texture
+  scene.environment=envTex
+  scene.environmentIntensity=.38
+  roomEnv.dispose();pmrem.dispose()
+ }
+}catch{}
 const hemi=new T.HemisphereLight(0xfffaff,0xb0a1e8,1.7)
 const key=new T.DirectionalLight(0xffedd9,2.05);key.position.set(-4,8,6);scene.add(key.target)
 key.shadow.camera.near=1;key.shadow.camera.far=36;key.shadow.camera.left=-13;key.shadow.camera.right=13;key.shadow.camera.top=13;key.shadow.camera.bottom=-13;key.shadow.bias=-0.0006
@@ -731,7 +744,7 @@ function batch(g){
  const groups=new Map(),kids=[...g.children]
  for(let i=0;i<kids.length;i++){
   const o=kids[i]
-  if(o.isMesh&&!o.isInstancedMesh&&!o.material.map){
+  if(o.isMesh&&!o.isInstancedMesh&&!o.material.map&&!o.userData?.noBatch){
    const id=o.geometry.id+'-'+o.material.id
    let list=groups.get(id)
    if(!list){list=[];groups.set(id,list)}
@@ -750,73 +763,582 @@ function wipe(g){g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData?.
 function shadow(g,x,z,size){const o=mesh(g,smallGeo,shadowMat,x,.028,z,size,.022,size*.82);return o}
 const shadowMat=new T.MeshBasicMaterial({color:0x342558,transparent:true,opacity:.18,depthWrite:false})
 const ink='#342343',cream='#fff7ea',pink='#ff749d',gold='#ffbf40'
+
+// Shared procedural textures, geometries, and materials for the 6 collectible plush species
+const plushTex=(()=>{
+ const make=(sz,draw,srgb=false,rep=1)=>{
+  const c=document.createElement('canvas');c.width=sz;c.height=sz
+  draw(c.getContext('2d'),sz)
+  const tx=new T.CanvasTexture(c)
+  tx.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace
+  if(rep>1){tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(rep,rep)}
+  tx.anisotropy=Math.min(4,R.capabilities?.getMaxAnisotropy?.()||1)
+  return tx
+ }
+ const fur=make(128,(ctx,s)=>{
+  ctx.fillStyle='#808080';ctx.fillRect(0,0,s,s)
+  for(let i=0;i<900;i++){
+   const x=(Math.sin(i*12.9898)*43758.5453%1+1)%1*s,y=(Math.sin(i*78.233)*43758.5453%1+1)%1*s
+   const r=1.2+((i*17)%10)*.28,v=i%2?210:55
+   ctx.fillStyle='rgba('+v+','+v+','+v+',0.24)'
+   ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill()
+  }
+ },false,3)
+ const fleece=make(128,(ctx,s)=>{
+  ctx.fillStyle='#828282';ctx.fillRect(0,0,s,s)
+  for(let y=0;y<s;y+=4)for(let x=0;x<s;x+=4){
+   ctx.fillStyle=((x+y)%8===0)?'rgba(255,255,255,0.22)':'rgba(40,40,40,0.18)'
+   ctx.fillRect(x,y,2,2)
+  }
+ },false,4)
+ const knit=make(128,(ctx,s)=>{
+  ctx.fillStyle='#7c7c7c';ctx.fillRect(0,0,s,s)
+  for(let x=0;x<s;x+=8){
+   ctx.fillStyle='rgba(255,255,255,0.34)';ctx.fillRect(x,0,4,s)
+   ctx.fillStyle='rgba(30,30,30,0.22)';ctx.fillRect(x+4,0,4,s)
+  }
+ },false,3)
+ const paw=make(128,(ctx)=>{
+  ctx.clearRect(0,0,128,128);ctx.fillStyle='#ffffff'
+  ctx.beginPath();ctx.ellipse(64,81,27,21,0,0,tau);ctx.fill()
+  ctx.beginPath();ctx.ellipse(64,40,10.5,13.5,0,0,tau);ctx.fill()
+  ctx.beginPath();ctx.ellipse(36,52,9.5,12.5,-.38,0,tau);ctx.fill()
+  ctx.beginPath();ctx.ellipse(92,52,9.5,12.5,.38,0,tau);ctx.fill()
+ },true)
+ const star=make(128,(ctx)=>{
+  ctx.clearRect(0,0,128,128);ctx.fillStyle='#ffe270';ctx.strokeStyle='#fff7d1';ctx.lineWidth=4
+  ctx.beginPath()
+  for(let i=0;i<10;i++){
+   const a=i*Math.PI/5-Math.PI/2,r=i%2?22:48
+   const x=64+Math.cos(a)*r,y=66+Math.sin(a)*r
+   i?ctx.lineTo(x,y):ctx.moveTo(x,y)
+  }
+  ctx.closePath();ctx.fill();ctx.stroke()
+ },true)
+ return {fur,fleece,knit,paw,star}
+})()
+
+const plushGeo=(()=>{
+ // Chubby plush head with softer lower cheeks
+ const head=new T.SphereGeometry(1,26,20),hp=head.attributes.position
+ for(let i=0;i<hp.count;i++){
+  let x=hp.getX(i),y=hp.getY(i),z=hp.getZ(i)
+  const cheek=Math.max(0,-y+.22)*0.11
+  hp.setXYZ(i,x*(1+cheek),y*(y>0?.95:.91),z*(1+cheek*.45))
+ }
+ head.computeVertexNormals()
+ // Cozy rounded pear-shaped torso for hoodies & plush bodies (height ~0..1)
+ const tPts=[
+  new T.Vector2(0,0),new T.Vector2(.76,.02),new T.Vector2(.97,.15),new T.Vector2(1.0,.36),
+  new T.Vector2(.91,.62),new T.Vector2(.74,.84),new T.Vector2(.56,.96),new T.Vector2(0,1)
+ ]
+ const torso=new T.LatheGeometry(tPts,24)
+ // Stubby rounded leg/foot resting cleanly at y=0
+ const lPts=[
+  new T.Vector2(0,0),new T.Vector2(.9,.01),new T.Vector2(1.0,.18),
+  new T.Vector2(.9,.48),new T.Vector2(.76,.85),new T.Vector2(0,1)
+ ]
+ const leg=new T.LatheGeometry(lPts,16)
+ // Tapered plush arm sleeve
+ const aPts=[
+  new T.Vector2(0,0),new T.Vector2(.74,.08),new T.Vector2(.95,.35),
+  new T.Vector2(.9,.74),new T.Vector2(.72,.94),new T.Vector2(0,1)
+ ]
+ const arm=new T.LatheGeometry(aPts,16)
+ // Tall sculpted bunny ear (0..1 height)
+ const bPts=[
+  new T.Vector2(0,0),new T.Vector2(.64,.08),new T.Vector2(.88,.34),
+  new T.Vector2(.94,.62),new T.Vector2(.74,.88),new T.Vector2(.32,.98),new T.Vector2(0,1)
+ ]
+ const bunnyEar=new T.LatheGeometry(bPts,16);bunnyEar.scale(1,1,.64)
+ // Rounded triangular cat ear
+ const cPts=[
+  new T.Vector2(0,0),new T.Vector2(.96,.04),new T.Vector2(.84,.36),
+  new T.Vector2(.56,.7),new T.Vector2(.22,.94),new T.Vector2(0,1)
+ ]
+ const catEar=new T.LatheGeometry(cPts,14);catEar.scale(1,1,.62)
+ // Ribbed curved spiral sheep ram horn
+ const hCurve=new T.CatmullRomCurve3([
+  v3(0,0,0),v3(.28,.16,-.02),v3(.48,.02,-.06),v3(.52,-.26,.04),v3(.32,-.44,.19),v3(.13,-.35,.26)
+ ])
+ const horn=new T.TubeGeometry(hCurve,22,.125,10,false)
+ // Curved chest decal patch aligned with front (+Z) of hoodie torso
+ const chestPatch=new T.CylinderGeometry(1,1,1,12,1,true,-.36,.72)
+ // Curved hoodie collar rim
+ const hoodRim=new T.TorusGeometry(1,.17,10,24)
+ // Curved cap brim
+ const capBrim=new T.CylinderGeometry(1,1.06,.12,18,1,false,-1.05,2.1)
+ // Arched headband (half-torus so it curves cleanly over top of head)
+ const headBand=new T.TorusGeometry(1,.095,8,20,Math.PI)
+ return {head,torso,leg,arm,bunnyEar,catEar,horn,chestPatch,hoodRim,capBrim,headBand}
+})()
+
+const plushMats=new Map()
+function plushMat(c,kind='fur'){
+ if(c?.isMaterial)return c
+ const unlit=typeof c==='string'&&c[0]==='!'
+ const col=unlit?c.slice(1):c
+ const key=col+'|'+kind+'|'+(unlit?'u':'0')+'|'+(opt.low?'1':'0')
+ if(plushMats.has(key))return plushMats.get(key)
+ let m
+ if(kind==='decalPaw'||kind==='decalStar'){
+  m=new T.MeshBasicMaterial({map:kind==='decalPaw'?plushTex.paw:plushTex.star,transparent:true,alphaTest:.15,depthWrite:false,side:T.DoubleSide})
+  m.userData.unlit=true
+ }else if(unlit){
+  m=new T.MeshBasicMaterial({color:col})
+  m.userData.unlit=true
+ }else if(kind==='eye'){
+  m=opt.low?new T.MeshStandardMaterial({color:col,roughness:.18}):new T.MeshPhysicalMaterial({color:col,roughness:.12,clearcoat:1,clearcoatRoughness:.08})
+ }else if(kind==='gold'){
+  m=new T.MeshStandardMaterial({color:col,roughness:.3,metalness:.46})
+ }else if(kind==='horn'){
+  m=new T.MeshStandardMaterial({color:col,roughness:.66,bumpMap:plushTex.knit,bumpScale:.036})
+ }else if(kind==='knit'){
+  m=new T.MeshStandardMaterial({color:col,roughness:.84,bumpMap:plushTex.knit,bumpScale:.03})
+ }else if(kind==='fabric'){
+  m=opt.low?new T.MeshStandardMaterial({color:col,roughness:.84}):new T.MeshPhysicalMaterial({color:col,roughness:.82,sheen:.35,sheenRoughness:.78,sheenColor:'#ffffff',bumpMap:plushTex.fleece,bumpScale:.014})
+ }else if(kind==='fur'){
+  m=opt.low?new T.MeshStandardMaterial({color:col,roughness:.9}):new T.MeshPhysicalMaterial({color:col,roughness:.88,sheen:.55,sheenRoughness:.74,sheenColor:'#ffffff',bumpMap:plushTex.fur,bumpScale:.02})
+ }else{
+  m=new T.MeshStandardMaterial({color:col,roughness:.6})
+ }
+ plushMats.set(key,m)
+ return m
+}
+function pMesh(g,geo,c,kind,x=0,y=0,z=0,sx=1,sy=sx,sz=sx){
+ const o=new T.Mesh(geo,plushMat(c,kind))
+ o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o
+}
+
+// 6 iconic species themes matching the reference showcase
+const spMeta=[
+ // 0: Bunny - snow white fur, pink ear lining, rose-pink hoodie
+ {nat:'#fff8f4',hood:'#ff6e9c',trim:'#ffb0c8',earIn:'#ffadc4',bill:false,wool:false,scarf:false},
+ // 1: Panda - snow white head, charcoal patches/arms/legs, charcoal hoodie
+ {nat:'#fff8f4',hood:'#302b3a',trim:'#25212d',earIn:'#302b3a',bill:false,wool:false,scarf:false},
+ // 2: Cat - cream face/belly, ginger tabby markings, sunny yellow hoodie
+ {nat:'#fff7ea',hood:'#ffd05b',trim:'#f29c46',earIn:'#ffb4b4',bill:false,wool:false,scarf:false},
+ // 3: Bear - warm cream plush, sky-blue hoodie
+ {nat:'#fff4e6',hood:'#57a6ff',trim:'#ffe2cf',earIn:'#ffbfa8',bill:false,wool:false,scarf:false},
+ // 4: Duck - sunny yellow plush, coral bill & feet, emerald knit scarf, 2-leaf sprout
+ {nat:'#ffe264',hood:'#ffe264',trim:'#ff8a46',earIn:'#ff8a46',bill:true,wool:false,scarf:'#34a85a'},
+ // 5: Sheep - warm cream face, billowing ivory wool, caramel spiral horns, lavender knit scarf
+ {nat:'#ffe9d8',hood:'#fffaf2',trim:'#d7a069',earIn:'#ffb4be',bill:false,wool:true,scarf:'#9872ea'}
+]
+const customHoodColors=['#ff6e9c','#58a6ff','#4cb983','#ffd05b','#9a74eb','#353142','#ff6e9c','#ff8560']
+
 function puff(parent,o,detail=true){
- const root=group(parent),g=group(root),head=group(g,0,1.15,0),fur=colors[o.color],sp=o.species,feet=[]
- shadow(root,0,0,.92)
- for(let i of [-1,1]){
-  feet.push(ball(g,fur,i*.39,.22,.26,.32,.23,.42))
-  ball(head,fur,i*.94,-.28,.08,.24,.34,.27).rotation.z=i*.55
-  if(sp===0||sp===2){
-   const ear=group(head,i*(sp===0?.47:.91),sp===0?1.11:.49,.02);ear.rotation.z=i*(sp===0?-.24:.28)
-   ball(ear,fur,0,0,0,.245,sp===0?.68:.62,.22)
-   ball(ear,sp===0?'#ffb4c2':'#ac6e67',0,.04,.12,.155,.44,.13)
-  }else if(sp===1){
-   mesh(head,cone,fur,i*.63,.85,0,.42,.93,.42).rotation.z=-i*.45
-   mesh(head,cone,pink,i*.65,.88,.215,.21,.55,.16).rotation.z=-i*.45
-  }else if(sp===3){
-   for(let j=0;j<3;j++)ball(head,pink,i*(1.08-.09*j),.04+j*.29,0,.45,.145,.16).rotation.z=i*(j-1)*.44
-  }else{ball(head,fur,i*.71,.74,0,.38);ball(head,cream,i*.71,.75,.16,.22)}
- }
- ball(head,fur,0,0,0,1.01,.96,.93)
- const count=detail?(gfxPresets[opt.preset]?.fluff||52):18
- for(let i=0;i<count;i++){
-  const y=1-2*i/count,r=Math.sqrt(1-y*y),x=r*Math.sin(i*2.4),z=r*Math.cos(i*2.4)
-  if(z>.44&&Math.abs(y)<.64)continue
-  const size=.13+.074*Math.abs(Math.sin(i*32.4))
-  mesh(head,fluffGeo,fur,x*.9,y*.85,z*.84,size,size,size)
- }
- for(let j=-1;j<=1;j++)ball(head,fur,j*.16,.94,.23,.14,.22-Math.abs(j)*.04,.15).rotation.z=-.36
- ball(head,fur,0,-.31,-.93,.32)
- if(o.pattern===1)ball(head,cream,0,-.58,.61,.53,.31,.19)
- for(let i of [-1,1]){
-  const eye=[ink,'#254fb2','#166962',ink][o.eyes]
-  if(o.eyes===3){for(let j of [-1,1])ball(head,eye,i*.36+j*.06,.09,.87,.09,.034,.037).rotation.z=-j*.68}
-  else{
-   ball(head,eye,i*.36,.1,.861,.112,.157,.073)
-   ball(head,'!#ffffff',i*.36-.028,.15,.928,.036)
-   ball(head,'!#ffffff',i*.36+.035,.052,.923,.015)
+ const look={...basic,...(o||{})}
+ const sp=Math.max(0,Math.min(5,Number(look.species)||0))
+ const meta=spMeta[sp]
+ const naturalCol=look.color===6
+ const chosenCol=colors[look.color]??colors[6]
+ const furCol=naturalCol?meta.nat:chosenCol
+ const limbCol=sp===1?'#2c2836':(sp===5&&naturalCol?'#fffaf2':furCol)
+ const seed=((sp*73+look.color*31+look.hat*17+look.outfit*13)%97)*0.13
+ const root=group(parent),g=group(root),hips=group(g),torso=group(g,0,.24,0),head=group(g,0,.90,0)
+ shadow(root,0,0,.84)
+
+ // Determine garment style (hoodie vs plush sweater/scarf)
+ const oIdx=look.outfit||0
+ const wearsHoodie=oIdx===1||oIdx===2||oIdx===4||(oIdx===0&&sp<4)||(oIdx===3&&sp<4)
+ const wearsScarf=look.accessory===1||(oIdx===0&&meta.scarf)
+ let hoodieCol=meta.hood
+ if(oIdx===1)hoodieCol='#ff6e9c'
+ else if(oIdx===2)hoodieCol='#58a6ff'
+ else if(oIdx===4)hoodieCol='#6747b8'
+ else if(oIdx===3)hoodieCol='#c93761'
+ else if(oIdx===0&&!naturalCol&&sp===0)hoodieCol=customHoodColors[look.color]??meta.hood
+ const torsoCol=wearsHoodie?hoodieCol:(sp===5?'#fffaf2':furCol)
+ const torsoKind=wearsHoodie?'fabric':'fur'
+
+ // Legs & Feet (bottom cleanly at y=0)
+ const legL=group(hips,-.25,.34,.02),legR=group(hips,.25,.34,.02),feet=[]
+ const footCol=sp===4?'#ff8944':sp===1?'#2c2836':sp===5?'#ffe6d4':furCol
+ const footKind=sp===4?'smooth':'fur'
+ for(const [lg,side] of [[legL,-1],[legR,1]]){
+  const f=pMesh(lg,plushGeo.leg,footCol,footKind,0,-.34,.02,.21,.36,.24)
+  if(sp===4){
+   pMesh(lg,ballGeo,'#ff8944','smooth',0,-.31,.15,.19,.07,.16)
+  }else if(sp===0){
+   pMesh(lg,smallGeo,'#ffb3c6','smooth',0,-.29,.22,.085,.065,.04)
   }
-  ball(head,pink,i*.57,-.091,.758,.135,.068,.045).rotation.y=i*.57
-  if(o.pattern===2)for(let j=0;j<3;j++)ball(head,cream,i*(.5+j*.066),-.09+.035*(j%2),.83-j*.043,.025)
-  if(o.pattern===3)for(let j=0;j<3;j++)ball(head,'#735379',i*.73,.42-j*.15,.51,.15,.044,.06).rotation.z=i*.23
-  if(o.face!==2)ball(head,ink,i*.055,-.114,.934,.077,.025,.024).rotation.z=i*.47
-  if(o.face===3)mesh(head,cone,cream,i*.07,-.16,.944,.04,.105,.042).rotation.z=Math.PI
-  if(o.face===1)ball(head,ink,i*.35,.339,.825,.139,.032,.034).rotation.z=i*.42
-  if(o.glasses){
-   ring(head,o.glasses===3?gold:ink,i*.359,.092,.985,.268)
-   if(o.glasses===2)ball(head,ink,i*.36,.09,.983,.272,.26,.045)
-   box(head,ink,0,.09,.99,.2,.036,.034)
+  feet.push(lg)
+ }
+
+ // Tail
+ const tail=group(hips,0,.36,-.48)
+ if(sp===2){
+  const tCol=naturalCol?'#f29c46':furCol
+  pMesh(tail,plushGeo.arm,tCol,'fur',0,.04,-.12,.14,.42,.14).rotation.x=-1.05
+  pMesh(tail,ballGeo,cream,'fur',0,.26,-.44,.125,.125,.125)
+ }else if(sp===4){
+  pMesh(tail,plushGeo.catEar,furCol,'fur',0,.06,-.08,.16,.24,.18).rotation.x=-1.15
+ }else{
+  pMesh(tail,ballGeo,sp===1?'#2c2836':(sp===5?'#fffaf2':furCol),'fur',0,.02,-.06,.21,.19,.21)
+ }
+
+ // Chubby Torso
+ pMesh(torso,plushGeo.torso,torsoCol,torsoKind,0,0,0,.58,.68,.54)
+ if(sp===5&&!wearsHoodie){
+  const woolN=detail?7:3
+  for(let j=0;j<woolN;j++){
+   const a=j*tau/woolN
+   pMesh(torso,fluffGeo,'#fffaf2','fur',Math.sin(a)*.46,.24+(j%2)*.14,Math.cos(a)*.42,.22,.20,.22)
   }
-  if(o.accessory===4)ball(head,'#794dda',i*1.013,.09,0,.17,.39,.39)
  }
- if(o.face===2)ball(head,ink,0,-.14,.93,.08,.1,.044)
- if(sp===1||sp===2)ball(head,ink,0,-.039,.934,.066,.043,.035)
- if(o.hat===1){cyl(head,'#5baf67',0,1.23,.1,.033,.4);for(let i of [-1,1])ball(head,'#8de767',i*.16,1.4,.1,.23,.105,.14).rotation.z=i*.52}
- if(o.hat===2){cyl(head,gold,0,1,.36,.36,.25);for(let i=-1;i<=1;i++){mesh(head,cone,gold,i*.24,1.22,.54,.15,.34,.15);ball(head,pink,i*.24,1.39,.54,.056)}}
- if(o.hat===3){mesh(head,cone,'#a466ef',0,1.33,.22,.42,.94,.42);ball(head,gold,0,1.82,.22,.11);ring(head,cream,0,1.17,.22,.31,true)}
- if(o.hat===4)ring(head,'!#ffea7a',0,sp===0?1.95:1.42,0,.59,true)
- if(o.outfit){
-  let c=['','#3364b7','#48966e','#d73964','#6f49be'][o.outfit]
-  ball(head,c,0,-.56,0,.901,.39,.86)
-  ring(head,cream,0,-.45,0,.87,true);ball(head,gold,0,-.61,.855,.073)
-  if(o.outfit>=3)box(head,c,0,-.45,-.78,1.58,1.28,.22,true)
+ if(wearsHoodie){
+  // Folded hood & plush neck rim
+  const rimM=pMesh(torso,plushGeo.hoodRim,hoodieCol,'fabric',0,.62,-.02,.43,.40,.46);rimM.rotation.x=1.48
+  const fold=pMesh(torso,ballGeo,hoodieCol,'fabric',0,.48,-.39,.34,.22,.20);fold.rotation.x=.38
+  // White collar drawstrings + tiny bead tips (kept cleanly above the chest paw print)
+  for(const sgn of [-1,1]){
+   pMesh(torso,tube,'#ffffff','fabric',sgn*.09,.53,.46,.019,.13,.019).rotation.z=sgn*.07
+   pMesh(torso,smallGeo,'#ffffff','smooth',sgn*.10,.465,.47,.027,.027,.027)
+  }
+  // Crisp white paw print chest emblem (or golden star) centered on hoodie front
+  const decal=pMesh(torso,plushGeo.chestPatch,'#ffffff',oIdx===4?'decalStar':'decalPaw',0,.24,.025,.57,.30,.555)
+  decal.rotation.x=-.05
+  decal.userData.noBatch=true
  }
- if(o.accessory===1){ring(head,'#f0486c',0,-.48,0,.88,true);box(head,'#f0486c',.4,-.72,.85,.23,.58,.14,true).rotation.z=.27}
- if(o.accessory===2){for(let i of [-1,1])ball(head,'#bb4aad',i*.16,-.48,.9,.16,.126,.08);ball(head,gold,0,-.48,.96,.087)}
- if(o.accessory===3)for(let i=-5;i<=5;i++)ball(head,cream,Math.sin(i*.21)*.86,-.5,Math.cos(i*.21)*.9,.098)
- batch(head)
- root.userData={g,head,feet}
+ if(look.pattern===1&&!wearsHoodie){
+  pMesh(torso,ballGeo,cream,'fur',0,.30,.40,.35,.26,.18)
+ }
+
+ // Arms (pivot from shoulders so they swing cleanly during walk/run/jump/victory!)
+ const armL=group(torso,-.52,.52,.03),armR=group(torso,.52,.52,.03)
+ armL.rotation.z=.46;armR.rotation.z=-.46
+ for(const [ar,sgn] of [[armL,-1],[armR,1]]){
+  if(wearsHoodie){
+   pMesh(ar,plushGeo.arm,hoodieCol,'fabric',sgn*.04,-.34,0,.17,.36,.17)
+   pMesh(ar,ballGeo,sp===1?'#2c2836':(sp===0||sp===2||sp===3?'#fff8f4':furCol),'fur',sgn*.05,-.36,.02,.135,.12,.135)
+  }else if(sp===4){
+   pMesh(ar,plushGeo.bunnyEar,furCol,'fur',sgn*.03,-.30,0,.14,.34,.18).rotation.z=sgn*-.14
+  }else{
+   pMesh(ar,plushGeo.arm,limbCol,'fur',sgn*.04,-.34,0,.16,.34,.16)
+  }
+ }
+
+ // Knit Scarf (Duck emerald, Sheep lavender, or Scarf accessory)
+ if(wearsScarf){
+  const scCol=look.accessory===1?(sp===4?'#ff678b':sp===5?'#ff7597':'#f24d73'):meta.scarf
+  const colRing=pMesh(torso,plushGeo.hoodRim,scCol,'knit',0,.61,.02,.46,.46,.46);colRing.rotation.x=1.54
+  pMesh(torso,soft,scCol,'knit',.13,.38,.49,.19,.42,.09).rotation.z=-.08
+  pMesh(torso,soft,scCol,'knit',-.07,.41,.47,.17,.33,.09).rotation.z=.12
+  // Knit fringe tips along scarf ends
+  for(const fx of [.07,.13,.19])pMesh(torso,tube,scCol,'knit',fx,.14,.50,.015,.08,.015)
+  for(const fx of [-.12,-.07,-.02])pMesh(torso,tube,scCol,'knit',fx,.21,.48,.014,.07,.014)
+ }
+
+ // Bow tie (accessory === 2)
+ if(look.accessory===2){
+  for(const sgn of [-1,1])pMesh(torso,plushGeo.catEar,'#ff6699','fabric',sgn*.13,.64,.53,.12,.17,.08).rotation.z=sgn*Math.PI/2
+  pMesh(torso,smallGeo,'#ff3e7c','smooth',0,.64,.55,.064,.064,.064)
+ }
+
+ // Royal Cape (outfit === 3)
+ if(oIdx===3){
+  pMesh(torso,soft,'#c92e58','fabric',0,.30,-.56,.92,.74,.08).rotation.x=.16
+  pMesh(torso,smallGeo,gold,'gold',0,.58,.49,.06,.06,.05)
+ }
+
+ // Plush Backpack (accessory === 3 — exact match to hero Bunny & Backpack icon)
+ if(look.accessory===3){
+  const bpCol='#4d6be3',bpTrim='#344bb8'
+  pMesh(torso,soft,bpCol,'fabric',0,.34,-.57,.62,.62,.32)
+  pMesh(torso,soft,bpTrim,'fabric',0,.24,-.72,.44,.28,.10)
+  pMesh(torso,ringGeo,bpTrim,'fabric',0,.66,-.55,.11,.11,.11).rotation.x=0
+  for(const sgn of [-1,1])pMesh(torso,tube,bpTrim,'fabric',sgn*.36,.44,-.18,.045,.42,.08).rotation.x=.32
+ }
+
+ // Head group (center around local y=0.38)
+ pMesh(head,plushGeo.head,furCol,'fur',0,.38,0,.76,.71,.72)
+
+ // Soft Fur Fluff Tufts (LOD scaled) OR Sheep Wool Halo
+ if(sp===5){
+  const wCol=naturalCol?'#fffaf2':furCol
+  const wN=detail?14:8
+  for(let j=0;j<wN;j++){
+   const ang=-Math.PI*.88+j*(Math.PI*1.76/(wN-1))
+   const r=.63,cx=Math.sin(ang)*r,cy=.39+Math.cos(ang)*.58,cz=.11+Math.abs(Math.cos(ang))*.06
+   pMesh(head,fluffGeo,wCol,'fur',cx,cy,cz,.21,.20,.21)
+  }
+  if(detail){
+   for(let j=0;j<7;j++){
+    const a=j*tau/7
+    pMesh(head,fluffGeo,wCol,'fur',Math.sin(a)*.48,.42+(j%2)*.18,-.44,.29,.27,.28)
+   }
+  }
+ }else if(detail){
+  const fc=opt.preset==='high'?14:8
+  for(let i=0;i<fc;i++){
+   const yy=1-2*(i+.5)/fc,rr=Math.sqrt(Math.max(0,1-yy*yy)),xx=rr*Math.sin(i*2.399),zz=rr*Math.cos(i*2.399)
+   if(zz>.32&&Math.abs(yy)<.72)continue
+   pMesh(head,fluffGeo,furCol,'fur',xx*.71,.38+yy*.66,zz*.67,.13,.13,.13)
+  }
+ }
+
+ // Ears & Horns
+ const earL=group(head,0,.84,0),earR=group(head,0,.84,0)
+ if(sp===0){
+  earL.position.set(-.29,.86,-.02);earR.position.set(.29,.86,-.02)
+  earL.rotation.z=.10;earR.rotation.z=-.10
+  for(const [er,sgn] of [[earL,-1],[earR,1]]){
+   pMesh(er,plushGeo.bunnyEar,furCol,'fur',0,-.05,0,.20,.74,.19)
+   pMesh(er,plushGeo.bunnyEar,meta.earIn,'smooth',0,-.01,.08,.115,.51,.09)
+  }
+  pMesh(head,fluffGeo,furCol,'fur',0,1.03,.10,.14,.13,.13)
+ }else if(sp===1){
+  earL.position.set(-.51,.85,-.02);earR.position.set(.51,.85,-.02)
+  for(const er of [earL,earR])pMesh(er,ballGeo,'#2b2735','fur',0,.04,0,.27,.25,.22)
+ }else if(sp===2){
+  earL.position.set(-.44,.79,.02);earR.position.set(.44,.79,.02)
+  earL.rotation.z=.38;earR.rotation.z=-.38
+  const catInCol='#ffb6bc',catTopCol=naturalCol?'#f29c46':furCol
+  for(const er of [earL,earR]){
+   pMesh(er,plushGeo.catEar,catTopCol,'fur',0,-.04,0,.24,.45,.22)
+   pMesh(er,plushGeo.catEar,catInCol,'smooth',0,-.01,.08,.14,.27,.11)
+  }
+  // Smooth ginger tabby crown & cheek patches framing a cream forehead blaze + 3 ginger stripes
+  pMesh(head,plushGeo.head,catTopCol,'fur',0,.46,-.04,.755,.64,.70)
+  for(const sgn of [-1,1])pMesh(head,ballGeo,catTopCol,'fur',sgn*.48,.29,.34,.27,.22,.24)
+  pMesh(head,plushGeo.catEar,furCol,'fur',0,.41,.61,.17,.36,.12)
+  for(let j=-1;j<=1;j++)pMesh(head,soft,'#d6772c','fur',j*.11,.79,.46,.042,.12,.04)
+ }else if(sp===3){
+  earL.position.set(-.52,.86,0);earR.position.set(.52,.86,0)
+  for(const er of [earL,earR]){
+   pMesh(er,ballGeo,furCol,'fur',0,.04,0,.25,.23,.18)
+   pMesh(er,ballGeo,meta.earIn,'smooth',0,.03,.10,.14,.13,.09)
+  }
+  // Soft rounded teddy muzzle pad
+  pMesh(head,ballGeo,naturalCol?'#fffcf7':'#fff4ea','fur',0,.24,.66,.26,.18,.15)
+ }else if(sp===4){
+  earL.position.set(-.52,.70,0);earR.position.set(.52,.70,0)
+  // Signature green sprout anchored cleanly on Duck head
+  const spY=look.hat===1?1.08:1.00
+  pMesh(head,tube,'#55b85c','smooth',0,spY,.04,.026,.23,.026)
+  for(const sgn of [-1,1]){
+   const lf=pMesh(head,plushGeo.bunnyEar,'#7be25a','smooth',sgn*.03,spY+.11,.04,.10,.22,.09)
+   lf.rotation.z=sgn*-1.04;lf.rotation.y=sgn*.25
+  }
+ }else if(sp===5){
+  // Ribbed caramel spiral ram horns + drooping cute ears underneath
+  earL.position.set(-.51,.70,.04);earR.position.set(.51,.70,.04)
+  const hornCol='#d79f67'
+  const hL=pMesh(earL,plushGeo.horn,hornCol,'horn',0,.06,.02,-.84,.84,.84);hL.rotation.z=-.08
+  const hR=pMesh(earR,plushGeo.horn,hornCol,'horn',0,.06,.02,.84,.84,.84);hR.rotation.z=.08
+  for(const [er,sgn] of [[earL,-1],[earR,1]]){
+   const drop=pMesh(er,plushGeo.bunnyEar,'#ffe9d8','fur',sgn*.14,-.18,.08,.11,.28,.11);drop.rotation.z=sgn*1.12
+   pMesh(er,plushGeo.bunnyEar,'#ffb4be','smooth',sgn*.14,-.19,.13,.06,.18,.06).rotation.z=sgn*1.12
+  }
+ }
+
+ // Extra Head Patterns (Freckles / Blaze)
+ if(look.pattern===2){
+  for(const sgn of [-1,1])for(let j=0;j<3;j++)pMesh(head,smallGeo,'#e59a7a','smooth',sgn*(.38+j*.055),.28+(j%2)*.03,.63-j*.035,.019,.019,.019)
+ }else if(look.pattern===3){
+  for(let j=0;j<3;j++)pMesh(head,soft,sp===2?'#d6772c':'#9a78a8','fur',j===1?0:(j-1)*.09,.78,.56,.038,.12,.04)
+ }
+
+ // Panda iconic dark tilted eye patches
+ if(sp===1){
+  for(const sgn of [-1,1]){
+   const ep=pMesh(head,ballGeo,'#2b2735','fur',sgn*.26,.41,.61,.195,.23,.09)
+   ep.rotation.z=sgn*-.34;ep.rotation.y=sgn*.24
+  }
+ }
+
+ // Eyes + Blink Lids + Catchlights
+ const eyeCol=['#1f172b','#2552b8','#1f172b','#1f172b'][look.eyes]
+ const eyeL=group(head,-.25,.42,.68),eyeR=group(head,.25,.42,.68)
+ const lidL=group(head,-.25,.42,.69),lidR=group(head,.25,.42,.69)
+ for(const [eg,lg,sgn] of [[eyeL,lidL,-1],[eyeR,lidR,1]]){
+  const winkClosed=look.face===2&&sgn===1
+  if(look.eyes===3||winkClosed){
+   for(const j of [-1,1]){
+    pMesh(eg,ballGeo,ink,'smooth',j*.045,0,0,.065,.024,.025).rotation.z=-j*.55
+   }
+  }else{
+   pMesh(eg,ballGeo,eyeCol,'eye',0,0,0,.095,.118,.062)
+   if(look.eyes===2){
+    // Starry golden 4-point sparkle pupils (matches Panda card!)
+    pMesh(eg,ballGeo,'!#ffe359',ink,0,0,.06,.056,.019,.018)
+    pMesh(eg,ballGeo,'!#ffe359',ink,0,0,.06,.019,.056,.018)
+   }else{
+    pMesh(eg,smallGeo,'!#ffffff',ink,-.025,.042,.056,.028,.032,.016)
+    pMesh(eg,smallGeo,'!#ffffff',ink,.026,-.032,.054,.014,.014,.012)
+   }
+   pMesh(lg,ballGeo,sp===1?'#2b2735':furCol,'fur',0,0,-.02,.105,.12,.065)
+   lg.visible=false
+  }
+ }
+
+ // Cheeks Blush
+ for(const sgn of [-1,1]){
+  pMesh(head,ballGeo,'#ff8fae','smooth',sgn*.42,.27,.57,.11,.062,.038).rotation.y=sgn*.42
+ }
+
+ // Nose & Mouth / Duck Bill
+ if(sp===4){
+  // Sculpted coral-orange duck bill
+  pMesh(head,ballGeo,'#ff8a46','smooth',0,.26,.72,.19,.072,.14)
+  pMesh(head,ballGeo,'#e86f2d','smooth',0,.21,.70,.16,.05,.11).rotation.x=(look.face===2||look.face===3)?.22:.04
+ }else{
+  const noseCol=(sp===1||sp===3)?ink:'#ff7b9c'
+  pMesh(head,ballGeo,noseCol,'smooth',0,.30,.72,.055,.038,.034)
+  if(look.face===2){
+   pMesh(head,ballGeo,'#e44b6d','smooth',0,.19,.70,.085,.075,.045)
+   pMesh(head,ballGeo,'#ff94ad','smooth',0,.155,.72,.055,.032,.03)
+  }else if(look.face===3){
+   for(const sgn of [-1,1])pMesh(head,ballGeo,ink,'smooth',sgn*.04,.22,.71,.052,.022,.022).rotation.z=sgn*.45
+   pMesh(head,ballGeo,'#ff7fa3','smooth',0,.165,.71,.048,.055,.032)
+  }else{
+   const catCurve=look.face===1||sp===2
+   for(const sgn of [-1,1]){
+    pMesh(head,ballGeo,ink,'smooth',sgn*(catCurve?.052:.042),.22,.71,.06,.022,.022).rotation.z=sgn*(catCurve?.52:.42)
+   }
+  }
+ }
+
+ // Glasses (0:None, 1:Round, 2:Shades, 3:Stardust)
+ if(look.glasses){
+  const gCol=look.glasses===3?gold:ink
+  for(const sgn of [-1,1]){
+   pMesh(head,ringGeo,gCol,look.glasses===3?'gold':'smooth',sgn*.26,.41,.76,.175,.175,.175)
+   if(look.glasses===2)pMesh(head,ballGeo,'#28213a','eye',sgn*.26,.41,.75,.16,.14,.03)
+  }
+  pMesh(head,cube,gCol,'smooth',0,.41,.765,.18,.028,.028)
+ }
+
+ // Hats (0:None, 1:Sprout, 2:Cap, 3:Crown, 4:Halo)
+ const hatY=sp===0?1.08:1.05
+ if(look.hat===1&&sp!==4){
+  pMesh(head,tube,'#55b85c','smooth',0,hatY,.06,.024,.22,.024)
+  for(const sgn of [-1,1])pMesh(head,plushGeo.bunnyEar,'#7be25a','smooth',sgn*.12,hatY+.13,.06,.095,.20,.08).rotation.z=sgn*-1.0
+ }else if(look.hat===1&&sp===4){
+  pMesh(head,ballGeo,'#ffde63','smooth',0,1.28,.04,.09,.09,.09)
+ }else if(look.hat===2){
+  // Pastel pink & sky cap with flush curved brim
+  pMesh(head,ballGeo,'#ff94be','fabric',0,.78,.04,.60,.36,.60)
+  const br=pMesh(head,plushGeo.capBrim,'#8ecbff','fabric',0,.74,.36,.47,.47,.47);br.rotation.x=.14
+  pMesh(head,smallGeo,'#8ecbff','fabric',0,1.12,.04,.065,.04,.065)
+ }else if(look.hat===3){
+  // Jeweled Golden Crown
+  pMesh(head,tube,gold,'gold',0,hatY-.04,.16,.24,.15,.24)
+  for(let i=-1;i<=1;i++){
+   pMesh(head,cone,gold,'gold',i*.16,hatY+.09,.28,.10,.22,.10)
+   pMesh(head,smallGeo,'#ff5f94','eye',i*.16,hatY+.20,.28,.04,.04,.04)
+  }
+ }else if(look.hat===4){
+  pMesh(head,ringGeo,'!#ffea7a',ink,0,sp===0?1.76:1.34,0,.44,.44,.44).rotation.x=Math.PI/2
+ }
+
+ // Headphones (accessory === 4 — glossy pink padded oval cups + arched top band)
+ if(look.accessory===4){
+  pMesh(head,plushGeo.headBand,'#ff7aa8','eye',0,.44,0,.79,.74,.79)
+  for(const sgn of [-1,1]){
+   pMesh(head,ballGeo,'#ff7aa8','eye',sgn*.81,.42,0,.12,.25,.24)
+   pMesh(head,ballGeo,'#ffbfd6','fabric',sgn*.73,.42,0,.09,.21,.20)
+  }
+ }
+
+ batch(head);batch(torso)
+ root.userData={g,hips,torso,head,armL,armR,legL,legR,earL,earR,tail,eyeL,eyeR,lidL,lidR,feet,seed,jumpY:0,jumpV:0,grounded:true,reactAt:0,reactMode:'',runMix:0,blinkOff:seed*3.1}
  return root
+}
+
+// Unified zero-allocation character animation engine (9 states: idle, walk, run, jump, fall, dead, victory, defeat, meeting)
+function animatePuff(a,mode,t,dt,speedNorm=0){
+ const u=a?.userData;if(!u?.g)return
+ const {g,torso,head,armL,armR,legL,legR,earL,earR,tail,eyeL,eyeR,lidL,lidR,seed,jumpY}=u
+ const s=t*.001+seed
+ // Natural blink every ~3.4s
+ const blinkCycle=(t*.001+u.blinkOff)%3.4
+ const blinking=mode!=='dead'&&mode!=='defeat'&&blinkCycle>3.24
+ if(lidL&&lidL.visible!==blinking)lidL.visible=blinking
+ if(lidR&&lidR.visible!==blinking)lidR.visible=blinking
+
+ // Reset subtle additive offsets cleanly
+ g.rotation.x=0;g.rotation.z=0;torso.rotation.x=0;torso.rotation.z=0;head.rotation.x=0;head.rotation.z=0
+ legL.position.set(-.25,.34,.02);legR.position.set(.25,.34,.02)
+ legL.rotation.x=0;legR.rotation.x=0;legL.visible=true;legR.visible=true
+ armL.rotation.x=0;armR.rotation.x=0;armL.rotation.z=.46;armR.rotation.z=-.46
+ earL.rotation.x=0;earR.rotation.x=0;tail.rotation.y=0;tail.rotation.x=0
+ g.scale.set(1,1,1)
+
+ if(mode==='dead'){
+  legL.visible=false;legR.visible=false
+  g.position.y=.48+Math.sin(s*3.4)*.11
+  g.rotation.x=.08*Math.sin(s*2.1)
+  armL.rotation.z=.72+Math.sin(s*3)*.12;armR.rotation.z=-.72-Math.sin(s*3)*.12
+  head.rotation.z=.08*Math.sin(s*2.4)
+  return
+ }
+ if(mode==='jump'||mode==='fall'){
+  const rising=mode==='jump'
+  g.position.y=jumpY
+  g.scale.set(rising?.93:1.05,rising?1.09:.95,rising?.94:1.05)
+  armL.rotation.z=rising?1.95:2.35;armR.rotation.z=rising?-1.95:-2.35
+  armL.rotation.x=rising?-.3:.2;armR.rotation.x=rising?-.3:.2
+  legL.rotation.x=rising?.38:-.22;legR.rotation.x=rising?-.28:.25
+  earL.rotation.x=rising?.28:-.35;earR.rotation.x=rising?.28:-.35
+  head.rotation.x=rising?-.12:.1
+  return
+ }
+ if(mode==='victory'){
+  const bounce=Math.abs(Math.sin(s*6.2))
+  g.position.y=bounce*.34
+  g.scale.set(1+.06*(1-bounce),1-.06*(1-bounce)+bounce*.05,1+.06*(1-bounce))
+  armL.rotation.z=1.95+Math.sin(s*12.4)*.38
+  armR.rotation.z=-1.95+Math.sin(s*12.4)*.38
+  legL.rotation.x=Math.sin(s*6.2)*.35;legR.rotation.x=-Math.sin(s*6.2)*.35
+  head.rotation.z=.12*Math.sin(s*6.2)
+  earL.rotation.x=Math.sin(s*12)*.18;earR.rotation.x=-Math.sin(s*12)*.18
+  tail.rotation.y=Math.sin(s*14)*.45
+  return
+ }
+ if(mode==='defeat'){
+  g.position.y=0
+  torso.rotation.x=.14
+  head.rotation.x=.22;head.rotation.z=.08*Math.sin(s*1.6)
+  armL.rotation.z=.22;armR.rotation.z=-.22
+  armL.rotation.x=.18;armR.rotation.x=.18
+  earL.rotation.x=.32;earR.rotation.x=.32
+  return
+ }
+ if(mode==='meeting'){
+  const wave=Math.sin(s*7.5)
+  g.position.y=Math.abs(Math.sin(s*3.75))*.09
+  head.rotation.z=.09*Math.sin(s*4.2)
+  armR.rotation.z=-1.65+wave*.34
+  armL.rotation.z=.52+.12*Math.sin(s*3.7)
+  tail.rotation.y=Math.sin(s*5)*.28
+  return
+ }
+ if(mode==='run'||mode==='walk'){
+  const isRun=mode==='run'
+  const freq=isRun?14.5:10.5
+  const stride=Math.sin(s*freq),lift=Math.abs(stride)
+  g.position.y=jumpY+lift*(isRun?.16:.11)
+  g.rotation.x=isRun?.14:.06
+  g.scale.set(1,1-.04*(1-lift),1)
+  const swing=isRun?.85:.62
+  legL.rotation.x=stride*swing;legR.rotation.x=-stride*swing
+  armL.rotation.x=-stride*swing*.9;armR.rotation.x=stride*swing*.9
+  armL.rotation.z=.52+lift*.14;armR.rotation.z=-.52-lift*.14
+  head.rotation.z=stride*(isRun?.085:.06)
+  earL.rotation.x=(isRun?-.28:-.12)+stride*.14;earR.rotation.x=(isRun?-.28:-.12)-stride*.14
+  tail.rotation.y=stride*(isRun?.36:.24)
+  return
+ }
+ // Default: Idle breathing + gentle sway
+ const br=Math.sin(s*2.6)
+ g.position.y=jumpY
+ torso.scale.set(1+br*.022,1-br*.018,1+br*.022)
+ head.rotation.z=.035*Math.sin(s*1.9)
+ armL.rotation.z=.46+br*.04;armR.rotation.z=-.46-br*.04
+ earL.rotation.x=br*.05;earR.rotation.x=-br*.05
+ tail.rotation.y=Math.sin(s*3.2)*.18
 }
 let preview,heroAngle=0,heroZoom=1,cast=[],people={},bodies={},stations=[],labels=[],ambient=[],worldMap=-1,following=v3(),yaw=0,pitch=.52,zoom=6.3,avatar,round=0
 function resetWorld(){
@@ -856,6 +1378,7 @@ function applyGfx(){
  hemi.intensity=lt==='rich'?1.85:lt==='basic'?1.9:1.7
  key.intensity=lt==='rich'?2.25:lt==='basic'?1.65:2.05
  rim.intensity=lt==='rich'?1.85:lt==='basic'?0.9:1.6
+ if(scene.environment)scene.environmentIntensity=lt==='rich'?.52:lt==='basic'?.2:.36
  const pm=opt.post||'soft'
  R.toneMapping=pm==='cinema'?T.ACESFilmicToneMapping:pm==='soft'?T.LinearToneMapping:T.NoToneMapping
  R.toneMappingExposure=pm==='cinema'?1.04:1
@@ -886,7 +1409,8 @@ function resize(){
 function framePreview(){
  const portrait=phone(),front=['login','home'].includes(screen),x=portrait?.5:front?.715:.25,y=portrait?(front?.555:.252):.52
  cam.position.set(0,1.7,9);cam.lookAt(0,0,0)
- const scale=portrait?(front?.51:.58):Math.min(1.16,cam.aspect*.68)
+ const maxDesktop=screen==='login'?1.04:1.16,aspectMul=screen==='login'?.62:.68
+ const scale=portrait?(front?.51:.58):Math.min(maxDesktop,cam.aspect*aspectMul)
  cam.zoom=scale*heroZoom;cam.setViewOffset(innerWidth,innerHeight,(.5-x)*innerWidth,(.5-y)*innerHeight,innerWidth,innerHeight);cam.updateProjectionMatrix()
 }
 function titleScene(){
@@ -900,16 +1424,32 @@ function titleScene(){
   const t=i*2.4,x=Math.sin(t)*11,z=-4-5*Math.abs(Math.cos(t)),y=-3.2+Math.sin(i*3)*.6
   mesh(decor,fluffGeo,i%2?'#f7ebff':'#e5e1ff',x,y,z,1.5+Math.sin(i)*.62,1.36,1.38)
  }
- const base=group(decor,0,-1.67,0)
- cyl(base,'#b095f4',0,-.24,0,2.7,.45);cyl(base,'#fff4ff',0,-.045,0,2.75,.22)
- for(let j=0;j<19;j++){let a=j*tau/19;ball(base,j%2?'#fbefff':'#fff8ff',Math.sin(a)*2.38,-.25,Math.cos(a)*2.38,.64,.49,.62)}
+ const base=group(decor,0,-1.67,0),bw=front?3.65:2.7
+ cyl(base,'#b095f4',0,-.24,0,bw,.45);cyl(base,'#fff4ff',0,-.045,0,bw+.05,.22)
+ const edgeN=front?24:19
+ for(let j=0;j<edgeN;j++){let a=j*tau/edgeN;ball(base,j%2?'#fbefff':'#fff8ff',Math.sin(a)*(bw-.32),-.25,Math.cos(a)*(bw-.32),.64,.49,.62)}
+ if(front){
+  for(const [rx,ry,rz] of [[-1.35,.64,-.65],[0,.74,-.82],[1.35,.64,-.65]]){
+   ball(base,'#f6ecff',rx,ry-.16,rz,.74,.22,.68)
+   ball(base,'#ffffff',rx,ry,rz,.66,.12,.60)
+  }
+ }
  batch(base)
  if(front){
-  for(const [o,x,y,z,sz,rot] of [[{species:1,color:4,accessory:1,face:1,pattern:3},-1.86,-.64,-.74,.92,-.15],[{species:4,color:3,hat:1,pattern:1,face:2},2.05,.68,-1.1,.79,.15],[{species:0,color:0,accessory:2},.14,-1.55,.82,1.09,.04]]){
-   const c=puff(actors,{...basic,...o},!opt.low);c.position.set(x,y,z);c.scale.setScalar(sz);c.rotation.z=rot;c.rotation.y=-x*.24-.14;if(sz<1)c.children[0].visible=false;cast.push(c)
+  // Full 6-character showcase matching the reference lineup (Bunny, Panda, Cat, Bear, Duck, Sheep)
+  const lineup=[
+   [{species:0,color:6,outfit:0,accessory:3},-1.72,-1.55,.58,.76,.18],
+   [{species:1,color:6,outfit:0,eyes:2},-1.35,-.92,-.65,.72,.16],
+   [{species:2,color:6,outfit:0,face:1},0,-.82,-.82,.72,0],
+   [{species:3,color:6,outfit:0,face:2},1.35,-.92,-.65,.72,-.16],
+   [{species:4,color:6,outfit:0},.04,-1.56,.78,.74,0],
+   [{species:5,color:6,outfit:0,eyes:3},1.72,-1.55,.54,.76,-.18]
+  ]
+  for(const [o,x,y,z,sz,ry] of lineup){
+   const c=puff(actors,{...basic,...o},!opt.low);c.position.set(x,y,z);c.scale.setScalar(sz);c.rotation.y=ry;cast.push(c)
   }
  }else{
-  preview=puff(actors,screen==='closet'?draft:profile.equippedItems,!opt.low);preview.position.y=-1.59;preview.scale.setScalar(1.19);cast.push(preview)
+  preview=puff(actors,screen==='closet'?draft:profile.equippedItems,!opt.low);preview.position.y=-1.56;preview.scale.setScalar(1.15);cast.push(preview)
  }
  for(let i=0;i<7;i++){
   const a=group(decor,[-2.88,2.86,2.15,-1.72,-2.68,2.97,.5][i],[1.14,-.57,2.54,2.13,-1.3,1.51,2.98][i],-.3)
@@ -1219,7 +1759,7 @@ async function play(forceUI=false){
   avatar=people[u];if(!forceUI){following.copy(avatar.position);recenter()}
   const mob=isMobileUI()
   syncBodyMode()
-  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill hidePhone">'+maps[s.map][0]+'</span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>Scroll</kbd> Zoom</span><span><kbd>E</kbd> Use</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
+  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill hidePhone">'+maps[s.map][0]+'</span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
   if(mob){$('mission').style.pointerEvents='none';bindStick();bindCamPad()}
   if(!forceUI){
    me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
@@ -1241,11 +1781,14 @@ async function play(forceUI=false){
   const q=s.players[v],a=people[v]
   if(!a)continue
   if(a.userData.label&&a.userData.label.el.textContent!==q.name)a.userData.label.el.textContent=q.name
-  a.visible=!q.dead||p.dead;a.userData.head.scale.setScalar(q.dead?.72:1)
+  a.visible=!q.dead||p.dead;a.userData.head.scale.setScalar(q.dead?.74:1)
   if(s.bodies?.[v]&&!bodies[v]){
-   const {x,z}=s.bodies[v],g=bodies[v]=group(actors,x,0,z)
-   ball(g,colors[q.look.color],0,.28,0,.68,.32,.65);ring(g,'!#ffe779',0,.8,0,.45,true)
-   for(let sign of [-1,1])for(let k of [-1,1])box(g,ink,sign*.25,.34,.6,.19,.038,.06).rotation.z=k*.8
+   const {x,z}=s.bodies[v],bg=bodies[v]=group(actors,x,0,z)
+   const bModel=puff(bg,{...q.look,face:0},false);bModel.scale.setScalar(.66)
+   bModel.rotation.x=Math.PI*.48;bModel.position.set(0,.22,-.32)
+   if(bModel.children[0])bModel.children[0].visible=false
+   pMesh(bg,ringGeo,'!#ffe779',ink,0,.78,0,.44,.44,.44).rotation.x=Math.PI/2
+   for(const sign of [-1,1])for(const k of [-1,1])box(bg,ink,sign*.19,.41,.38,.12,.025,.03).rotation.z=k*.8
   }
   if(bodies[v]&&!s.bodies?.[v]){wipe(bodies[v]);actors.remove(bodies[v]);delete bodies[v]}
  }
@@ -1437,7 +1980,8 @@ onkeydown=e=>{
  if(e.code==='KeyC')recenter()
  else if(e.code==='KeyF'&&document.fullscreenEnabled)document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})
  else if(screen==='play'){
-  if(e.code==='KeyE')triggerBtn('#actions button[data-do^="begin:"],#actions button[data-do^="protect:"],#actions button[data-do^="revive:"],#actions button[data-do^="kill:"]')
+  if(e.code==='Space'&&avatar?.userData?.grounded&&!s?.players?.[user.uid]?.dead){avatar.userData.jumpV=5.4;avatar.userData.grounded=false}
+  else if(e.code==='KeyE')triggerBtn('#actions button[data-do^="begin:"],#actions button[data-do^="protect:"],#actions button[data-do^="revive:"],#actions button[data-do^="kill:"]')
   else if(e.code==='KeyR')triggerBtn('#actions button[data-do^="report:"]')
   else if(e.code==='KeyM')triggerBtn('#actions button[data-do="alarm"]')
  }
@@ -1523,12 +2067,15 @@ function motion(dt,t){
     a.rotation.y+=Math.atan2(Math.sin(ty-a.rotation.y),Math.cos(ty-a.rotation.y))*yawLerp
    }
   }
-  const {head,feet,g}=a.userData,step=Math.sin(t*.014)*(self?walk:p.anim==='walk')
-  g.position.y=p.dead?.48+Math.sin(t*.004)*.11:Math.abs(step)*.12
-  head.rotation.z=step*.09
-  for(let fi=0;fi<feet.length;fi++){
-   const f=feet[fi];f.visible=!p.dead;f.position.z=.23+step*(fi?1:-1)*.25
+  const u=a.userData
+  const movingHere=self?walk:p.anim==='walk'
+  u.runMix=movingHere?Math.min(1,(u.runMix||0)+dt*(self&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))?3.5:1.1)):Math.max(0,(u.runMix||0)-dt*3)
+  if(self&&!u.grounded){
+   u.jumpV-=17*dt;u.jumpY+=u.jumpV*dt
+   if(u.jumpY<=0){u.jumpY=0;u.jumpV=0;u.grounded=true}
   }
+  const animMode=p.dead?'dead':(self&&!u.grounded)?(u.jumpV>0?'jump':'fall'):movingHere?(u.runMix>.42?'run':'walk'):'idle'
+  animatePuff(a,animMode,t,dt)
  }
  camera(dt);cam.updateMatrixWorld()
  for(let li=0;li<labels.length;li++){
@@ -1564,14 +2111,30 @@ function frame(t){
  if(minGap&&prev&&t-prev<minGap)return
  const dt=prev?Math.min(.06,(t-prev)*.001):.016;prev=t
  if(screen==='play'&&avatar&&s)motion(dt,t)
- else if(screen==='meeting'&&$('timer')&&s)$('timer').textContent=left(s.until)+'s'
- else if(worldMap<0){
+ else if(screen==='meeting'){
+  if($('timer')&&s)$('timer').textContent=left(s.until)+'s'
+  for(const v in people){
+   const a=people[v],p=s?.players?.[v]
+   if(a&&p)animatePuff(a,p.dead?'dead':'meeting',t,dt)
+  }
+ }else if(screen==='end'&&s){
+  for(const v in people){
+   const a=people[v],p=s?.players?.[v],r=s.roles?.[v]
+   if(!a||!p)continue
+   const won=r?((s.winner==='Crew'&&!['Imposter','Jester'].includes(r))||s.winner===r):false
+   animatePuff(a,p.dead?'dead':won?'victory':'defeat',t,dt)
+  }
+ }else if(worldMap<0){
   for(let i=0;i<cast.length;i++){
-   const a=cast[i]
-   a.userData.g.position.y=Math.sin(t*.0025+i*2)*.087+.09
-   a.userData.head.rotation.z=.046*Math.sin(t*.002+i*3)
+   const a=cast[i],u=a.userData
+   if(!u.grounded){
+    u.jumpV-=16*dt;u.jumpY+=u.jumpV*dt
+    if(u.jumpY<=0){u.jumpY=0;u.jumpV=0;u.grounded=true}
+   }
+   const mode=!u.grounded?(u.jumpV>0?'jump':'fall'):(cast.length>1&&i===0?'meeting':'idle')
+   animatePuff(a,mode,t,dt)
    if(cast.length===1)a.rotation.y=heroAngle+.19*Math.sin(t*.0012)
-   else a.userData.head.rotation.y=heroAngle*.5+.09*Math.sin(t*.0014+i)
+   else u.head.rotation.y=heroAngle*.45+.10*Math.sin(t*.0014+i)
   }
   for(let i=0;i<ambient.length;i++){
    const a=ambient[i];if(!a.visible)continue
@@ -1809,8 +2372,8 @@ async function act(id){
   case 'closet':draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
   case 'tab':tab=x;return closetUI()
   case 'reset':case 'item':
-   if(op==='reset')draft={...basic};else draft[tab]=i
-   wipe(actors);preview=puff(actors,draft,!opt.low);preview.position.y=-1.59;preview.scale.setScalar(1.19);cast=[preview];syncShadows();return closetUI()
+   if(op==='reset')draft={...basic,color:6};else draft[tab]=i
+   wipe(actors);preview=puff(actors,draft,!opt.low);preview.position.y=-1.56;preview.scale.setScalar(1.15);preview.userData.jumpV=3.8;preview.userData.grounded=false;cast=[preview];syncShadows();return closetUI()
   case 'save':await api('save',{look:draft});profile.equippedItems=draft;title('home');return toast('Look saved')
   case 'focus':return recenter()
   case 'plus':case 'minus':return magnify(op==='plus'?-.8:.8)
@@ -2164,7 +2727,7 @@ function firebaseAuthErrorMessage(err,method){
 function makeSessionProfile(u){
  const guest=Boolean(u?.isAnonymous)
  const cleanName=guest?'Guest '+String(u?.uid||'').slice(-4).toUpperCase():rtdbSafeName(u?.displayName)
- return {uid:u.uid,provider:guest?'anonymous':'google.com',accountType:guest?'Guest':'Google',displayName:cleanName,nameSet:true,xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],cosmetics:rtdbUnlocks(1),equippedItems:{...basic,color:guest?1:0,species:0},_synced:false}
+ return {uid:u.uid,provider:guest?'anonymous':'google.com',accountType:guest?'Guest':'Google',displayName:cleanName,nameSet:true,xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],cosmetics:rtdbUnlocks(1),equippedItems:{...basic,color:6,species:0},_synced:false}
 }
 function enrichProfile(raw){
  const merged={...raw}
@@ -2498,14 +3061,14 @@ async function rtdbApi(op,f={}){
    if(p.imposterWins===undefined)patch.imposterWins=0
    if(p.goodTeamWins===undefined)patch.goodTeamWins=0
    if(p.tasksCompleted===undefined)patch.tasksCompleted=0
-   if(!p.equippedItems)patch.equippedItems={...basic,color:Math.floor(Math.random()*colors.length),species:Math.floor(Math.random()*5)}
+   if(!p.equippedItems)patch.equippedItems={...basic,color:6,species:Math.floor(Math.random()*6)}
    try{await update(pRef,patch)}catch(e){
     throw Error(rtdbDiag('update',pPath,e,'login'))
    }
   }else{
    const guest=provider==='anonymous'
    const displayName=guest?'Puff '+(1000+Math.floor(Math.random()*9000)):rtdbSafeName(curUser.displayName)
-   const fresh={uid,provider,accountType:guest?'Guest':'Google',displayName,nameSet:false,createdAt:serverTimestamp(),lastLoginAt:serverTimestamp(),lastMatchId:'',xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:Math.floor(Math.random()*colors.length),species:Math.floor(Math.random()*5)}}
+   const fresh={uid,provider,accountType:guest?'Guest':'Google',displayName,nameSet:false,createdAt:serverTimestamp(),lastLoginAt:serverTimestamp(),lastMatchId:'',xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:6,species:Math.floor(Math.random()*6)}}
    try{await set(pRef,fresh)}catch(e){
     throw Error(rtdbDiag('set',pPath,e,'login'))
    }

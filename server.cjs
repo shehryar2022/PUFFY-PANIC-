@@ -161,8 +161,8 @@ const maps=[
  ['Production Floor',-15,-10,'Assemble toys'],['Packaging',0,-10,'Wrap gifts'],['Conveyor Room',15,-10,'Sync belt'],['Workshop',-15,10,'Tune robots'],['Control Centre',0,10,'Boot console'],['Storage',15,10,'Sort crates']],
  [[-8,-10,2,8],[8,-10,2,8],[-8,10,2,8],[8,10,2,8],[-14,0,10,2],[14,0,10,2],[0,-6,7,1],[0,6,7,1]]]
 ];
-const colors=['#ff98bb','#97cfff','#a5efc5','#ffe080','#c2a3ff','#ff956f','#f7f4ff','#88e3ea'];
-const closet={species:['Bun','Kit','Pup','Axolotl','Bear'],color:colors,pattern:['Plain','Snow bib','Freckles','Tiger'],eyes:['Midnight','Ocean','Emerald','Dreamy'],face:['Smile','Mischief','Surprise','Fangs'],hat:['None','Sprout','Crown','Party','Halo'],glasses:['None','Round','Shades','Stardust'],accessory:['None','Scarf','Bow tie','Pearls','Headphones'],outfit:['None','Sailor','Explorer','Superhero','Royal']};
+const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
+const closet={species:['Bunny','Panda','Cat','Bear','Duck','Sheep'],color:colors,pattern:['Plain','Snow bib','Freckles','Blaze'],eyes:['Sparkle','Ocean','Starry','Happy'],face:['Smile','Cat smile','Wink joy','Playful'],hat:['None','Sprout','Cap','Crown','Halo'],glasses:['None','Round','Shades','Stardust'],accessory:['None','Scarf','Bow tie','Backpack','Headphones'],outfit:['Signature','Pink Hoodie','Sky Hoodie','Royal Cape','Star Hoodie']};
 const basic=Object.fromEntries(Object.keys(closet).map(k=>[k,0]));
 function need(k,i){return ['hat','glasses','accessory','outfit'].includes(k)&&i>=3?i-1:1}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -205,7 +205,7 @@ async function login(user){
    return p
   }
   const guest=provider==='anonymous'
-  const p={uid,provider,accountType:guest?'Guest':'Google',displayName:guest?'Puff '+randomInt(1000,10000):clean(user.name).slice(0,16)||'Cloud friend',nameSet:false,createdAt:now(),lastLoginAt:now(),level:1,xp:0,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:randomInt(colors.length),species:randomInt(5)},cosmetics:unlocks(1)}
+  const p={uid,provider,accountType:guest?'Guest':'Google',displayName:guest?'Puff '+randomInt(1000,10000):clean(user.name).slice(0,16)||'Cloud friend',nameSet:false,createdAt:now(),lastLoginAt:now(),level:1,xp:0,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:6,species:randomInt(6)},cosmetics:unlocks(1)}
   tx.create(ref,p);return p
  })
  sessions.set(uid,{profile,seen:now(),login:now(),requests:[],lastAction:0})

@@ -63,7 +63,7 @@
         },
         "equippedItems": {
           ".validate": "newData.hasChildren(['species','color','pattern','eyes','face','hat','glasses','accessory','outfit'])",
-          "species": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
+          "species": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
           "color": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" },
           "pattern": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
           "eyes": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
