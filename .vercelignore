@@ -9,3 +9,6 @@ START-HERE.md
 .env
 .env.*
 .git
+
+tests
+REVIEW.md

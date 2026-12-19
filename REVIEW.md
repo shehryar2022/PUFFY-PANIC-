@@ -1,0 +1,27 @@
+# Puffy Panic 1.3 review
+
+The static Vercel build runs index.html in Firebase-direct mode. The Node authority and its in-memory adapter remain available for development. The older START-HERE.md instructions for server-managed gameplay and Firestore statistics describe a different deployment mode. Do not use that access table to infer the permissions of the static game.
+
+## Release and rollback
+
+Keep this branch separate until approved. No live database or deployment change is part of this commit. Use an isolated Firebase test project or the Realtime Database emulator before release. Compare the deployed rules with database.rules.json and preserve unrelated paths. Test both providers and older profiles before coordinating the rules and client rollout. New clients need the ppRanks rules and meeting cleanup grants. Existing tabs may still run older code, so allow active matches to finish. Roll back the hosting build and the corresponding prior rules together if needed. Never restore a stale snapshot over active player data.
+
+The existing no-store version.json is the shared policy. Keep currentVersion, latestVersion, package.json, APP_VERSION and SW_VERSION aligned with the artifact. Set minSupportedVersion to the oldest permitted build. Setting mandatory to true requires latestVersion even for clients above the minimum. Older clients may only honor minSupportedVersion. Use a new version for each release. The static hosting headers and service worker bypass cached navigation, configuration and game APIs. A stale bundle must load a newer build to unlock. An unavailable or invalid policy on startup blocks entry with a retry button. Once verified, a transient outage during a session does not end the current round.
+
+The gate covers normal UI, history navigation inside the game, restored tabs and update retries. A previous build cannot acquire new enforcement code without loading it. A modified client can ignore the gate and directly call Firebase. Auth identifies the account, not the bundle. This release has no trusted client attestation or authoritative match server in the static deployment.
+
+## Rankings and trust
+
+- The authenticated RTDB board mirrors seven counters from ppProfiles plus the chosen display name and species/color avatar. Firebase UID is the record key. Email, provider, purchase data, history and tokens are excluded. Players should choose a public nickname. Only named profiles with a finished match qualify. Existing qualified accounts enter on next successful sync. No bulk backfill or reset occurs.
+- The first query reads at most 100 indexed entries. The UI renders 20 at a time. Ties follow descending Firebase key order. Finding your rank below 100 requires additional 100-row cursor reads until your entry is found. This costs bandwidth for lower-ranked accounts and concurrent changes can shift pages. Refresh to repeat the query.
+- History is keyed by room ID because this game ends a room after one match. The profile update writes history and exact counter deltas together. A retry reads the recorded award. A failed rank projection can be retried on login or by opening Ranks. Legacy Firestore records remain untouched. The board uses direct RTDB counters only.
+- The rules restrict direct counter changes, require matching match evidence and reject editing existing history. They do not independently validate host-controlled role assignments, task evidence or match outcomes. A malicious host or cooperating clients can manufacture play. Existing statistics have no retroactive provenance check. Treat these as social rankings.
+- The client checks the 3–5 roster and deals one Imposter. This is not an adversarial admission lock. Stress simultaneous joins, host migration and multiple tabs for one UID before release. Guest continuity depends on the original anonymous Firebase identity remaining available. No account linking was added.
+
+## Validation
+
+Run npm run build on Node 22 or later. It checks both scripts and the inline game module and runs the tests in tests/review.cjs. The Firebase-direct tests use controlled data and capture writes. They do not compile or execute Firebase rules.
+
+Local Chromium testing used the matching Three.js 0.180.0 files, software WebGL and the existing local adapter for multiplayer. Exercises included local guest and simulated Google paths, naming, Quick Play, settings, graphics, stats, private room creation and joining, ready/start, three clients, one Imposter, mobile and keyboard HUD separation, resizing, meeting chat, voting out the Imposter and consistent Crew results with 20 XP for the Imposter and 60 XP for each Crew player. Sizes included 360×780, 844×390, 760×960, 1366×768 and 1920×1080. A separate browser fixture exercised seven categories with 127 records, personal rank 118 and incremental display through row 100. A localhost worker test exercised a stale bundle, Escape, outside taps, history and local storage changes, a stale refresh, an updated bundle and offline navigation.
+
+Before merging, run real Google and anonymous authentication, rules compilation, allowed and denied reads/writes, replay attempts, reconnects, storage limits and concurrent 4–5 player matches against staging. Verify deployed host headers and installed Android/Windows PWA behavior. Measure frame timing and battery use on physical devices. Browser simulation does not establish those results or exhaustive coverage of every screen, task and role.
