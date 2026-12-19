@@ -388,21 +388,36 @@ self.addEventListener('fetch',e=>{
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module">
+// Only explicit ballots count. A tied lead or a winning skip leaves the roster intact.
+function voteTarget(living,votes){
+ const tally=new Map()
+ for(const uid of living){
+  const target=votes[uid]
+  if(target==='skip'||living.includes(target))tally.set(target,(tally.get(target)||0)+1)
+ }
+ const [[top,count]=[],second]=[...tally].sort((a,b)=>b[1]-a[1])
+ return top&&top!=='skip'&&count!==second?.[1]?top:null
+}
 const maps=[
  ['Space Station','#72e9ff',16,14,[
- ['Reactor',0,-11,'Restart core'],['Medical',-12,-8,'Scan vitals'],['Security',12,-8,'Decrypt footage'],['Electrical',-12,9,'Route power'],['Oxygen Control',12,9,'Balance oxygen']],
+ ['Reactor',0,-11,'Restart core'],['Medical',-12,-8,'Scan vitals'],['Security',12,-8,'Decrypt footage'],['Electrical',-12,9,'Route power'],['Oxygen Control',12,9,'Balance oxygen'],
+ ["Airlock",-3,-6,"Seal hatch"],["Observatory",3,-6,"Align telescope"],["Docking Bay",-12,-4,"Secure clamps"],["Cargo Bay",12,4,"Index cargo"],["Thrusters",-3,11,"Balance thrust"],["Comms",3,11,"Tune beacon"],["Solar Array",8,-4,"Track sunlight"]],
  [[-6,-10,1,8],[6,-10,1,8],[-11,0,10,1],[11,0,10,1],[-5,10,1,8],[5,10,1,8],[0,7,4,1]]],
  ['Haunted Mansion','#fcb1da',15,15,[
- ['Library',-11,-11,'Sort volumes'],['Basement',-11,11,'Light candles'],['Bedrooms',11,-11,'Seal nightmares'],['Kitchen',11,11,'Mix potion'],['Secret Laboratory',0,-10,'Decode runes']],
+ ['Library',-11,-11,'Sort volumes'],['Basement',-11,11,'Light candles'],['Bedrooms',11,-11,'Seal nightmares'],['Kitchen',11,11,'Mix potion'],['Secret Laboratory',0,-10,'Decode runes'],
+ ["Attic",-2,-13,"Open trunk"],["Chapel",3,-8,"Tune chimes"],["Portrait Hall",-11,-6,"Restore portraits"],["Gallery",10,-6,"Match frames"],["Parlor",-11,2,"Wind clock"],["Dining Room",11,2,"Set table"],["Crypt",0,6,"Unlock tomb"]],
  [[-6,-11,1,8],[6,-11,1,8],[0,-5,6,1],[-12,-2,6,1],[12,-2,6,1],[-7,6,1,7],[7,6,1,7],[-12,5,6,1],[12,5,6,1],[0,10,6,2]]],
  ['Secret Laboratory','#66ffd2',18,12,[
- ['Chemical Lab',-14,-8,'Blend reagents'],['Specimen Room',-7,8,'Stabilize pods'],['Medical',0,-9,'Read pulse'],['Generator',14,-8,'Charge coils'],['Computer Lab',12,8,'Patch system']],
+ ['Chemical Lab',-14,-8,'Blend reagents'],['Specimen Room',-7,8,'Stabilize pods'],['Medical',0,-9,'Read pulse'],['Generator',14,-8,'Charge coils'],['Computer Lab',12,8,'Patch system'],
+ ["Freezer",-14,-4,"Cool samples"],["Scanner",-7,-8,"Calibrate scanner"],["Air Filter",6,-8,"Flush vents"],["Centrifuge",14,-3,"Spin tubes"],["Greenhouse",-14,8,"Water sprouts"],["Incubator",-3,5,"Warm cultures"],["Microscope",6,8,"Focus lens"]],
  [[-10,-8,1,8],[9,-8,1,8],[-14,2,8,1],[14,2,8,1],[2,7,1,10],[-3,-5,1,4],[4,-5,1,4],[-10,6,1,4]]],
  ['Luxury Cruise Ship','#ffd36c',12,21,[
- ['Passenger Deck',-8,-8,'Check tickets'],['Kitchen',8,-8,'Plate dessert'],['Swimming Pool',-8,8,'Clean filter'],['Engine Room',0,18,'Prime turbines'],['Control Bridge',0,-18,'Plot course']],
+ ['Passenger Deck',-8,-8,'Check tickets'],['Kitchen',8,-8,'Plate dessert'],['Swimming Pool',-8,8,'Clean filter'],['Engine Room',0,18,'Prime turbines'],['Control Bridge',0,-18,'Plot course'],
+ ["Radio Room",-7,-17,"Transmit signal"],["Radar",7,-17,"Scan horizon"],["Lifeboats",-8,-3,"Load supplies"],["Galley",8,-3,"Stock pantry"],["Laundry",-3,6,"Sort linens"],["Propeller",-7,17,"Clear intake"],["Water Pump",7,17,"Drain bilge"]],
  [[-8,-13,8,1],[8,-13,8,1],[-4,-7,1,6],[4,-7,1,6],[-8,13,8,1],[8,13,8,1],[3,7,8,6]]],
  ['Toy Factory','#ff9d79',19,14,[
- ['Production Floor',-15,-10,'Assemble toys'],['Packaging',0,-10,'Wrap gifts'],['Conveyor Room',15,-10,'Sync belt'],['Workshop',-15,10,'Tune robots'],['Control Centre',0,10,'Boot console'],['Storage',15,10,'Sort crates']],
+ ['Production Floor',-15,-10,'Assemble toys'],['Packaging',0,-10,'Wrap gifts'],['Conveyor Room',15,-10,'Sync belt'],['Workshop',-15,10,'Tune robots'],['Control Centre',0,10,'Boot console'],['Storage',15,10,'Sort crates'],
+ ["Paint Shop",-12,-5,"Mix colors"],["Mold Press",12,-5,"Shape blocks"],["Assembly",-4,-11,"Fit wheels"],["Quality Lab",4,-11,"Test springs"],["Stuffing",-12,5,"Fill plushies"],["Dispatch",12,5,"Scan parcels"]],
  [[-8,-10,2,8],[8,-10,2,8],[-8,10,2,8],[8,10,2,8],[-14,0,10,2],[14,0,10,2],[0,-6,7,1],[0,6,7,1]]]
 ];
 const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
@@ -482,7 +497,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.3.0'
+const APP_VERSION='1.3.1'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -1768,7 +1783,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 addEventListener('appinstalled',()=>{installEvent=null;if(modal==='settings')settings()})
 function info(){
  const ctl=isMobileUI()?'Use the left joystick to move and swipe the right side to look around. Tap glowing action buttons to interact.':'Move with WASD or Arrow keys. Drag to orbit, scroll to zoom. Press C to recenter, E to interact, R to report, M for meeting, and F for fullscreen.'
- dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by completing all tasks or voting out the imposter. Ghosts can finish tasks. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a meeting.</p><p><b>Imposter</b> can fake tasks, cut the lights and eliminate neighbors. Reach the final two or survive 15 minutes to win. An optional Jester wins only by being voted out.</p><p>Report a body or use the central bell once. Chat and vote within 45 seconds. Ties and a winning skip eject nobody. Keep personal information out of chat.</p>')
+ dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by completing all tasks or voting out the imposter. Only living crew tasks are required. Ghosts can still finish missions for XP. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a meeting.</p><p><b>Imposter</b> can fake tasks, cut the lights and eliminate neighbors. Eliminate every opponent or survive 15 minutes to win. A voted-out Jester also earns a personal win at the end.</p><p>Any living player can call a vote from anywhere after cooldown, or report a fallen player immediately. Choose one living suspect or skip within 45 seconds. The most votes decide. Missing votes do not count. Ties and a winning skip eject nobody. Keep personal information out of chat.</p>')
 }
 function selectMap(){
  const edit=!!room
@@ -1888,7 +1903,7 @@ function meeting(){
  if(screen!=='meeting'){
   close();screen='meeting';$('labels').hidden=true;$('shade').style.opacity=0;ui.replaceChildren()
   const caller=esc(s.players[s.caller]?.name||'Someone')
-  dialog('meeting','Cloud council','<div class="between"><p>'+caller+(s.reported?' found '+esc(s.players[s.reported]?.name||'a player'):' rang the bell')+'</p><b id="timer"></b></div><div id="messages" class="tile"></div>'+(p.dead?'<p>Ghosts can watch the discussion.</p>':'<form class="row" id="chat"><input placeholder="What did you see?" autocomplete="off" maxlength="150" id="msg"><button class="primary">Send</button></form>')+'<div id="votes" class="wrap"></div>'+btn('confirmLeave','Leave room','back'),true,true)
+  dialog('meeting','Vote out a suspect','<div class="between"><p>'+caller+(s.reported?' found '+esc(s.players[s.reported]?.name||'a player'):' called a vote')+'</p><b id="timer"></b></div><div id="messages" class="tile"></div>'+(p.dead?'<p>Ghosts can watch the discussion.</p>':'<form class="row" id="chat"><input placeholder="What did you see?" autocomplete="off" maxlength="150" id="msg"><button class="primary">Send</button></form>')+'<div id="votes" class="wrap"></div>'+btn('confirmLeave','Leave room','back'),true,true)
   if($('chat'))$('chat').onsubmit=async e=>{e.preventDefault();const msg=$('msg').value.trim();if(msg)try{await api('chat',{msg});if($('msg'))$('msg').value=''}catch(e){toast(e.message)}}
   beep(315)
  }
@@ -1903,7 +1918,7 @@ function end(){
  if(screen!=='end'){screen='end';close();ui.replaceChildren();$('labels').hidden=true;$('shade').style.opacity=0;beep(720)}
  dialog('end',esc(s.winner)+' wins!', '<p>'+esc(s.reason)+'</p><div class="tile col">'+Object.entries(s.players).map(([u,p])=>'<div class="between"><div class="row">'+person(p)+'</div>'+esc(s.roles?.[u]||'')+'</div>').join('')+'</div><h3 id="reward">'+(rtdbDirect?'Saving…':'+'+(s.awards?.[user.uid]??0)+' XP · '+(s.saved?'Progress saved':'Saving…'))+'</h3>'+btn('leave','Main menu','back','primary'),false,true)
 }
-const tips={Imposter:'Eliminate nearby players. Sabotage dims the lights. Your tasks are fake.',Doctor:'Shield a nearby player for 16 seconds. Finish your missions.',Citizen:'Complete your missions. Report fallen players and find the imposter.',Reviver:'Revive one fallen player before a report. Finish your missions.',Jester:'Convince the group to vote you out. Your tasks are fake.'}
+const tips={Imposter:'Eliminate nearby players. Sabotage dims the lights. Your tasks are fake.',Doctor:'Shield a nearby player for 16 seconds. Finish your missions.',Citizen:'Complete your missions. Report fallen players and find the imposter.',Reviver:'Revive one fallen player before a report. Finish your missions.',Jester:'Get voted out for a personal win when the match ends. Your tasks are fake.'}
 const good=()=>me&&!['Imposter','Jester'].includes(me.role)
 let seenRole=false,prevDead=false
 const remoteBuf=new Map()
@@ -2014,8 +2029,11 @@ function hud(){
  const cd=left(me.next)
  if(spotIdx>=0&&(!p.dead||good()))add('begin:'+spotIdx,good()?'Mission':'Fake task','star','gold')
  if(!p.dead){
-  if(body)add('report:'+body,'Report','bell','gold')
-  if(me.calls&&Math.hypot(at.x,at.z)<2.95)add('alarm','Meeting','bell','',left(s.alarm))
+  const report=body||Object.keys(bMap||{})[0]
+  if(rtdbAlive(s).length>1){
+   if(report)add('report:'+report,'Report body','bell','gold')
+   else add('alarm','Call vote','bell','',left(s.alarm))
+  }
   if(me.role==='Imposter'){
    add('dark','Lights out','moon','primary',left(me.sabotage))
    if(target)add('kill:'+target,'Eliminate','ghost','rose',cd)
@@ -2149,8 +2167,8 @@ onkeydown=e=>{
  else if(screen==='play'){
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&avatar?.userData?.grounded&&!s?.players?.[user.uid]?.dead){avatar.userData.jumpV=5.4;avatar.userData.grounded=false}
   else if(e.code==='KeyE')triggerBtn('#actions button[data-do^="begin:"],#actions button[data-do^="protect:"],#actions button[data-do^="revive:"],#actions button[data-do^="kill:"]')
-  else if(e.code==='KeyR')triggerBtn('#actions button[data-do^="report:"]')
-  else if(e.code==='KeyM')triggerBtn('#actions button[data-do="alarm"]')
+  else if(e.code==='KeyR')triggerBtn('#actions button[data-do^="report:"],#actions button[data-do=alarm]')
+  else if(e.code==='KeyM')triggerBtn('#actions button[data-do=alarm],#actions button[data-do^="report:"]')
  }
 }
 onkeyup=e=>keys.delete(e.code)
@@ -2289,7 +2307,7 @@ function frame(t){
   for(const v in people){
    const a=people[v],p=s?.players?.[v],r=s.roles?.[v]
    if(!a||!p)continue
-   const won=r?((s.winner==='Crew'&&!['Imposter','Jester'].includes(r))||s.winner===r):false
+   const won=r?(s.jesterEjected===v||(s.winner==='Crew'&&r!=='Imposter')||s.winner===r):false
    animatePuff(a,p.dead?'dead':won?'victory':'defeat',t,dt)
   }
  }else if(worldMap<0){
@@ -2338,7 +2356,7 @@ function detach(){
 function watch(id){
  savedMatchIds.clear();detach();room=id;const path='ppLive/'+id,uid=user.uid
  const presence=ref(rt,path+'/online/'+uid)
- let leaving=false
+ let leaving=false,lastGoalCheck=''
  const expired=(reason='Room closed. Return to play again.')=>{if(room!==id)return;detach();title('home');toast(reason)}
  stopRoom.push(onValue(ref(rt,path+'/live'),snap=>{
   if(updateBlocked||room!==id)return
@@ -2357,15 +2375,22 @@ function watch(id){
     }
    }
   }
+  if(s.host!==uid)lastGoalCheck=''
   if(s.phase==='lobby')lobby()
   else if(s.phase==='play'){
    play().catch(e=>toast(e.message))
    if(rtdbDirect&&s.host===uid){
-    if(s.total>0&&s.progress>=s.total)rtdbFinishMatch(id,s,'Crew','All missions complete').catch(e=>rtdbDiag('update',path+'/live',e,'rtdbFinishMatch'))
-    for(const [evId,ev] of rtdbEventsCache)if(!rtdbEventsSeen.has(evId))processRtdbEvent(id,evId,ev).catch(e=>rtdbDiag('event',path+'/events/'+evId,e,'rtdbHost'))
+    // Movement snapshots do not need another role lookup.
+    const check=[s.round,s.progress,rtdbAlive(s).join(',')].join('|')
+    if(check!==lastGoalCheck){
+     lastGoalCheck=check
+     const current=s
+     rtdbVictory(id,current).catch(e=>{lastGoalCheck='';rtdbDiag('check',path+'/live',e,'rtdbVictory')})
+    }
+    for(const [evId,ev] of rtdbEventsCache)if(!rtdbEventsSeen.has(evId))processRtdbEvent(id,evId,ev)
    }
   }
-  else if(s.phase==='meeting')meeting()
+  else if(s.phase==='meeting'){lastGoalCheck='';meeting()}
   else if(s.phase==='end'){
    end()
    if(rtdbDirect&&s.awards?.[uid]!==undefined)recordResult(id,s)
@@ -2389,7 +2414,8 @@ function watch(id){
   },e=>{if(!leaving)rtdbDiag('onValue',path+'/chat',e,'watch')}))
   stopRoom.push(onChildRemoved(ref(rt,path+'/events'),snap=>{
    if(room!==id)return
-   rtdbEventsCache.delete(snap.key);rtdbEventsSeen.delete(snap.key)
+   // Local removals fire before the server acknowledges the write.
+   rtdbEventsCache.delete(snap.key)
   },e=>{if(!leaving)rtdbDiag('onChildRemoved',path+'/events',e,'watch')}))
   stopRoom.push(onChildAdded(ref(rt,path+'/events'),snap=>{
    if(room!==id)return
@@ -2397,7 +2423,7 @@ function watch(id){
    if(!ev)return
    rtdbEventsCache.set(evId,ev)
    if(!s||s.host!==uid)return
-   processRtdbEvent(id,evId,ev).catch(e=>rtdbDiag('event',path+'/events/'+evId,e,'rtdbHost'))
+   processRtdbEvent(id,evId,ev)
   },e=>{if(!leaving)rtdbDiag('onChildAdded',path+'/events',e,'watch')}))
   stopRoom.push(onValue(ref(rt,path+'/live/voted'),snap=>{
    if(updateBlocked||room!==id||!s||s.host!==uid||s.phase!=='meeting')return
@@ -2615,7 +2641,7 @@ async function act(id){
    const out=await api(op,{target:x})
    if(out.role&&screen==='play')me=out
    if(out.blocked)toast('Shield blocked the attack')
-   if(op==='protect')toast('Shield active for 16 seconds')
+   if(op==='protect'&&!out.queued)toast('Shield active for 16 seconds')
    return
   }
  }
@@ -2955,11 +2981,12 @@ async function rtdbFinishMatch(id,st,winner,reason){
  if(us.some(v=>!roles[v])||Object.values(roles).filter(r=>r==='Imposter').length!==1)throw Error('Cannot confirm the match roles')
  for(const v of us){
   const r=roles[v]
-  const won=winner==='Crew'?rtdbCrew(r):(r===winner)
+  const won=(r==='Jester'&&st.jesterEjected===v)||(winner==='Crew'?r!=='Imposter':r===winner)
   awards[v]=20+(won?40:0)
  }
  const result=await runTransaction(ref(rt,'ppLive/'+id+'/live'),live=>
-  live&&live.host===user?.uid&&['play','meeting'].includes(live.phase)&&live.round===st.round?
+  live&&live.host===user?.uid&&live.phase===st.phase&&live.round===st.round&&
+  rtdbAlive(live).join(',')===rtdbAlive(st).join(',')?
    {...live,phase:'end',winner,reason,ended:serverTimestamp(),roles,awards,saved:true}:undefined,{applyLocally:false})
  if(!result.committed)return
  await remove(ref(rt,'ppPublic/'+id)).catch(e=>rtdbDiag('remove','ppPublic/'+id,e,'rtdbFinishMatch'))
@@ -2976,10 +3003,18 @@ async function rtdbVictory(id,st){
   logErr('warning','multiplayer','Skipped victory check because one or more player roles could not be read',{url:'ppLive/'+id+'/secrets',component:'rtdbVictory'})
   return false
  }
- const imps=alive.filter(v=>roles[v]==='Imposter')
- if(alive.length&&!imps.length){await rtdbFinishMatch(id,st,'Crew','Imposter removed');return true}
- if(st.total>0&&st.progress>=st.total){await rtdbFinishMatch(id,st,'Crew','All missions complete');return true}
- if(alive.length<=2){await rtdbFinishMatch(id,st,'Imposter','Imposter reached parity');return true}
+ if(room!==id||s?.host!==user?.uid||s.phase!==st.phase||s.round!==st.round||s.progress!==st.progress||
+    rtdbAlive(s).join(',')!==alive.join(','))return false
+ if(!alive.some(v=>roles[v]==='Imposter')){await rtdbFinishMatch(id,st,'Crew','Imposter removed');return true}
+ if(alive.length===1){await rtdbFinishMatch(id,st,'Imposter','Last player standing');return true}
+ const crew=alive.filter(v=>rtdbCrew(roles[v]))
+ const spots=maps[st.map][4]
+ let remaining=0
+ for(const v of crew)for(let i=0;i<spots.length;i++)if(!st.doneKeys?.[v+'_'+i])remaining++
+ if(crew.length&&remaining===0){await rtdbFinishMatch(id,st,'Crew','All missions complete');return true}
+ // Keep credited work. Drop unfinished assignments on death and restore them on revival.
+ const total=st.progress+remaining
+ if(total!==st.total)await update(ref(rt,'ppLive/'+id+'/live'),{total})
  return false
 }
 async function recordResult(id,st){
@@ -2994,7 +3029,7 @@ async function recordResult(id,st){
   if(!raw)throw Error('Missing profile')
   if(!raw.history?.[id]){
    const role=st.roles[uid]
-   const won=st.winner==='Crew'?rtdbCrew(role):role===st.winner
+   const won=(role==='Jester'&&st.jesterEjected===uid)||(st.winner==='Crew'?role!=='Imposter':role===st.winner)
    const tasks=rtdbCrew(role)?maps[st.map][4].reduce((n,_,i)=>n+Number(st.doneKeys?.[uid+'_'+i]===true),0):0
    const xp=20+tasks*5+(won?40:0),total=raw.xp+xp
    const achievements=[...new Set([...(raw.achievements||[]),'First flight',...(won?['Winner']:[]),...(tasks>=5?['All systems go']:[])])]
@@ -3002,7 +3037,7 @@ async function recordResult(id,st){
     await update(ref(rt,path),{
      lastMatchId:id,xp:total,level:1+Math.floor(total/100),
      totalMatches:raw.totalMatches+1,wins:raw.wins+Number(won),losses:raw.losses+Number(!won),
-     imposterWins:raw.imposterWins+Number(won&&st.winner==='Imposter'),
+     imposterWins:raw.imposterWins+Number(role==='Imposter'&&st.winner==='Imposter'),
      goodTeamWins:raw.goodTeamWins+Number(won&&st.winner==='Crew'),
      tasksCompleted:raw.tasksCompleted+tasks,achievements,
      ['history/'+id]:{at:serverTimestamp(),role,map:st.map,won,winner:st.winner,xp,tasks}
@@ -3025,11 +3060,15 @@ async function recordResult(id,st){
   rtdbDiag('update','ppProfiles/'+uid,e,'recordResult')
  }
 }
-async function commitMeeting(id,patch){
- const changes={votes:null,chat:null}
- if(patch.phase==='meeting'&&!patch.reported)changes['secrets/'+patch.caller+'/calls']=0
+// Delete only occupied keys. Older rules grant host cleanup on individual children.
+async function commitMeeting(id,patch,changes={}){
+ const base='ppLive/'+id
+ await Promise.all(['votes','chat'].map(async branch=>{
+  const snapshot=await get(ref(rt,base+'/'+branch))
+  snapshot.forEach(item=>{changes[branch+'/'+item.key]=null})
+ }))
  for(const [path,value] of Object.entries(patch))changes['live/'+path]=value
- await update(ref(rt,'ppLive/'+id),changes)
+ await update(ref(rt,base),changes)
 }
 async function resolveRtdbMeeting(id){
  if(rtdbHostBusy)return;rtdbHostBusy=true
@@ -3038,88 +3077,89 @@ async function resolveRtdbMeeting(id){
   if(!liveSnap.exists())return
   const st=liveSnap.val(),votes=votesSnap.val()||{},live=rtdbAlive(st)
   if(st.phase!=='meeting'||st.host!==user?.uid)return
-  const tally=new Map()
-  for(const v of live){const t=votes[v]||'skip';tally.set(t,(tally.get(t)||0)+1)}
-  const entries=[...tally.entries()].sort((a,b)=>b[1]-a[1])
-  const [top,count]=entries[0]||['skip',0],second=entries[1]
-  const eject=top!=='skip'&&count!==second?.[1]&&live.includes(top)
+  const top=voteTarget(live,votes),eject=!!top
   const patch={phase:'play',round:(Number(st.round)||1)+1,alarm:clock()+20000,voted:null,event:eject?st.players[top].name+' was voted out':'No one was voted out',eventAt:clock()}
   const roster=rtdbRoster(st)
   roster.forEach((v,i)=>{
    const sp=rtdbSpawn(roster,i,roster.length)
    Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/mvAt']:clock()})
   })
-  if(eject)patch['players/'+top+'/dead']=true
-  await commitMeeting(id,patch)
   if(eject){
-   const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+top))
-   if(sec.exists()&&sec.val().role==='Jester'){await rtdbFinishMatch(id,{...st,...patch},'Jester','Voted out');return}
+   const role=(await get(ref(rt,'ppLive/'+id+'/secrets/'+top))).val()?.role
+   if(!role)throw Error('Cannot verify the voted player')
+   patch['players/'+top+'/dead']=true
+   if(role==='Jester')patch.jesterEjected=top
   }
-  const nextSnap=await get(ref(rt,'ppLive/'+id+'/live'))
-  if(nextSnap.exists())await rtdbVictory(id,nextSnap.val())
+  await commitMeeting(id,patch)
+  // The new round triggers the same victory check as a kill.
  }finally{rtdbHostBusy=false}
 }
-async function processRtdbEvent(id,evId,ev){
+// Serialize actions so a report cannot overtake the final elimination.
+const eventExpired=ts=>Number.isFinite(ts)&&clock()-ts>30000
+let hostQueue=Promise.resolve()
+function processRtdbEvent(id,evId,ev){
  if(updateBlocked||!ev||!evId||rtdbEventsSeen.has(evId))return
  rtdbEventsSeen.add(evId)
- const procRef=ref(rt,'ppLive/'+id+'/live/processed/'+evId)
- const lock=await runTransaction(procRef,cur=>cur?undefined:true)
- if(!lock.committed)return
- try{
-  const liveSnap=await get(ref(rt,'ppLive/'+id+'/live'))
-  if(!liveSnap.exists())return
-  const st=liveSnap.val()
-  if(st.host!==user?.uid||st.phase!=='play'||ev.round!==st.round)return
-  const actor=st.players?.[ev.u],actorSecSnap=await get(ref(rt,'ppLive/'+id+'/secrets/'+ev.u))
-  if(!actor||actor.dead||!actorSecSnap.exists())return
-  const aSec=actorSecSnap.val(),t=clock(),patch={}
-  if(ev.op==='alarm'){
-   if(!aSec.calls||Math.hypot(actor.x,actor.z)>3.2||t<(st.alarm||0))return
-   await commitMeeting(id,{phase:'meeting',caller:ev.u,reported:'',until:t+45000,dark:0,voted:null,bodies:null})
-   return
+ hostQueue=hostQueue.then(async()=>{
+  if(room!==id||updateBlocked||s?.host!==user?.uid){rtdbEventsSeen.delete(evId);return}
+  const base='ppLive/'+id
+  let stage='live'
+  const read=async path=>{
+   stage=path
+   return (await get(ref(rt,base+'/'+path))).val()
   }
-  if(ev.op==='report'){
-   const body=st.bodies?.[ev.target]
-   if(!body||dist(actor,body)>3.8)return
-   await commitMeeting(id,{phase:'meeting',caller:ev.u,reported:ev.target,until:t+45000,dark:0,voted:null,bodies:null})
-   return
+  // A failed write leaves both the event and its cooldown untouched.
+  const consume=async(changes={},meetingPatch=null)=>{
+   stage='events/'+evId+' ('+ev.op+' → '+(meetingPatch?'meeting':Object.keys(changes).join(', ')||'discard')+')'
+   changes['events/'+evId]=null
+   if(meetingPatch)await commitMeeting(id,meetingPatch,changes)
+   else await update(ref(rt,base),changes)
+   rtdbEventsCache.delete(evId);rtdbEventsSeen.delete(evId)
   }
-  if(ev.op==='dark'){
-   if(aSec.role!=='Imposter'||t<(aSec.sabotage||0))return
-   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{sabotage:t+40000})
-   await update(ref(rt,'ppLive/'+id+'/live'),{dark:t+12000})
-   return
+  try{
+   const st=await read('live')
+   if(!st||st.host!==user?.uid||room!==id||updateBlocked)return
+   const actor=st.players?.[ev.u]
+   if(st.phase!=='play'||ev.round!==st.round||!actor||actor.dead||eventExpired(ev.ts))return await consume()
+   const t=clock()
+   if((rtdbAlive(st).length===1||st.total>0&&st.progress>=st.total)&&await rtdbVictory(id,st)){
+    return await consume()
+   }
+   if(ev.op==='alarm'||ev.op==='report'){
+    const reported=ev.op==='report'?ev.target:''
+    if(ev.op==='report'?!Object.hasOwn(st.bodies||{},reported):t<(st.alarm||0))return await consume()
+    return await consume({},{phase:'meeting',caller:ev.u,reported,until:t+45000,dark:0,voted:null,bodies:null})
+   }
+   const own='secrets/'+ev.u,sec=await read(own)
+   if(!sec)return await consume()
+   if(ev.op==='dark'){
+    if(sec.role!=='Imposter'||t<sec.sabotage)return await consume()
+    return await consume({[own+'/sabotage']:t+40000,'live/dark':t+12000})
+   }
+   const v=ev.target,target=st.players?.[v]
+   if(!target||!Object.hasOwn(st.players,v)||v===ev.u||t<sec.next)return await consume()
+   const other='secrets/'+v,player='live/players/'+v,body='live/bodies/'+v
+   if(ev.op==='revive'){
+    const pos=st.bodies?.[v]
+    if(sec.role!=='Reviver'||sec.revived||!pos||dist(actor,pos)>3.4)return await consume()
+    return await consume({[own+'/revived']:true,[own+'/next']:t+12000,[other+'/shield']:t+6000,
+     [player+'/dead']:false,[player+'/x']:pos.x,[player+'/z']:pos.z,[body]:null})
+   }
+   if(target.dead||dist(actor,target)>3.2||!clearLine(st.map,actor,target,0))return await consume()
+   if(ev.op==='protect'&&sec.role==='Doctor')return await consume({[other+'/shield']:t+16000,[own+'/next']:t+28000})
+   if(ev.op!=='kill'||sec.role!=='Imposter')return await consume()
+   const victim=await read(other)
+   if(!victim)return await consume()
+   const patch={[own+'/next']:t+23000}
+   if(victim.shield>t)return await consume({...patch,[other+'/shield']:0})
+   await consume({...patch,[player+'/dead']:true,[body]:{x:target.x,z:target.z}})
+   // The host's live listener evaluates the resulting roster after this atomic write.
+  }catch(e){
+   rtdbDiag('host '+ev.op,base+'/'+stage,e,'rtdbHost')
+   if(room===id)toast('Could not confirm '+ev.op+'. Check the room connection and permissions.')
   }
-  const target=st.players?.[ev.target]
-  if(!target||ev.target===ev.u||t<(aSec.next||0))return
-  const tSecSnap=await get(ref(rt,'ppLive/'+id+'/secrets/'+ev.target))
-  const tSec=tSecSnap.exists()?tSecSnap.val():{shield:0}
-  if(ev.op==='revive'){
-   const body=st.bodies?.[ev.target]
-   if(aSec.role!=='Reviver'||aSec.revived||!body||dist(actor,body)>3.4)return
-   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{revived:true,next:t+12000})
-   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.target),{shield:t+6000})
-   patch['players/'+ev.target+'/dead']=false;patch['players/'+ev.target+'/x']=body.x;patch['players/'+ev.target+'/z']=body.z;patch['bodies/'+ev.target]=null
-   await update(ref(rt,'ppLive/'+id+'/live'),patch);return
-  }
-  if(target.dead||dist(actor,target)>3.2)return
-  if(ev.op==='protect'&&aSec.role==='Doctor'){
-   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.target),{shield:t+16000})
-   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{next:t+28000})
-   return
-  }
-  if(ev.op==='kill'&&aSec.role==='Imposter'){
-   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{next:t+23000})
-   if((tSec.shield||0)>t){await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.target),{shield:0});return}
-   patch['players/'+ev.target+'/dead']=true;patch['bodies/'+ev.target]={x:target.x,z:target.z}
-   await update(ref(rt,'ppLive/'+id+'/live'),patch)
-   const nextSnap=await get(ref(rt,'ppLive/'+id+'/live'))
-   if(nextSnap.exists())await rtdbVictory(id,nextSnap.val())
-  }
- }finally{
-  rtdbEventsCache.delete(evId)
-  remove(ref(rt,'ppLive/'+id+'/events/'+evId)).catch(e=>rtdbDiag('remove','ppLive/'+id+'/events/'+evId,e,'rtdbHost'))
- }
+ })
+ return hostQueue
 }
 async function rtdbHousekeep(id){
  if(!s||!user||room!==id)return
@@ -3150,6 +3190,7 @@ async function rtdbHousekeep(id){
   }
  }
  if(s.phase==='meeting'&&t>=(s.until||0))await resolveRtdbMeeting(id)
+ if(s.phase==='play'&&(rtdbAlive(s).length===1||s.total>0&&s.progress>=s.total)&&await rtdbVictory(id,s))return
  if(s.phase==='play'&&t-(s.started||t)>=900000)await rtdbFinishMatch(id,s,'Imposter','Time ran out')
  if((s.phase==='end'&&t-(s.ended||t)>150000)||(s.phase==='lobby'&&t-(s.started||s.createdAt||t)>1800000)){
   if(s.public)await remove(ref(rt,'ppPublic/'+id)).catch(e=>rtdbDiag('remove','ppPublic/'+id,e,'housekeep'))
@@ -3453,7 +3494,7 @@ async function rtdbApi(op,f={}){
   if(st.phase!=='play'||st.doneKeys?.[uid+'_'+f.i])throw Error('Mission already counted or round closed')
   const nextDone=[...new Set([...(me?.done||[]),f.i])]
   const patch={['live/doneKeys/'+uid+'_'+f.i]:true,['secrets/'+uid+'/done']:nextDone}
-  if(rtdbCrew(me.role))patch['live/progress']=increment(1)
+  if(rtdbCrew(me.role)&&!st.players[uid].dead)patch['live/progress']=increment(1)
   await update(ref(rt,'ppLive/'+rid),patch)
   return {time:Date.now(),...me,done:nextDone}
  }
@@ -3466,7 +3507,7 @@ async function rtdbApi(op,f={}){
   return {time:Date.now()}
  }
  if(op==='vote'){
-  if(st.phase!=='meeting'||st.players[uid].dead||st.voted?.[uid])throw Error('Invalid vote')
+  if(st.phase!=='meeting'||clock()>=st.until||st.players[uid].dead||st.voted?.[uid])throw Error('Invalid vote')
   if(f.target!=='skip'&&!rtdbAlive(st).includes(f.target))throw Error('Invalid vote')
   try{
    await update(ref(rt,'ppLive/'+rid),{['votes/'+uid]:f.target,['live/voted/'+uid]:true})
@@ -3476,7 +3517,7 @@ async function rtdbApi(op,f={}){
  if(['kill','protect','revive','report','alarm','dark'].includes(op)){
   if(st.phase!=='play'||st.players[uid].dead)throw Error('Action unavailable')
   try{await push(ref(rt,'ppLive/'+rid+'/events'),{u:uid,op,target:f.target||'',round:st.round,ts:serverTimestamp()})}catch(e){throw Error(rtdbDiag('push','ppLive/'+rid+'/events',e,'event'))}
-  return {time:Date.now(),...me}
+  return {time:Date.now(),queued:true}
  }
  throw Error('Action unavailable')
 }

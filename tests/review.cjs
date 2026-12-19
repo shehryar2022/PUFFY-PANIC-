@@ -29,7 +29,7 @@ test('rank projection includes indexed scores and no private fields',()=>{
  assert.equal(rules.ppRanks.$uid.$other['.validate'],false)
 })
 test('one finished match grants a single award after retry, concurrent callbacks and reload',async()=>{
- for(const [role,winner,xp,won,tasks] of [['Citizen','Crew',65,true,1],['Jester','Crew',20,false,0],['Imposter','Imposter',60,true,0],['Doctor','Imposter',25,false,1]]){
+ for(const [role,winner,xp,won,tasks] of [['Citizen','Crew',65,true,1],['Jester','Crew',60,true,0],['Imposter','Imposter',60,true,0],['Doctor','Imposter',25,false,1]]){
   let writes=0
   const raw={xp:90,level:1,wins:0,losses:0,totalMatches:0,tasksCompleted:0,imposterWins:0,goodTeamWins:0}
   const c={room:'id',user:{uid:'abc'},rt:{},ref:(_,path)=>path,$:()=>null,serverTimestamp:()=>1,
@@ -67,4 +67,96 @@ test('Firebase-direct start writes one Imposter and the complete roster atomical
   assert.equal(roles.filter(x=>x==='Imposter').length,1)
   assert.equal(roles.includes('Jester'),n===5)
  }
+})
+
+const server=fs.readFileSync('server.cjs','utf8')
+test('all 60 missions are reachable from spawn, with identical maps and ballots on both transports',()=>{
+ const shared=section('function voteTarget','const colors=')
+ assert(server.includes(shared))
+ const c={}
+ vm.runInNewContext(shared+section('const mapNav=','function clearLine')+';this.maps=maps',c)
+ for(const [m,[name,,w,h,spots,walls]] of c.maps.entries()){
+  assert.equal(spots.length,12)
+  const queue=[[0,0]],visited=new Set(),available=new Set()
+  for(const [x,z] of queue){
+   if(Math.abs(x)>w||Math.abs(z)>h||visited.has(x+','+z)||c.solid(m,x,z))continue
+   visited.add(x+','+z)
+   queue.push([x+.5,z],[x-.5,z],[x,z+.5],[x,z-.5])
+   const i=spots.findIndex(([,a,b])=>Math.hypot(x-a,z-b)<3.1)
+   if(i>=0)available.add(i)
+  }
+  spots.forEach(([label,x,z],i)=>{
+   assert(available.has(i),name+' inaccessible: '+label)
+   assert(walls.every(([a,b,u,v])=>Math.abs(x-a)>=u/2+1||Math.abs(z-b)>=v/2+1),name+' wall collision: '+label)
+  })
+ }
+})
+test('living votes only, unique leader wins, ties and skip spare everyone',()=>{
+ const c={}
+ vm.runInNewContext(section('function voteTarget','const maps='),c)
+ const alive=['a','b','c']
+ assert.equal(c.voteTarget(alive,{a:'b',b:'c',c:'b',dead:'c'}),'b')
+ assert.equal(c.voteTarget(alive,{a:'b',b:'a'}),null)
+ assert.equal(c.voteTarget(alive,{a:'skip',b:'skip',c:'a'}),null)
+ assert.equal(c.voteTarget(alive,{a:'b',b:'dead'}),'b')
+ assert.equal(c.voteTarget(alive,{}),null)
+})
+test('both engines keep 1v1 going and end on final kill, ejection or completed tasks',async()=>{
+ for(const [living,progress,winner] of [['ia',1,null],['i',1,'Imposter'],['ab',1,'Crew'],['ia',12,'Crew'],['iab',24,'Crew']]){
+  const players={},a={}
+  for(const uid of 'iab'){players[uid]={dead:!living.includes(uid)};a[uid]={role:uid==='i'?'Imposter':'Citizen'}}
+  const s={phase:'play',players,map:0,host:'host',round:1,total:24,progress,doneKeys:{}}
+  for(const v in a){
+   a[v].done=Array.from({length:progress===24||progress===12&&v==='a'?12:v==='a'?1:0},(_,i)=>i)
+   for(const i of a[v].done)s.doneKeys[v+'_'+i]=true
+  }
+  const c={s,room:'id',user:{uid:'host'},maps:[[0,0,0,0,Array(12)]],crew:a=>a.role!=='Imposter',update:async()=>{},rt:{},ref:(_,path)=>path,get:async path=>({exists:()=>true,val:()=>a[path.at(-1)]}),
+   rtdbFinishMatch:async(_,s,w)=>c.direct=w,finish:(_,w)=>c.local=w,direct:null,local:null}
+  vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('const rtdbRoster=','const rtdbAlive=')+section('const rtdbAlive=','\nfunction ' ).split('\n')[0]+'\n'+section('async function rtdbVictory','async function recordResult')+server.slice(server.indexOf('const roster='),server.indexOf('function publish('))+server.slice(server.indexOf('function victory('),server.indexOf('function finish(')),c)
+  await c.rtdbVictory('id',s)
+  c.victory({a,s})
+  assert.equal(c.direct,winner)
+  assert.equal(c.local,winner)
+ }
+})
+
+test('direct host commits one child-level write per action and preserves rejected events',async()=>{
+ const players={a:{x:0,z:0},b:{x:1,z:1},c:{x:12,z:7}}
+ const s={host:'a',phase:'play',round:1,players,alarm:10,total:24,progress:0}
+ const state={live:s,votes:{a:'b'},chat:{msg:'Hello'},'secrets/a':{role:'Imposter',next:0},'secrets/b':{role:'Citizen',shield:0}}
+ const writes=[],errors=[]
+ const c={rt:{},room:'id',user:{uid:'a'},s,updateBlocked:false,clock:()=>50000,
+  ref:(_,path)=>path,clearLine:()=>true,dist:(p,q)=>Math.hypot(p.x-q.x,p.z-q.z),
+  rtdbEventsSeen:new Set(),rtdbEventsCache:new Map(),rtdbAlive:st=>Object.keys(players).filter(k=>!st.players[k].dead),
+  get:async path=>{
+   const data=state[path.slice('ppLive/id/'.length)]
+   return {val:()=>data,forEach:fn=>Object.keys(data).forEach(key=>fn({key}))}
+  },
+  update:async(path,patch)=>{
+   assert.equal(path,'ppLive/id')
+   if('events/rejected' in patch)throw Error('PERMISSION_DENIED')
+   writes.push(patch)
+  },
+  toast:()=>{},rtdbDiag:(op,path,error)=>errors.push([op,path,error.message])}
+ vm.runInNewContext(section('async function commitMeeting','async function resolveRtdbMeeting')+section('const eventExpired','async function rtdbHousekeep'),c)
+ const send=(id,op,u,target)=>c.processRtdbEvent('id',id,{op,u,target,round:1,ts:50000})
+ await Promise.all([send('one','kill','a','b'),send('one','kill','a','b')])
+ assert.equal(writes.length,1)
+ assert.equal(writes[0]['live/players/b/dead'],true)
+ assert.equal(writes[0]['secrets/a/next'],73000)
+ assert.equal(writes[0]['events/one'],null)
+ players.b.dead=true
+ s.bodies={b:{x:1,z:1}}
+ await send('two','report','c','b')
+ assert.equal(writes[1]['live/phase'],'meeting')
+ assert.equal(writes[1]['chat/msg'],null)
+ assert.equal(writes[1]['votes/a'],null)
+ assert(!('chat' in writes[1]||'votes' in writes[1]))
+ await send('three','alarm','b')
+ assert.deepEqual(Object.keys(writes[2]),['events/three'])
+ await send('rejected','alarm','c')
+ assert.equal(writes.length,3)
+ assert.equal(errors.length,1)
+ assert.match(errors[0][1],/meeting/)
+ assert.equal(errors[0][2],'PERMISSION_DENIED')
 })

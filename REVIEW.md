@@ -1,3 +1,11 @@
+# Puffy Panic 1.3.1 review
+
+Publish the compatible Realtime Database rules before promoting this client. Compare database.rules.json with the live rules first. The earlier six-task and 40-total limits can reject mission progress, results, or five-player starts. This version accepts up to 12 missions per crew member, 48 team missions and 120 XP. It keeps existing history and profile keys.
+
+The 1.3.0 host logged all event failures against the event key even when the failing operation touched another path. It claimed an event before applying it and deleted the event even on failure. The new handler queues actions, applies each action and its event deletion together, and clears individual vote and chat entries. This works with child-level cleanup grants. Rejected writes are logged with the action and stage. No public write grant was added.
+
+Local tests cover map reachability, voting, both win engines, action write structure, simulated denial, and three-client voting and final-kill outcomes. The exact deployed denial requires live rule inspection. Run staging checks against the deployed rules and candidate rules before release. In particular, verify Google and anonymous hosts, shield, revive, voting, chat cleanup, a five-player start and a 12-task win. The tests do not run a Firebase emulator or exercise production accounts.
+
 # Puffy Panic 1.3 review
 
 The static Vercel build runs index.html in Firebase-direct mode. The Node authority and its in-memory adapter remain available for development. The older START-HERE.md instructions for server-managed gameplay and Firestore statistics describe a different deployment mode. Do not use that access table to infer the permissions of the static game.

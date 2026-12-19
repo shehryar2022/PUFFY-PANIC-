@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.3.0',latestVersion:'1.3.0',minSupportedVersion:'1.3.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.3.1',latestVersion:'1.3.1',minSupportedVersion:'1.3.1',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -144,21 +144,36 @@ if(useFirebase){
 const db=admin.firestore(),rt=admin.database(),profiles=db.collection('ppPlayers'),metadata=db.collection('ppRooms')
 const html=fs.readFileSync(__dirname+'/index.html')
 const worker=fs.existsSync(__dirname+'/sw.js')?fs.readFileSync(__dirname+'/sw.js'):Buffer.from(html.toString().split('id="worker">')[1]?.split('</script>')[0]||'')
+// Only explicit ballots count. A tied lead or a winning skip leaves the roster intact.
+function voteTarget(living,votes){
+ const tally=new Map()
+ for(const uid of living){
+  const target=votes[uid]
+  if(target==='skip'||living.includes(target))tally.set(target,(tally.get(target)||0)+1)
+ }
+ const [[top,count]=[],second]=[...tally].sort((a,b)=>b[1]-a[1])
+ return top&&top!=='skip'&&count!==second?.[1]?top:null
+}
 const maps=[
  ['Space Station','#72e9ff',16,14,[
- ['Reactor',0,-11,'Restart core'],['Medical',-12,-8,'Scan vitals'],['Security',12,-8,'Decrypt footage'],['Electrical',-12,9,'Route power'],['Oxygen Control',12,9,'Balance oxygen']],
+ ['Reactor',0,-11,'Restart core'],['Medical',-12,-8,'Scan vitals'],['Security',12,-8,'Decrypt footage'],['Electrical',-12,9,'Route power'],['Oxygen Control',12,9,'Balance oxygen'],
+ ["Airlock",-3,-6,"Seal hatch"],["Observatory",3,-6,"Align telescope"],["Docking Bay",-12,-4,"Secure clamps"],["Cargo Bay",12,4,"Index cargo"],["Thrusters",-3,11,"Balance thrust"],["Comms",3,11,"Tune beacon"],["Solar Array",8,-4,"Track sunlight"]],
  [[-6,-10,1,8],[6,-10,1,8],[-11,0,10,1],[11,0,10,1],[-5,10,1,8],[5,10,1,8],[0,7,4,1]]],
  ['Haunted Mansion','#fcb1da',15,15,[
- ['Library',-11,-11,'Sort volumes'],['Basement',-11,11,'Light candles'],['Bedrooms',11,-11,'Seal nightmares'],['Kitchen',11,11,'Mix potion'],['Secret Laboratory',0,-10,'Decode runes']],
+ ['Library',-11,-11,'Sort volumes'],['Basement',-11,11,'Light candles'],['Bedrooms',11,-11,'Seal nightmares'],['Kitchen',11,11,'Mix potion'],['Secret Laboratory',0,-10,'Decode runes'],
+ ["Attic",-2,-13,"Open trunk"],["Chapel",3,-8,"Tune chimes"],["Portrait Hall",-11,-6,"Restore portraits"],["Gallery",10,-6,"Match frames"],["Parlor",-11,2,"Wind clock"],["Dining Room",11,2,"Set table"],["Crypt",0,6,"Unlock tomb"]],
  [[-6,-11,1,8],[6,-11,1,8],[0,-5,6,1],[-12,-2,6,1],[12,-2,6,1],[-7,6,1,7],[7,6,1,7],[-12,5,6,1],[12,5,6,1],[0,10,6,2]]],
  ['Secret Laboratory','#66ffd2',18,12,[
- ['Chemical Lab',-14,-8,'Blend reagents'],['Specimen Room',-7,8,'Stabilize pods'],['Medical',0,-9,'Read pulse'],['Generator',14,-8,'Charge coils'],['Computer Lab',12,8,'Patch system']],
+ ['Chemical Lab',-14,-8,'Blend reagents'],['Specimen Room',-7,8,'Stabilize pods'],['Medical',0,-9,'Read pulse'],['Generator',14,-8,'Charge coils'],['Computer Lab',12,8,'Patch system'],
+ ["Freezer",-14,-4,"Cool samples"],["Scanner",-7,-8,"Calibrate scanner"],["Air Filter",6,-8,"Flush vents"],["Centrifuge",14,-3,"Spin tubes"],["Greenhouse",-14,8,"Water sprouts"],["Incubator",-3,5,"Warm cultures"],["Microscope",6,8,"Focus lens"]],
  [[-10,-8,1,8],[9,-8,1,8],[-14,2,8,1],[14,2,8,1],[2,7,1,10],[-3,-5,1,4],[4,-5,1,4],[-10,6,1,4]]],
  ['Luxury Cruise Ship','#ffd36c',12,21,[
- ['Passenger Deck',-8,-8,'Check tickets'],['Kitchen',8,-8,'Plate dessert'],['Swimming Pool',-8,8,'Clean filter'],['Engine Room',0,18,'Prime turbines'],['Control Bridge',0,-18,'Plot course']],
+ ['Passenger Deck',-8,-8,'Check tickets'],['Kitchen',8,-8,'Plate dessert'],['Swimming Pool',-8,8,'Clean filter'],['Engine Room',0,18,'Prime turbines'],['Control Bridge',0,-18,'Plot course'],
+ ["Radio Room",-7,-17,"Transmit signal"],["Radar",7,-17,"Scan horizon"],["Lifeboats",-8,-3,"Load supplies"],["Galley",8,-3,"Stock pantry"],["Laundry",-3,6,"Sort linens"],["Propeller",-7,17,"Clear intake"],["Water Pump",7,17,"Drain bilge"]],
  [[-8,-13,8,1],[8,-13,8,1],[-4,-7,1,6],[4,-7,1,6],[-8,13,8,1],[8,13,8,1],[3,7,8,6]]],
  ['Toy Factory','#ff9d79',19,14,[
- ['Production Floor',-15,-10,'Assemble toys'],['Packaging',0,-10,'Wrap gifts'],['Conveyor Room',15,-10,'Sync belt'],['Workshop',-15,10,'Tune robots'],['Control Centre',0,10,'Boot console'],['Storage',15,10,'Sort crates']],
+ ['Production Floor',-15,-10,'Assemble toys'],['Packaging',0,-10,'Wrap gifts'],['Conveyor Room',15,-10,'Sync belt'],['Workshop',-15,10,'Tune robots'],['Control Centre',0,10,'Boot console'],['Storage',15,10,'Sort crates'],
+ ["Paint Shop",-12,-5,"Mix colors"],["Mold Press",12,-5,"Shape blocks"],["Assembly",-4,-11,"Fit wheels"],["Quality Lab",4,-11,"Test springs"],["Stuffing",-12,5,"Fill plushies"],["Dispatch",12,5,"Scan parcels"]],
  [[-8,-10,2,8],[8,-10,2,8],[-8,10,2,8],[8,10,2,8],[-14,0,10,2],[14,0,10,2],[0,-6,7,1],[0,6,7,1]]]
 ];
 const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
@@ -263,7 +278,6 @@ function leave(r,u){
  if(s.phase==='lobby'){delete s.players[u];delete r.a[u]}
  else if(s.phase!=='end'){
   p.dead=true;if(s.bodies)delete s.bodies[u];if(s.voted)delete s.voted[u];if(r.votes)delete r.votes[u]
-  if(crew(a))s.total-=maps[s.map][4].length-a.done.length
  }
  if(!roster(r).some(v=>!r.a[v].left))return closeRoom(r)
  if(s.host===u)s.host=active(r)[0]||roster(r).find(v=>!r.a[v].left)
@@ -300,8 +314,10 @@ function victory(r){
  if(!['play','meeting'].includes(s.phase))return
  const us=alive(r),bad=us.filter(v=>r.a[v].role==='Imposter')
  if(!bad.length)return finish(r,'Crew','Imposter removed')
- if(s.total>0&&s.progress>=s.total)return finish(r,'Crew','All missions complete')
- if(us.length<=2)return finish(r,'Imposter','Imposter reached parity')
+ if(us.length===1)return finish(r,'Imposter','Last player standing')
+ const workers=us.filter(v=>crew(r.a[v]))
+ s.total=s.progress+workers.reduce((n,v)=>n+maps[s.map][4].length-r.a[v].done.length,0)
+ if(workers.length&&s.progress===s.total)return finish(r,'Crew','All missions complete')
 }
 function finish(r,winner,reason){
  const s=r.s
@@ -310,7 +326,7 @@ function finish(r,winner,reason){
  Object.assign(s,{phase:'end',winner,reason,ended:now(),roles:Object.fromEntries(us.map(u=>[u,r.a[u].role])),awards:{},saved:false})
  const records={}
  for(const u of us){
-  const a=r.a[u],won=!a.left&&(winner==='Crew'?crew(a):a.role===winner),tasks=crew(a)?a.done.length:0
+  const a=r.a[u],won=!a.left&&(s.jesterEjected===u||(winner==='Crew'?a.role!=='Imposter':a.role===winner)),tasks=crew(a)?a.done.length:0
   const xp=a.left?0:20+tasks*5+(won?40:0)
   records[u]={at:s.ended,role:a.role,map:s.map,won,winner,xp,tasks,abandoned:!!a.left}
   s.awards[u]=xp
@@ -327,7 +343,7 @@ function finish(r,winner,reason){
     return snaps.map((snap,i)=>{
      if(!snap.exists)return null
      const u=us[i],p=snap.data(),h=records[u],xp=(p.xp||0)+h.xp,level=1+Math.floor(xp/100)
-     const delta={xp,level,cosmetics:unlocks(level),totalMatches:(p.totalMatches||0)+1,wins:(p.wins||0)+Number(h.won),losses:(p.losses||0)+Number(!h.won),tasksCompleted:(p.tasksCompleted||0)+h.tasks,imposterWins:(p.imposterWins||0)+Number(h.won&&winner==='Imposter'),goodTeamWins:(p.goodTeamWins||0)+Number(h.won&&winner==='Crew'),achievements:[...new Set([...(p.achievements||[]),'First flight',...(h.won?['Winner']:[]),...(h.tasks>=5?['All systems go']:[])])]}
+     const delta={xp,level,cosmetics:unlocks(level),totalMatches:(p.totalMatches||0)+1,wins:(p.wins||0)+Number(h.won),losses:(p.losses||0)+Number(!h.won),tasksCompleted:(p.tasksCompleted||0)+h.tasks,imposterWins:(p.imposterWins||0)+Number(h.won&&h.role==='Imposter'&&winner==='Imposter'),goodTeamWins:(p.goodTeamWins||0)+Number(h.won&&winner==='Crew'),achievements:[...new Set([...(p.achievements||[]),'First flight',...(h.won?['Winner']:[]),...(h.tasks>=5?['All systems go']:[])])]}
      tx.update(refs[i],delta);tx.create(hist[i],h);return [u,delta]
     }).filter(Boolean)
    })
@@ -346,17 +362,10 @@ function meet(r,u,body){
 function resolve(r){
  const s=r.s,live=alive(r)
  if(!live.length){victory(r);publish(r);return}
- const tally=new Map()
- for(const v of live){
-  const target=r.votes[v]||'skip'
-  tally.set(target,(tally.get(target)||0)+1)
- }
- const entries=[...tally.entries()].sort((a,b)=>b[1]-a[1])
- const [top,count]=entries[0],second=entries[1]
- const eject=top!=='skip'&&count!==second?.[1]&&live.includes(top)
+ const top=voteTarget(live,r.votes),eject=!!top
  s.event=eject?s.players[top].name+' was voted out':'No one was voted out'
  s.eventAt=now()
- if(eject){s.players[top].dead=true;if(r.a[top].role==='Jester')return finish(r,'Jester','Voted out')}
+ if(eject){s.players[top].dead=true;if(r.a[top].role==='Jester')s.jesterEjected=top}
  s.phase='play';s.round++;s.alarm=now()+20000;s.chat=[];s.voted={};r.dirty?.clear()
  roster(r).forEach((u,i)=>{spawn(r,u,i);r.a[u].next=Math.max(r.a[u].next,now()+10000)})
  victory(r);publish(r)
@@ -414,15 +423,15 @@ function game(r,u,b){
   const c=a.challenge;a.challenge=null
   check(c&&c.i===i&&c.round===s.round&&t-c.t>1450&&t-c.t<90000&&JSON.stringify(b.answer)===JSON.stringify(c.sequence),'Retry the mission')
   a.done.push(i)
-  if(crew(a)){s.progress++;victory(r)}
+  if(crew(a)&&!p.dead){s.progress++;victory(r)}
  }else{
   check(!p.dead)
   if(op==='report'){
-   check(Object.hasOwn(s.bodies,target)&&near(s.bodies[target],3.5))
+   check(Object.hasOwn(s.bodies,target)&&alive(r).length>1)
    meet(r,u,target)
   }else if(op==='alarm'){
-   check(a.calls&&Math.hypot(p.x,p.z)<3&&t>=s.alarm,'Return to the central bell when it is ready')
-   a.calls--;meet(r,u)
+   check(alive(r).length>1&&t>=s.alarm,'Wait for the report cooldown')
+   meet(r,u)
   }else if(op==='dark'){
    check(a.role==='Imposter'&&t>=a.sabotage)
    s.dark=t+12000;a.sabotage=t+40000
@@ -431,7 +440,7 @@ function game(r,u,b){
    const q=s.players[target],other=r.a[target]
    if(op==='revive'){
     check(a.role==='Reviver'&&!a.revived&&Object.hasOwn(s.bodies,target)&&near(s.bodies[target],3))
-    Object.assign(q,s.bodies[target],{dead:false});delete s.bodies[target];a.revived=true;other.shield=t+6000
+    Object.assign(q,s.bodies[target],{dead:false});delete s.bodies[target];a.revived=true;other.shield=t+6000;victory(r)
    }else{
     check(!q.dead&&near(q,2.9),'Get closer to a living player')
     if(op==='protect'){
