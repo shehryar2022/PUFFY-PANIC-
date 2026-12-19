@@ -169,7 +169,7 @@
         "updatedAt"
       ],
       "$roomId": {
-        ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && ((!data.exists() && newData.exists() && root.child('ppLive/' + $roomId + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider) || (data.exists() && root.child('ppLive/' + $roomId + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider) || (data.exists() && !newData.exists() && (now - data.child('updatedAt').val() > 1800000)))",
+        ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && ((!data.exists() && newData.exists() && root.child('ppLive/' + $roomId + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider) || (data.exists() && newData.exists() && root.child('ppLive/' + $roomId + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider) || (data.exists() && !newData.exists() && (now - data.child('updatedAt').val() > 1800000)))",
         ".validate": "!newData.exists() || (newData.hasChildren(['roomId','code','phase','count','map','updatedAt']) && newData.child('roomId').val() === $roomId && newData.child('code').isString() && newData.child('code').val().matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.child('phase').isString() && newData.child('phase').val().matches(/^(lobby|play|meeting|end)$/) && newData.child('count').isNumber() && newData.child('count').val() >= 0 && newData.child('count').val() <= 5 && newData.child('map').isNumber() && newData.child('map').val() >= 0 && newData.child('map').val() <= 4 && newData.child('updatedAt').isNumber())"
       }
     },

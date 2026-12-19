@@ -337,3 +337,160 @@ test('server-config.json provides full puffy-panic web config and client guards 
  assert.equal(onValCount,0)
 })
 
+test('RTDB rules-enforced cleanup passes for Google & Guest hosts, hides finished rooms, blocks joins, and deletes only stale >30m rooms',async()=>{
+ assert(rules.ppPublic.$roomId['.write'].includes('data.exists() && newData.exists()'))
+ assert(rules.ppPublic.$roomId['.write'].includes('now - data.child(\'updatedAt\').val() > 1800000'))
+ let nowMs=10_000_000
+ const store={ppPublic:{},ppCodes:{},ppLive:{},ppUserRoom:{},ppProfiles:{}}
+ const getP=p=>p.split('/').filter(Boolean).reduce((o,k)=>o&&typeof o==='object'?o[k]:undefined,store)
+ const setP=(p,v)=>{
+  const ks=p.split('/').filter(Boolean),last=ks.pop()
+  let cur=store
+  for(const k of ks){if(!cur[k]||typeof cur[k]!=='object')cur[k]={};cur=cur[k]}
+  if(v===null||v===undefined)delete cur[last]
+  else cur[last]=structuredClone(v)
+ }
+ const permErr=p=>Object.assign(Error('PERMISSION_DENIED at '+p),{code:'PERMISSION_DENIED'})
+ const makeCtx=(uid,provider)=>{
+  const diags=[]
+  const checkWrite=(path,newVal)=>{
+   const parts=path.split('/').filter(Boolean)
+   const top=parts[0]
+   if(top==='ppPublic'&&parts.length===2){
+    const rid=parts[1],cur=getP(path),acc=getP('ppLive/'+rid+'/access/'+uid)===provider
+    if(newVal===null){
+     if(!(cur&&nowMs-cur.updatedAt>1800000))throw permErr(path)
+     return
+    }
+    const req=['roomId','code','phase','count','map','updatedAt']
+    if(!req.every(k=>newVal[k]!==undefined)||newVal.roomId!==rid||!/^[A-HJ-NP-Z2-9]{6}$/.test(newVal.code)||!/^(lobby|play|meeting|end)$/.test(newVal.phase)||newVal.count<0||newVal.count>5)throw permErr(path)
+    if(!acc)throw permErr(path)
+   }
+   if(top==='ppCodes'&&parts.length===2){
+    const cur=getP(path)
+    if(newVal===null){
+     if(!cur)throw permErr(path)
+     const live=getP('ppLive/'+cur.roomId+'/live')
+     if(!(live?.host===uid||!live?.players||(nowMs-cur.updatedAt>1800000)))throw permErr(path)
+     return
+    }
+    const rid=(newVal.roomId||cur?.roomId),acc=getP('ppLive/'+rid+'/access/'+uid)===provider
+    if(cur&&!acc)throw permErr(path)
+    if(!cur&&getP('ppLive/'+rid)&&!acc)throw permErr(path)
+   }
+   if(top==='ppLive'&&parts[2]==='access'&&parts[3]){
+    const rid=parts[1],target=parts[3]
+    if(target!==uid)throw permErr(path)
+    const live=getP('ppLive/'+rid+'/live')
+    if(newVal!==null&&live&&live.phase!=='lobby'&&!live.players?.[uid])throw permErr(path)
+   }
+  }
+  const ref=(_r,p)=>({path:p})
+  const get=async r=>{
+   if(r.kind==='query'){
+    const raw=getP(r.path)||{}
+    let rows=Object.entries(raw)
+    if(r.eqPhase!==undefined)rows=rows.filter(([,v])=>v?.phase===r.eqPhase)
+    if(r.endAtVal!==undefined)rows=rows.filter(([,v])=>Number(v?.updatedAt)<=r.endAtVal)
+    if(r.sortKey==='updatedAt')rows.sort((a,b)=>(a[1]?.updatedAt||0)-(b[1]?.updatedAt||0))
+    const out=Object.fromEntries(rows.slice(0,r.lim||50))
+    return {exists:()=>Object.keys(out).length>0,val:()=>structuredClone(out)}
+   }
+   const v=getP(r.path)
+   return {exists:()=>v!==undefined&&v!==null,val:()=>structuredClone(v)}
+  }
+  const set=async(r,v)=>{checkWrite(r.path,v);setP(r.path,v)}
+  const remove=async r=>set(r,null)
+  const update=async(r,patch)=>{
+   for(const [k,v] of Object.entries(patch)){
+    const fp=r.path?r.path+'/'+k:k
+    const segs=fp.split('/')
+    if(segs[0]==='ppPublic'&&segs.length===2){
+     const cur=structuredClone(getP(fp)||{}),merged={...cur,...v}
+     checkWrite(fp,merged);setP(fp,merged)
+    }else if(segs[0]==='ppCodes'&&segs.length===2){
+     const cur=structuredClone(getP(fp)||{}),merged={...cur,...v}
+     checkWrite(fp,merged);setP(fp,merged)
+    }else setP(fp,v)
+   }
+  }
+  const runTransaction=async(r,fn)=>{
+   const cur=getP(r.path),next=fn(structuredClone(cur))
+   if(next===undefined)return {committed:false,snapshot:{val:()=>cur}}
+   checkWrite(r.path,next);setP(r.path,next)
+   return {committed:true,snapshot:{val:()=>structuredClone(next)}}
+  }
+  const ctx={
+   auth:{currentUser:{uid,isAnonymous:provider==='anonymous'}},user:{uid},profile:{_synced:true,displayName:'Tester'},
+   connState:'online',room:'',s:null,me:null,rt:{},rtdbLastClean:0,MAPS:deckContext().maps,maps:deckContext().maps,
+   basic:{species:0,color:0,pattern:0,eyes:0,face:0,hat:0,glasses:0,accessory:0,outfit:0},
+   closet:{species:[0],color:[0],pattern:[0],eyes:[0],face:[0],hat:[0],glasses:[0],accessory:[0],outfit:[0]},
+   clock:()=>nowMs,serverTimestamp:()=>nowMs,Date:{now:()=>nowMs},crypto,
+   ref,get,set,remove,update,runTransaction,
+   rtQuery:(r,...ops)=>{const q={kind:'query',path:r.path};for(const o of ops)Object.assign(q,o);return q},
+   orderByChild:k=>({sortKey:k}),equalTo:v=>({eqPhase:v}),endAt:v=>({endAtVal:v}),limitToLast:n=>({lim:n}),limitToFirst:n=>({lim:n}),
+   logErr:(_s,_c,m)=>{diags.push(m)},rtdbDiag:(op,path,e)=>{diags.push(op+':'+path+':'+(e?.code||e?.message));return e?.message},
+   diags
+  }
+  vm.runInNewContext(section('const MATCH_DURATION_MS=','const colors=')+section('function dealMissions','function buildChallenge')+section('const rtdbCrew=','function firebaseAuthErrorMessage')+section('function rtdbSpawn','async function rtdbVictory')+section('async function rtdbHousekeep','async function ensureFirebaseAuth'),ctx)
+  return ctx
+ }
+ assert(app.includes("resolveErrs(x=>(x.url||'').includes('/runtime')&&isFirebaseDbUrl(x.url||'')||x.url==='/server-config.json'"))
+ for(const [hostUid,provider] of [['googleHost','google.com'],['guestHost','anonymous']]){
+  const host=makeCtx(hostUid,provider),p2=makeCtx('p2_'+provider,'anonymous'),p3=makeCtx('p3_'+provider,'google.com')
+  const active=await host.rtdbCreateRoom(true,0)
+  const activeCode=store.ppLive[active].live.code
+  await p2.rtdbJoinRoom(active,activeCode,true)
+  await p3.rtdbJoinRoom(active,activeCode,true)
+  for(const u of [hostUid,'p2_'+provider,'p3_'+provider])store.ppLive[active].live.players[u].ready=true
+  // Also create a second active lobby that must remain untouched and joinable
+  const activeLobby=await host.rtdbCreateRoom(true,1)
+  host.s=store.ppLive[active].live
+  await host.rtdbApi('start',{_room:active,_st:host.s})
+  assert.equal(store.ppPublic[active].phase,'play')
+  // Match finishes: must NOT fail with PERMISSION_DENIED and must hide room from lobby listings
+  await Promise.all([
+   host.rtdbFinishMatch(active,store.ppLive[active].live,'Crew','All missions complete'),
+   host.rtdbFinishMatch(active,store.ppLive[active].live,'Crew','All missions complete')
+  ])
+  assert.equal(host.diags.length,0,'No permission errors on finish: '+host.diags.join('; '))
+  assert.equal(store.ppLive[active].live.phase,'end')
+  assert.equal(store.ppPublic[active].phase,'end')
+  assert.equal(store.ppPublic[active].count,0)
+  assert.equal(store.ppCodes[activeCode].phase,'end')
+  // Active lobby remains intact
+  assert.equal(store.ppPublic[activeLobby].phase,'lobby')
+  assert.equal(store.ppPublic[activeLobby].count,1)
+  // Cannot join finished match by code or direct call
+  await assert.rejects(p2.rtdbApi('join',{code:activeCode}),/unavailable/)
+  await assert.rejects(p2.rtdbJoinRoom(active,activeCode,true),/full or started/)
+  // Quick Play skips finished match and selects activeLobby instead
+  const outsider=makeCtx('outsider_'+provider,'google.com')
+  const joined=await outsider.rtdbApi('public')
+  assert.equal(joined.room,activeLobby)
+  assert.equal(outsider.diags.length,0)
+  // Housekeep >150s after end removes ppCodes once as host and preserves ppPublic until >1860s
+  nowMs+=200_000
+  host.room=active
+  host.s=store.ppLive[active].live
+  await host.rtdbHousekeep(active)
+  await host.rtdbHousekeep(active)
+  assert.equal(store.ppCodes[activeCode],undefined)
+  assert.equal(store.ppPublic[active].phase,'end')
+  assert.equal(host.diags.length,0)
+  // Stale cleanup after >1860s removes expired ppPublic record cleanly under rule now - updatedAt > 1800000
+  nowMs+=2_000_000
+  await outsider.rtdbPruneStalePublic()
+  assert.equal(store.ppPublic[active],undefined)
+  assert.equal(outsider.diags.length,0)
+ }
+ // Leaving an empty public lobby marks ppPublic closed instead of failing immediate deletion
+ const leaver=makeCtx('soloGuest','anonymous')
+ const soloRoom=await leaver.rtdbCreateRoom(true,2)
+ await leaver.rtdbApi('leave',{_room:soloRoom,_st:store.ppLive[soloRoom].live})
+ assert.equal(store.ppPublic[soloRoom].phase,'end')
+ assert.equal(store.ppPublic[soloRoom].count,0)
+ assert.equal(leaver.diags.length,0)
+})
+
+

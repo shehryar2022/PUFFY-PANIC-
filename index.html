@@ -1020,7 +1020,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 let initializeApp,getApps,getApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence
-let getDatabase,ref,get,update,onValue,onChildAdded,onChildRemoved,onDisconnect,set,remove,push,runTransaction,serverTimestamp,rtQuery,orderByChild,limitToLast,endBefore,increment
+let getDatabase,ref,get,update,onValue,onChildAdded,onChildRemoved,onDisconnect,set,remove,push,runTransaction,serverTimestamp,rtQuery,orderByChild,limitToLast,limitToFirst,equalTo,endAt,endBefore,increment
 let getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs
 const $=s=>document.getElementById(s),ui=$('ui'),pop=$('pop'),canvas=$('world'),tau=Math.PI*2,clock=()=>Date.now()+offset
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -3506,7 +3506,8 @@ async function act(id){
   case 'google':case 'guest':{
    if(updateBlocked)return showUpdateScreen()
    if(!auth){
-    try{await discoverServerConfig(AbortSignal.timeout(5000))}catch{}
+    let cfgErr=null
+    try{await discoverServerConfig(AbortSignal.timeout(5000))}catch(e){cfgErr=e}
     const fc=serverCfg?.firebaseConfig||{}
     if(fc.apiKey&&fc.messagingSenderId&&fc.appId){
      const dbUrl=(fc.databaseURL||serverCfg?.firebaseDatabaseUrl||'').replace(/\/+$/,'')
@@ -3515,6 +3516,9 @@ async function act(id){
       logErr('error','auth','Firebase Auth init failed: '+(e?.code||e?.message),{component:'auth',stack:e?.stack})
       throw Error(msg)
      }
+    }else if(!serverCfg){
+     if(cfgErr?.name==='AbortError')throw cfgErr
+     throw Error('Could not load game configuration. Check your connection and try again.')
     }
    }
    if(!auth){
@@ -4050,25 +4054,103 @@ function rtdbSpawn(list,i,total){
  const t=i*2*Math.PI/Math.max(1,total)
  return {x:+((1.35*Math.sin(t)).toFixed(3)),z:+((1.35*Math.cos(t)).toFixed(3)),yaw:+(t.toFixed(3)),anim:'idle',mvAt:clock()}
 }
-async function rtdbFinishMatch(id,st,winner,reason){
- if(st.phase==='end')return
- const us=rtdbRoster(st),roles={},awards={}
- await Promise.all(us.map(async v=>{
-  try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())roles[v]=sec.val().role||'Citizen'}catch(e){rtdbDiag('get','ppLive/'+id+'/secrets/'+v,e,'rtdbFinishMatch')}
- }))
- if(us.some(v=>!roles[v])||Object.values(roles).filter(r=>r==='Imposter').length!==1)throw Error('Cannot confirm the match roles')
- for(const v of us){
-  const r=roles[v]
-  const won=(r==='Jester'&&st.jesterEjected===v)||(winner==='Crew'?r!=='Imposter':r===winner)
-  awards[v]=20+(won?40:0)
+const rtdbFinishingRooms=new Set(),rtdbCleanedPublic=new Set(),rtdbCleanedCodes=new Set()
+let rtdbLastPublicSweepAt=0
+async function rtdbMarkPublicRoom(id,st,phase,count,component='rtdb'){
+ if(!id||!st?.public||!st?.code||!rt)return false
+ const payload={
+  roomId:id,
+  code:st.code,
+  phase,
+  count:Math.max(0,Math.min(5,Number(count)||0)),
+  map:Number.isInteger(st.map)?st.map:(Number(st.map)||0),
+  updatedAt:serverTimestamp()
  }
- const result=await runTransaction(ref(rt,'ppLive/'+id+'/live'),live=>
-  live&&live.host===user?.uid&&live.phase===st.phase&&live.round===st.round&&
-  rtdbAlive(live).join(',')===rtdbAlive(st).join(',')?
-   {...live,phase:'end',winner,reason,ended:serverTimestamp(),roles,awards,saved:true}:undefined,{applyLocally:false})
- if(!result.committed)return
- await remove(ref(rt,'ppPublic/'+id)).catch(e=>rtdbDiag('remove','ppPublic/'+id,e,'rtdbFinishMatch'))
- if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'end',updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'rtdbFinishMatch'))
+ try{
+  await set(ref(rt,'ppPublic/'+id),payload)
+  rtdbCleanedPublic.delete(id)
+  return true
+ }catch(e){
+  rtdbDiag('set','ppPublic/'+id,e,component)
+  return false
+ }
+}
+async function rtdbCleanupStaleRoom(id,code,isPublic,sCtx=null,component='housekeep'){
+ if(!rt)return
+ const t=clock(),STALE_TTL_SAFE_MS=1860000
+ if(isPublic&&id&&!rtdbCleanedPublic.has(id)){
+  try{
+   const pubSnap=await get(ref(rt,'ppPublic/'+id))
+   if(!pubSnap.exists()){
+    rtdbCleanedPublic.add(id)
+   }else{
+    const upd=Number(pubSnap.val()?.updatedAt)
+    if(Number.isFinite(upd)&&t-upd>STALE_TTL_SAFE_MS){
+     await remove(ref(rt,'ppPublic/'+id))
+     rtdbCleanedPublic.add(id)
+    }
+   }
+  }catch(e){
+   rtdbDiag('remove','ppPublic/'+id,e,component)
+  }
+ }
+ if(code&&!rtdbCleanedCodes.has(code)){
+  try{
+   const codeSnap=await get(ref(rt,'ppCodes/'+code))
+   if(!codeSnap.exists()){
+    rtdbCleanedCodes.add(code)
+   }else{
+    const cv=codeSnap.val()||{},upd=Number(cv.updatedAt)
+    const hostEnded=Boolean(sCtx&&sCtx.host===user?.uid&&sCtx.phase==='end'&&t-(sCtx.ended||t)>150000)
+    const stale=Number.isFinite(upd)&&t-upd>STALE_TTL_SAFE_MS
+    if(hostEnded||stale){
+     await remove(ref(rt,'ppCodes/'+code))
+     rtdbCleanedCodes.add(code)
+    }
+   }
+  }catch(e){
+   rtdbDiag('remove','ppCodes/'+code,e,component)
+  }
+ }
+}
+async function rtdbPruneStalePublic(){
+ const t=clock()
+ if(!rt||t-rtdbLastPublicSweepAt<60000)return
+ rtdbLastPublicSweepAt=t
+ try{
+  const staleSnap=await get(rtQuery(ref(rt,'ppPublic'),orderByChild('updatedAt'),endAt(t-1860000),limitToFirst(8)))
+  if(!staleSnap.exists())return
+  const rows=Object.values(staleSnap.val()||{}).filter(x=>x&&x.roomId&&Number.isFinite(Number(x.updatedAt))&&t-Number(x.updatedAt)>1860000)
+  for(const x of rows)await rtdbCleanupStaleRoom(x.roomId,x.code||'',true,null,'publicSweep')
+ }catch(e){
+  rtdbDiag('get','ppPublic',e,'publicSweep')
+ }
+}
+async function rtdbFinishMatch(id,st,winner,reason){
+ if(!id||!st||st.phase==='end'||rtdbFinishingRooms.has(id))return
+ rtdbFinishingRooms.add(id)
+ try{
+  const us=rtdbRoster(st),roles={},awards={}
+  await Promise.all(us.map(async v=>{
+   try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())roles[v]=sec.val().role||'Citizen'}catch(e){rtdbDiag('get','ppLive/'+id+'/secrets/'+v,e,'rtdbFinishMatch')}
+  }))
+  if(us.some(v=>!roles[v])||Object.values(roles).filter(r=>r==='Imposter').length!==1)throw Error('Cannot confirm the match roles')
+  for(const v of us){
+   const r=roles[v]
+   const won=(r==='Jester'&&st.jesterEjected===v)||(winner==='Crew'?r!=='Imposter':r===winner)
+   awards[v]=20+(won?40:0)
+  }
+  const result=await runTransaction(ref(rt,'ppLive/'+id+'/live'),live=>
+   live&&live.host===user?.uid&&live.phase===st.phase&&live.round===st.round&&
+   rtdbAlive(live).join(',')===rtdbAlive(st).join(',')?
+    {...live,phase:'end',winner,reason,ended:serverTimestamp(),roles,awards,saved:true}:undefined,{applyLocally:false})
+  if(!result.committed)return
+  const finalSnap=result.snapshot?.val?.()||st
+  if(st.public&&st.code)await rtdbMarkPublicRoom(id,{...st,map:finalSnap.map??st.map},'end',0,'rtdbFinishMatch')
+  if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'end',count:0,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'rtdbFinishMatch'))
+ }finally{
+  rtdbFinishingRooms.delete(id)
+ }
 }
 async function rtdbVictory(id,st){
  if(!st||!['play','meeting'].includes(st.phase))return false
@@ -4279,8 +4361,10 @@ async function rtdbHousekeep(id){
   const p=s.players[v],age=t-(p.lastSeen||t)
   if(age>55000&&!p.dead&&s.phase!=='end'){
    if(s.phase==='lobby'){
+    const nextCnt=Math.max(0,rtdbRoster(s).length-1)
     await remove(ref(rt,'ppLive/'+id+'/live/players/'+v)).catch(e=>rtdbDiag('remove','ppLive/'+id+'/live/players/'+v,e,'housekeep'))
-    if(s.code)await update(ref(rt,'ppCodes/'+s.code),{count:Math.max(0,rtdbRoster(s).length-1),updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+s.code,e,'housekeep'))
+    if(s.public&&s.code)await rtdbMarkPublicRoom(id,s,nextCnt?'lobby':'end',nextCnt,'housekeep')
+    if(s.code)await update(ref(rt,'ppCodes/'+s.code),{count:nextCnt,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+s.code,e,'housekeep'))
    }else{
     await update(ref(rt,'ppLive/'+id+'/live/players/'+v),{dead:true,connected:false}).catch(e=>rtdbDiag('update','ppLive/'+id+'/live/players/'+v,e,'housekeep'))
     const ns=await get(ref(rt,'ppLive/'+id+'/live')).catch(()=>null)
@@ -4297,9 +4381,8 @@ async function rtdbHousekeep(id){
   const rem=(s.matchRemaining??MATCH_DURATION_MS)-activeElapsed
   if(rem<=0)await rtdbFinishMatch(id,s,'Imposter','Time ran out')
  }
- if((s.phase==='end'&&t-(s.ended||t)>150000)||(s.phase==='lobby'&&t-(s.started||s.createdAt||t)>1800000)){
-  if(s.public)await remove(ref(rt,'ppPublic/'+id)).catch(e=>rtdbDiag('remove','ppPublic/'+id,e,'housekeep'))
-  if(s.code)await remove(ref(rt,'ppCodes/'+s.code)).catch(e=>rtdbDiag('remove','ppCodes/'+s.code,e,'housekeep'))
+ if((s.phase==='end'&&t-(s.ended||t)>150000)||(s.phase==='lobby'&&t-(s.started||s.createdAt||t)>1860000)){
+  await rtdbCleanupStaleRoom(id,s.code||'',Boolean(s.public),s,'housekeep')
  }
 }
 async function rtdbCreateRoom(pub,mapIdx){
@@ -4402,16 +4485,18 @@ async function rtdbApi(op,f={}){
   if(previous){
    const live=await get(ref(rt,'ppLive/'+previous+'/live')).catch(()=>null)
    if(live?.val()?.players?.[uid]&&live.val().phase!=='end')return {time:t,room:previous}
+   await remove(ref(rt,'ppUserRoom/'+uid)).catch(()=>{})
   }
  }
  if(op==='login'){
   const pPath='ppProfiles/'+uid,pRef=ref(rt,pPath)
-  let snap
+  let snap,rawHistory=null
   try{snap=await get(pRef)}catch(e){
    throw Error(rtdbDiag('get',pPath,e,'login'))
   }
   if(snap.exists()){
    const p=snap.val()
+   rawHistory=p.history||null
    if(p.provider!==provider)throw Error('Account type mismatch. Sign out and use a separate account.')
    const patch={lastLoginAt:serverTimestamp()}
    if(!p.uid)patch.uid=uid
@@ -4447,8 +4532,9 @@ async function rtdbApi(op,f={}){
    if(ur.exists()){
     const rid=ur.val()
     if(rid&&typeof rid==='string'){
-     const ls=await get(ref(rt,'ppLive/'+rid+'/live/players/'+uid)).catch(()=>null)
-     if(ls?.exists())rejoin=rid
+     const liveSnap=await get(ref(rt,'ppLive/'+rid+'/live')).catch(()=>null)
+     const lv=liveSnap?.exists()?liveSnap.val():null
+     if(lv?.players?.[uid]&&(lv.phase!=='end'||!rawHistory?.[rid]))rejoin=rid
      else await remove(ref(rt,'ppUserRoom/'+uid)).catch(()=>{})
     }
    }
@@ -4490,9 +4576,10 @@ async function rtdbApi(op,f={}){
  }
  if(op==='public'){
   let ps
-  try{ps=await get(rtQuery(ref(rt,'ppPublic'),orderByChild('updatedAt'),limitToLast(20)))}catch(e){throw Error(rtdbDiag('get','ppPublic',e,'public'))}
+  try{ps=await get(rtQuery(ref(rt,'ppPublic'),orderByChild('phase'),equalTo('lobby'),limitToLast(30)))}catch(e){throw Error(rtdbDiag('get','ppPublic',e,'public'))}
+  rtdbPruneStalePublic()
   if(ps.exists()){
-   const list=Object.values(ps.val()||{}).filter(x=>x.phase==='lobby'&&x.count<5&&(clock()-(x.updatedAt||0)<1800000)).sort((a,b)=>b.count-a.count||b.updatedAt-a.updatedAt)
+   const list=Object.values(ps.val()||{}).filter(x=>x&&x.roomId&&x.code&&x.phase==='lobby'&&x.count>0&&x.count<5&&(clock()-(Number(x.updatedAt)||0)<1800000)).sort((a,b)=>b.count-a.count||b.updatedAt-a.updatedAt)
    for(const cand of list){
     try{return {time:Date.now(),room:await rtdbJoinRoom(cand.roomId,cand.code,true)}}catch(e){
      if(!/Lobby is full|Room is full|permission[_ ]?denied/i.test(e.message))throw e
@@ -4514,9 +4601,19 @@ async function rtdbApi(op,f={}){
   if(st.phase==='lobby'){
    const rest=rtdbRoster(st).filter(v=>v!==uid)
    if(!rest.length){
-    await remove(ref(rt,'ppLive/'+rid+'/live')).catch(e=>rtdbDiag('remove','ppLive/'+rid+'/live',e,'leave'))
-    if(st.public)await remove(ref(rt,'ppPublic/'+rid)).catch(e=>rtdbDiag('remove','ppPublic/'+rid,e,'leave'))
-    if(st.code)await remove(ref(rt,'ppCodes/'+st.code)).catch(e=>rtdbDiag('remove','ppCodes/'+st.code,e,'leave'))
+    if(st.public&&st.code)await rtdbMarkPublicRoom(rid,st,'end',0,'leave')
+    if(st.host===uid){
+     await remove(ref(rt,'ppLive/'+rid+'/live')).catch(e=>rtdbDiag('remove','ppLive/'+rid+'/live',e,'leave'))
+    }else{
+     await remove(ref(rt,'ppLive/'+rid+'/live/players/'+uid)).catch(e=>rtdbDiag('remove','ppLive/'+rid+'/live/players/'+uid,e,'leave'))
+    }
+    if(st.code){
+     const cs=await get(ref(rt,'ppCodes/'+st.code)).catch(()=>null)
+     if(cs?.exists()){
+      if(st.host===uid)await remove(ref(rt,'ppCodes/'+st.code)).catch(e=>rtdbDiag('remove','ppCodes/'+st.code,e,'leave'))
+      else await update(ref(rt,'ppCodes/'+st.code),{phase:'end',count:0,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'leave'))
+     }
+    }
    }else{
     const patch={['players/'+uid]:null};if(st.host===uid)patch.host=rest[0]
     await update(ref(rt,'ppLive/'+rid+'/live'),patch).catch(e=>rtdbDiag('update','ppLive/'+rid+'/live',e,'leave'))
@@ -4577,8 +4674,8 @@ async function rtdbApi(op,f={}){
   }catch(e){
    throw Error(rtdbDiag('set/update','ppLive/'+rid,e,'start'))
   }
-  if(st.public)await remove(ref(rt,'ppPublic/'+rid)).catch(e=>rtdbDiag('remove','ppPublic/'+rid,e,'start'))
-  if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'play',updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'start'))
+  if(st.public&&st.code)await rtdbMarkPublicRoom(rid,st,'play',us.length,'start')
+  if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'play',count:us.length,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'start'))
   return {time:Date.now()}
  }
  if(op==='portal'){
@@ -4710,7 +4807,7 @@ async function ensureFirebaseDatabases(dbUrl){
    import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'),
    loadFs?import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'):Promise.resolve(null)
   ])
-  ;({getDatabase,ref,get,update,onValue,onChildAdded,onChildRemoved,onDisconnect,set,remove,push,runTransaction,serverTimestamp,query:rtQuery,orderByChild,limitToLast,endBefore,increment}=fDb)
+  ;({getDatabase,ref,get,update,onValue,onChildAdded,onChildRemoved,onDisconnect,set,remove,push,runTransaction,serverTimestamp,query:rtQuery,orderByChild,limitToLast,limitToFirst,equalTo,endAt,endBefore,increment}=fDb)
   if(fFs){
    ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
    try{db=getFirestore(fbApp)}catch{db=null}
@@ -4816,7 +4913,7 @@ async function connectServer(manual=false){
    }
    await ensureFirebaseAuth({...fc,...(dbUrl?{databaseURL:dbUrl}:{})},true)
    if(showBoot)setLoadProgress(78,'Syncing multiplayer…')
-   resolveErrs(x=>(x.url||'').includes('/runtime')&&isFirebaseDbUrl(x.url||''))
+   resolveErrs(x=>(x.url||'').includes('/runtime')&&isFirebaseDbUrl(x.url||'')||x.url==='/server-config.json'||(x.category==='firebase'&&/server-config\.json|firebaseConfig/i.test(x.message||'')))
    if(!dbUrl){
     connState='offline';connMsg='Auth ready · Realtime Database URL missing';renderConnBar()
     logErr('warning','firebase','Firebase Auth is ready, but databaseURL is missing in server-config.json.',{url:'/server-config.json',component:'connectServer'})
@@ -4828,13 +4925,13 @@ async function connectServer(manual=false){
     rtdbConnSub=onValue(ref(rt,'.info/connected'),snap=>{
      if(snap.val()){
       connState='online';connMsg='Connected (Firebase Realtime Database)';renderConnBar()
-      resolveErrs(x=>x.category==='server'||x.category==='network'||x.component==='connectServer')
+      resolveErrs(x=>x.category==='server'||x.category==='network'||x.component==='connectServer'||x.url==='/server-config.json'||(x.category==='firebase'&&/server-config\.json|firebaseConfig/i.test(x.message||'')))
      }else if(connState==='online'){
       connState='offline';connMsg='Reconnecting to Firebase…';renderConnBar()
      }
     })
     retryAttempt=0;retriesPaused=false;connState='online';connMsg='Connected (Firebase Realtime Database)';renderConnBar()
-    resolveErrs(x=>(x.category==='server'||x.category==='network')&&(x.component==='connectServer'||(x.url||'').includes('/runtime')))
+    resolveErrs(x=>(x.category==='server'||x.category==='network')&&(x.component==='connectServer'||(x.url||'').includes('/runtime'))||x.url==='/server-config.json'||(x.category==='firebase'&&/server-config\.json|firebaseConfig/i.test(x.message||'')))
     if(manual)toast('Connected to Firebase Realtime Database')
    }catch(dbErr){
     connState='offline';connMsg='Signed-in ready · Multiplayer temporarily unavailable';renderConnBar()
