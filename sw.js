@@ -1,7 +1,10 @@
-const SW_VERSION='1.2.0'
+const SW_VERSION='1.2.1'
 const CACHE_NAME='pp-shell-'+SW_VERSION
 const BYPASS_PATHS=['/version.json','/server-config.json','/runtime','/health','/diagnostics','/api','/local/','/__/auth/']
-self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
+const STATIC_ASSETS=['/small.png','/puff.png','/manifest.webmanifest']
+self.addEventListener('install',e=>{
+ e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(STATIC_ASSETS).catch(()=>{})).then(()=>self.skipWaiting()))
+})
 self.addEventListener('activate',e=>e.waitUntil(
  caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pp-shell-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())
 ))
@@ -9,10 +12,18 @@ self.addEventListener('message',e=>{
  if(e.data?.type==='SKIP_WAITING')self.skipWaiting()
 })
 self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET')return
  const url=new URL(e.request.url)
  if(url.origin!==self.location.origin)return
  if(BYPASS_PATHS.some(p=>url.pathname===p||url.pathname.startsWith(p))){
   e.respondWith(fetch(e.request,{cache:'no-store'}))
+  return
+ }
+ if(STATIC_ASSETS.includes(url.pathname)){
+  e.respondWith(caches.open(CACHE_NAME).then(c=>c.match(e.request).then(hit=>{
+   const net=fetch(e.request).then(res=>{if(res&&res.ok)c.put(e.request,res.clone());return res}).catch(()=>hit)
+   return hit||net
+  })))
   return
  }
  if(e.request.mode==='navigate'){

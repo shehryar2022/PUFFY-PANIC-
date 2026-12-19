@@ -584,7 +584,6 @@ const bearer=req=>(req.headers.authorization||'').replace(/^Bearer /,'')
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
- if(process.env.NODE_ENV==='production')res.setHeader('X-Frame-Options','SAMEORIGIN')
  res.setHeader('Referrer-Policy','strict-origin-when-cross-origin')
  const origin=req.headers.origin||''
  if(isAllowedOrigin(origin)){
