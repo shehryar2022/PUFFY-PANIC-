@@ -1,4 +1,4 @@
-const SW_VERSION='1.2.1'
+const SW_VERSION='1.3.0'
 const CACHE_NAME='pp-shell-'+SW_VERSION
 const BYPASS_PATHS=['/version.json','/server-config.json','/runtime','/health','/diagnostics','/api','/local/','/__/auth/']
 const STATIC_ASSETS=['/small.png','/puff.png','/manifest.webmanifest']
@@ -21,12 +21,12 @@ self.addEventListener('fetch',e=>{
  }
  if(STATIC_ASSETS.includes(url.pathname)){
   e.respondWith(caches.open(CACHE_NAME).then(c=>c.match(e.request).then(hit=>{
-   const net=fetch(e.request).then(res=>{if(res&&res.ok)c.put(e.request,res.clone());return res}).catch(()=>hit)
+   const net=fetch(e.request,{cache:'reload'}).then(res=>{if(res&&res.ok)c.put(e.request,res.clone());return res}).catch(()=>hit)
    return hit||net
   })))
   return
  }
  if(e.request.mode==='navigate'){
-  e.respondWith(fetch(e.request,{cache:'no-cache'}).catch(()=>new Response('<meta name="viewport" content="width=device-width"><body style="font:20px system-ui;text-align:center;padding:10vh 10%;background:#e9ddff;color:#45347d"><h1>Puffy Panic</h1><p>Reconnect to the Internet to join your room.</p><a href="/">Try again</a></body>',{headers:{'Content-Type':'text/html'}})))
+  e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>new Response('<meta name="viewport" content="width=device-width"><body style="font:20px Liberation Sans,Arial,Roboto,sans-serif;text-align:center;padding:10vh 10%;background:#e9ddff;color:#45347d"><img alt="" width="110" height="110" src="/small.png"><h1>Puffy Panic</h1><p>Reconnect to the Internet to join your room.</p><a href="/">Try again</a></body>',{headers:{'Content-Type':'text/html'}})))
  }
 })

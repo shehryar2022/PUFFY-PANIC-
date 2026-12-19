@@ -2,118 +2,177 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "ppProfiles": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && (!data.exists() || data.child('provider').val() === auth.token.firebase.sign_in_provider)",
-        ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && (!data.exists() || data.child('provider').val() === auth.token.firebase.sign_in_provider)",
-        ".validate": "newData.hasChildren(['uid','provider','accountType','displayName','equippedItems','level','xp','totalMatches','wins','losses','imposterWins','goodTeamWins','tasksCompleted'])",
+        ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && (!data.exists() || data.child('provider').val() === auth.token.firebase.sign_in_provider) && !data.exists() && newData.exists() && !newData.child('history').exists() && newData.child('lastMatchId').val() === ''",
+        ".validate": "newData.hasChildren(['uid','provider','accountType','displayName','equippedItems','level','xp','totalMatches','wins','losses','imposterWins','goodTeamWins','tasksCompleted']) && newData.child('level').val() === 1 + (newData.child('xp').val() - (newData.child('xp').val() % 100)) / 100",
         "uid": {
-          ".validate": "newData.isString() && newData.val() === $uid"
+          ".validate": "newData.isString() && newData.val() === $uid",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "provider": {
           ".validate": "newData.isString() && newData.val() === auth.token.firebase.sign_in_provider && (!data.exists() || newData.val() === data.val())"
         },
         "accountType": {
-          ".validate": "newData.isString() && ((auth.token.firebase.sign_in_provider === 'anonymous' && newData.val() === 'Guest') || (auth.token.firebase.sign_in_provider === 'google.com' && newData.val() === 'Google'))"
+          ".validate": "newData.isString() && ((auth.token.firebase.sign_in_provider === 'anonymous' && newData.val() === 'Guest') || (auth.token.firebase.sign_in_provider === 'google.com' && newData.val() === 'Google'))",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "displayName": {
-          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9 ]{3,16}$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9 ]{3,16}$/)",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "nameSet": {
-          ".validate": "newData.isBoolean()"
+          ".validate": "newData.isBoolean()",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "createdAt": {
           ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())"
         },
         "lastLoginAt": {
-          ".validate": "newData.isNumber()"
+          ".validate": "newData.isNumber()",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "lastMatchId": {
-          ".validate": "newData.isString() && newData.val().length <= 64 && (newData.val() === '' || (root.child('ppLive/' + newData.val() + '/live/phase').val() === 'end' && root.child('ppLive/' + newData.val() + '/access/' + $uid).val() === auth.token.firebase.sign_in_provider))"
+          ".validate": "newData.isString() && ((!data.exists() && newData.val() === '') || newData.val() === data.val() || (newData.val().matches(/^[a-zA-Z0-9_-]{1,64}$/) && !data.parent().child('history').child(newData.val()).exists() && newData.parent().child('history').child(newData.val()).exists() && newData.parent().child('xp').val() === data.parent().child('xp').val() + newData.parent().child('history').child(newData.val()).child('xp').val() && newData.parent().child('tasksCompleted').val() === data.parent().child('tasksCompleted').val() + newData.parent().child('history').child(newData.val()).child('tasks').val() && newData.parent().child('totalMatches').val() === data.parent().child('totalMatches').val() + 1 && newData.parent().child('wins').val() === data.parent().child('wins').val() + (newData.parent().child('history').child(newData.val()).child('won').val() ? 1 : 0) && newData.parent().child('losses').val() === data.parent().child('losses').val() + (newData.parent().child('history').child(newData.val()).child('won').val() ? 0 : 1) && newData.parent().child('goodTeamWins').val() === data.parent().child('goodTeamWins').val() + (newData.parent().child('history').child(newData.val()).child('won').val() && newData.parent().child('history').child(newData.val()).child('winner').val() === 'Crew' ? 1 : 0) && newData.parent().child('imposterWins').val() === data.parent().child('imposterWins').val() + (newData.parent().child('history').child(newData.val()).child('won').val() && newData.parent().child('history').child(newData.val()).child('winner').val() === 'Imposter' ? 1 : 0)))",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "xp": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && newData.val() >= data.val() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() - data.val() <= 90))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (data.exists() && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val()))",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "level": {
-          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1001 && newData.val() === (1 + (newData.parent().child('xp').val() - (newData.parent().child('xp').val() % 100)) / 100)"
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() === (1 + (newData.parent().child('xp').val() - (newData.parent().child('xp').val() % 100)) / 100)",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "totalMatches": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() === data.val() + 1))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (data.exists() && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val()))",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "wins": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (data.exists() && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val()))",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "losses": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (data.exists() && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val()))",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "imposterWins": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (data.exists() && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val()))",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "goodTeamWins": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (data.exists() && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val()))",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "tasksCompleted": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() - data.val() <= 6 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (data.exists() && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val()))",
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "cosmetics": {
           "$cat": {
-            "$i": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" }
+            "$i": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+            }
           }
         },
         "equippedItems": {
           ".validate": "newData.hasChildren(['species','color','pattern','eyes','face','hat','glasses','accessory','outfit'])",
-          "species": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
-          "color": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" },
-          "pattern": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
-          "eyes": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
-          "face": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
-          "hat": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && (newData.val() < 3 || newData.parent().parent().child('level').val() >= newData.val() - 1)" },
-          "glasses": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3 && (newData.val() < 3 || newData.parent().parent().child('level').val() >= newData.val() - 1)" },
-          "accessory": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && (newData.val() < 3 || newData.parent().parent().child('level').val() >= newData.val() - 1)" },
-          "outfit": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && (newData.val() < 3 || newData.parent().parent().child('level').val() >= newData.val() - 1)" },
-          "$other": { ".validate": false }
+          "species": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
+          },
+          "color": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+          },
+          "pattern": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+          },
+          "eyes": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+          },
+          "face": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+          },
+          "hat": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && (newData.val() < 3 || newData.parent().parent().child('level').val() >= newData.val() - 1)"
+          },
+          "glasses": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3 && (newData.val() < 3 || newData.parent().parent().child('level').val() >= newData.val() - 1)"
+          },
+          "accessory": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && (newData.val() < 3 || newData.parent().parent().child('level').val() >= newData.val() - 1)"
+          },
+          "outfit": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && (newData.val() < 3 || newData.parent().parent().child('level').val() >= newData.val() - 1)"
+          },
+          "$other": {
+            ".validate": false
+          },
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "achievements": {
-          "$i": { ".validate": "newData.isString() && newData.val().length <= 40" }
+          "$i": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()"
         },
         "history": {
-          ".indexOn": ["at"],
+          ".indexOn": [
+            "at"
+          ],
           "$matchId": {
-            ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('ppLive/' + $matchId + '/live/phase').val() === 'end' && root.child('ppLive/' + $matchId + '/access/' + $uid).val() === auth.token.firebase.sign_in_provider",
-            ".validate": "newData.hasChildren(['at','role','map','won','winner','xp','tasks']) && newData.child('xp').val() >= 0 && newData.child('xp').val() <= 90 && newData.child('tasks').val() >= 0 && newData.child('tasks').val() <= 6 && newData.child('map').val() >= 0 && newData.child('map').val() <= 4 && newData.child('at').isNumber() && newData.child('won').isBoolean() && newData.child('role').isString() && newData.child('winner').isString()"
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('ppLive/' + $matchId + '/live/phase').val() === 'end' && root.child('ppLive/' + $matchId + '/access/' + $uid).val() === auth.token.firebase.sign_in_provider && newData.exists() && data.parent().parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.parent().parent().child('lastMatchId').val() === $matchId && data.parent().parent().child('lastMatchId').val() !== $matchId",
+            ".validate": "newData.hasChildren(['at','role','map','won','winner','xp','tasks']) && newData.child('xp').val() >= 0 && newData.child('xp').val() <= 90 && newData.child('tasks').val() >= 0 && newData.child('tasks').val() <= 6 && newData.child('map').val() >= 0 && newData.child('map').val() <= 4 && newData.child('at').isNumber() && newData.child('won').isBoolean() && newData.child('role').isString() && newData.child('winner').isString() && root.child('ppLive').child($matchId).child('live').child('players').child($uid).exists() && root.child('ppLive').child($matchId).child('live').child('awards').child($uid).exists() && root.child('ppLive').child($matchId).child('live').child('roles').child($uid).val() === newData.child('role').val() && root.child('ppLive').child($matchId).child('live').child('map').val() === newData.child('map').val() && root.child('ppLive').child($matchId).child('live').child('winner').val() === newData.child('winner').val() && newData.child('winner').val().matches(/^(Crew|Imposter|Jester)$/) && newData.child('won').val() === (newData.child('winner').val() === 'Crew' ? (newData.child('role').val() !== 'Imposter' && newData.child('role').val() !== 'Jester') : newData.child('winner').val() === newData.child('role').val()) && newData.child('tasks').val() === ((newData.child('role').val() !== 'Imposter' && newData.child('role').val() !== 'Jester') ? ((root.child('ppLive').child($matchId).child('live').child('doneKeys').child($uid + '_0').val() === true ? 1 : 0) + (root.child('ppLive').child($matchId).child('live').child('doneKeys').child($uid + '_1').val() === true ? 1 : 0) + (root.child('ppLive').child($matchId).child('live').child('doneKeys').child($uid + '_2').val() === true ? 1 : 0) + (root.child('ppLive').child($matchId).child('live').child('doneKeys').child($uid + '_3').val() === true ? 1 : 0) + (root.child('ppLive').child($matchId).child('live').child('doneKeys').child($uid + '_4').val() === true ? 1 : 0) + (root.child('ppLive').child($matchId).child('live').child('doneKeys').child($uid + '_5').val() === true && root.child('ppLive').child($matchId).child('live').child('map').val() === 4 ? 1 : 0)) : 0) && newData.child('xp').val() === (20 + newData.child('tasks').val() * 5 + (newData.child('won').val() ? 40 : 0))"
           }
         },
-        "$other": { ".validate": false }
+        "$other": {
+          ".validate": false
+        }
       }
     },
-
     "ppCodes": {
       ".read": false,
       "$code": {
         ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/)",
         ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && ((!data.exists() && newData.exists() && (!root.child('ppLive/' + newData.child('roomId').val()).exists() || root.child('ppLive/' + newData.child('roomId').val() + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider)) || (data.exists() && !newData.exists() && (root.child('ppLive/' + data.child('roomId').val() + '/live/host').val() === auth.uid || !root.child('ppLive/' + data.child('roomId').val() + '/live/players').exists() || (now - data.child('updatedAt').val() > 1800000))) || (data.exists() && newData.exists() && data.child('roomId').val() === newData.child('roomId').val() && root.child('ppLive/' + data.child('roomId').val() + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider))",
         ".validate": "!newData.exists() || newData.hasChildren(['roomId','public','phase','count','map','createdAt','updatedAt'])",
-        "roomId": { ".validate": "newData.isString() && newData.val().length <= 64" },
-        "public": { ".validate": "newData.isBoolean()" },
-        "phase": { ".validate": "newData.isString() && newData.val().matches(/^(lobby|play|meeting|end)$/)" },
-        "count": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
-        "map": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "updatedAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "roomId": {
+          ".validate": "newData.isString() && newData.val().length <= 64"
+        },
+        "public": {
+          ".validate": "newData.isBoolean()"
+        },
+        "phase": {
+          ".validate": "newData.isString() && newData.val().matches(/^(lobby|play|meeting|end)$/)"
+        },
+        "count": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
+        },
+        "map": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
-
     "ppPublic": {
       ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com')",
-      ".indexOn": ["phase", "updatedAt"],
+      ".indexOn": [
+        "phase",
+        "updatedAt"
+      ],
       "$roomId": {
         ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && ((!data.exists() && newData.exists() && root.child('ppLive/' + $roomId + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider) || (data.exists() && root.child('ppLive/' + $roomId + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider) || (data.exists() && !newData.exists() && (now - data.child('updatedAt').val() > 1800000)))",
         ".validate": "!newData.exists() || (newData.hasChildren(['roomId','code','phase','count','map','updatedAt']) && newData.child('roomId').val() === $roomId && newData.child('code').isString() && newData.child('code').val().matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.child('phase').isString() && newData.child('phase').val().matches(/^(lobby|play|meeting|end)$/) && newData.child('count').isNumber() && newData.child('count').val() >= 0 && newData.child('count').val() <= 5 && newData.child('map').isNumber() && newData.child('map').val() >= 0 && newData.child('map').val() <= 4 && newData.child('updatedAt').isNumber())"
       }
     },
-
     "ppUserRoom": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com')",
@@ -121,7 +180,6 @@
         ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 64)"
       }
     },
-
     "ppLive": {
       ".read": false,
       "$id": {
@@ -132,24 +190,37 @@
             ".validate": "!newData.exists() || (newData.isString() && newData.val() === auth.token.firebase.sign_in_provider)"
           }
         },
-
         "live": {
           ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider",
           ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && ((!data.exists() && newData.child('host').val() === auth.uid && newData.child('phase').val() === 'lobby') || (data.child('host').val() === auth.uid) || (!newData.exists() && !data.child('players').exists()))",
-          "code": { ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{6}$/)" },
-          "phase": { ".validate": "newData.isString() && newData.val().matches(/^(lobby|play|meeting|end)$/)" },
-          "public": { ".validate": "newData.isBoolean()" },
-          "map": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
-          "jester": { ".validate": "newData.isBoolean()" },
+          "code": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{6}$/)"
+          },
+          "phase": {
+            ".validate": "newData.isString() && newData.val().matches(/^(lobby|play|meeting|end)$/)"
+          },
+          "public": {
+            ".validate": "newData.isBoolean()"
+          },
+          "map": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4"
+          },
+          "jester": {
+            ".validate": "newData.isBoolean()"
+          },
           "host": {
             ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && (!data.exists() || data.val() === auth.uid || !data.parent().child('players').child(data.val()).exists() || data.parent().child('players').child(data.val()).child('connected').val() === false || (now - data.parent().child('players').child(data.val()).child('lastSeen').val() > 18000))",
             ".validate": "newData.isString() && newData.parent().parent().child('access').child(newData.val()).exists()"
           },
-          "round": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
-          "total": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40" },
+          "round": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "total": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40"
+          },
           "progress": {
             ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && data.parent().child('phase').val() === 'play'",
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40 && (!data.exists() || newData.val() >= data.val() || data.parent().child('host').val() === auth.uid)"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40 && (!data.exists() || newData.val() === data.val() + 1 || data.parent().child('host').val() === auth.uid)"
           },
           "doneKeys": {
             "$key": {
@@ -165,35 +236,36 @@
           },
           "players": {
             "$uid": {
-              ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && ((auth.uid === $uid && data.parent().parent().parent().child('access').child($uid).val() === auth.token.firebase.sign_in_provider) || (data.parent().parent().child('host').val() === auth.uid && data.parent().parent().parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider))",
+              ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && ((auth.uid === $uid && data.parent().parent().parent().child('access').child($uid).val() === auth.token.firebase.sign_in_provider) || (data.parent().parent().child('host').val() === auth.uid && data.parent().parent().parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider)) && (data.exists() || data.parent().parent().child('phase').val() === 'lobby') && (newData.exists() || data.parent().parent().child('phase').val() === 'lobby')",
               ".validate": "!newData.exists() || (newData.hasChildren(['name','look','ready','connected','dead','x','z','yaw','anim']) && newData.child('name').isString() && newData.child('name').val().matches(/^[A-Za-z0-9 ]{3,16}$/) && newData.child('ready').isBoolean() && newData.child('connected').isBoolean() && newData.child('dead').isBoolean() && newData.child('x').isNumber() && newData.child('x').val() >= -25 && newData.child('x').val() <= 25 && newData.child('z').isNumber() && newData.child('z').val() >= -25 && newData.child('z').val() <= 25 && newData.child('yaw').isNumber() && newData.child('yaw').val() >= -7 && newData.child('yaw').val() <= 7 && newData.child('anim').isString() && newData.child('anim').val().matches(/^(idle|walk)$/))",
               "look": {
                 ".validate": "newData.hasChildren(['species','color','pattern','eyes','face','hat','glasses','accessory','outfit'])"
               },
               "dead": {
-                ".validate": "newData.isBoolean() && (!data.exists() || newData.val() === data.val() || data.parent().parent().parent().child('host').val() === auth.uid)"
+                ".validate": "newData.isBoolean() && (!data.exists() || newData.val() === data.val() || data.parent().parent().parent().child('host').val() === auth.uid || (auth.uid === $uid && newData.val() === true && newData.parent().child('connected').val() === false))"
               }
             }
           }
         },
-
         "chat": {
           ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider",
-          ".indexOn": ["ts"],
+          ".indexOn": [
+            "ts"
+          ],
           "$msgId": {
             ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && ((!data.exists() && newData.exists() && data.parent().parent().child('live/phase').val() === 'meeting' && data.parent().parent().child('live/players').child(auth.uid).child('dead').val() === false) || (!newData.exists() && data.parent().parent().child('live/host').val() === auth.uid))",
             ".validate": "!newData.exists() || (newData.hasChildren(['u','msg','ts']) && newData.child('u').val() === auth.uid && newData.child('msg').isString() && newData.child('msg').val().length >= 1 && newData.child('msg').val().length <= 150 && newData.child('ts').isNumber())"
-          }
+          },
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().child('live/host').val() === auth.uid && !newData.exists()"
         },
-
         "votes": {
           ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && (data.parent().child('live/host').val() === auth.uid || data.parent().child('live/phase').val() === 'end')",
           "$uid": {
             ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && ((auth.uid === $uid && !data.exists() && data.parent().parent().child('access').child($uid).val() === auth.token.firebase.sign_in_provider && data.parent().parent().child('live/phase').val() === 'meeting' && data.parent().parent().child('live/players').child($uid).child('dead').val() === false) || (!newData.exists() && data.parent().parent().child('live/host').val() === auth.uid))",
             ".validate": "!newData.exists() || (newData.isString() && (newData.val() === 'skip' || data.parent().parent().child('live/players').child(newData.val()).exists()))"
-          }
+          },
+          ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().child('live/host').val() === auth.uid && !newData.exists()"
         },
-
         "events": {
           ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider",
           "$evId": {
@@ -201,11 +273,10 @@
             ".validate": "!newData.exists() || (newData.hasChildren(['u','op','round','ts']) && newData.child('u').val() === auth.uid && newData.child('op').isString() && newData.child('op').val().matches(/^(kill|protect|revive|report|alarm|dark)$/) && newData.child('round').isNumber() && newData.child('ts').isNumber())"
           }
         },
-
         "secrets": {
           "$uid": {
             ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && (auth.uid === $uid || data.parent().parent().child('live/host').val() === auth.uid)",
-            ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && (data.parent().parent().child('live/host').val() === auth.uid || auth.uid === $uid)",
+            ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && (data.parent().parent().child('live/host').val() === auth.uid)",
             ".validate": "!newData.exists() || (newData.hasChildren(['role','next','sabotage','calls','revived','shield']) && newData.child('role').isString() && newData.child('role').val().matches(/^(Imposter|Doctor|Citizen|Reviver|Jester)$/) && newData.child('next').isNumber() && newData.child('sabotage').isNumber() && newData.child('calls').isNumber() && newData.child('calls').val() >= 0 && newData.child('calls').val() <= 1 && newData.child('revived').isBoolean() && newData.child('shield').isNumber())",
             "role": {
               ".validate": "newData.isString() && newData.val().matches(/^(Imposter|Doctor|Citizen|Reviver|Jester)$/) && (!data.exists() || newData.val() === data.val() || data.parent().parent().parent().child('live/host').val() === auth.uid)"
@@ -214,17 +285,68 @@
               ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val() || data.parent().parent().parent().child('live/host').val() === auth.uid)"
             },
             "done": {
-              "$i": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" }
+              "$i": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
+              },
+              ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().parent().parent().child('live/phase').val() === 'play' && data.parent().parent().parent().child('live/players').child($uid).exists()"
             }
           }
         },
-
         "online": {
           ".read": "auth != null && data.parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com')",
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().parent().child('access').child($uid).val() === auth.token.firebase.sign_in_provider",
             ".validate": "!newData.exists() || (newData.isBoolean() && newData.val() === true)"
           }
+        }
+      }
+    },
+    "ppRanks": {
+      ".indexOn": [
+        "wins",
+        "totalMatches",
+        "xp",
+        "level",
+        "imposterWins",
+        "goodTeamWins",
+        "tasksCompleted"
+      ],
+      ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && query.limitToLast != null && query.limitToLast <= 100 && (query.orderByChild === 'wins' || query.orderByChild === 'totalMatches' || query.orderByChild === 'xp' || query.orderByChild === 'level' || query.orderByChild === 'imposterWins' || query.orderByChild === 'goodTeamWins' || query.orderByChild === 'tasksCompleted')",
+      "$uid": {
+        ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && newData.exists() && root.child('ppProfiles').child($uid).child('provider').val() === auth.token.firebase.sign_in_provider && root.child('ppProfiles').child($uid).child('nameSet').val() === true && root.child('ppProfiles').child($uid).child('totalMatches').val() > 0",
+        ".validate": "newData.hasChildren(['wins', 'totalMatches', 'xp', 'level', 'imposterWins', 'goodTeamWins', 'tasksCompleted', 'displayName', 'species', 'color'])",
+        "wins": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('wins').val()"
+        },
+        "totalMatches": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('totalMatches').val()"
+        },
+        "xp": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('xp').val()"
+        },
+        "level": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('level').val()"
+        },
+        "imposterWins": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('imposterWins').val()"
+        },
+        "goodTeamWins": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('goodTeamWins').val()"
+        },
+        "tasksCompleted": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('tasksCompleted').val()"
+        },
+        "displayName": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('displayName').val()"
+        },
+        "species": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('equippedItems/species').val()"
+        },
+        "color": {
+          ".validate": "newData.val() === root.child('ppProfiles').child($uid).child('equippedItems/color').val()"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

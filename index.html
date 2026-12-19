@@ -133,6 +133,59 @@ body.mobile #errBadge{bottom:auto;top:max(12px,env(safe-area-inset-top));left:50
 .updMeta{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;font-size:13px}
 .updMeta .tile{padding:10px;text-align:center}
 @media(max-width:520px){#logDrawer{width:100vw;border-left:none}.logActions{grid-template-columns:repeat(2,1fr)}}
+
+/* Shared surfaces, with separate touch and keyboard layouts. */
+#releaseGate{border:0;padding:20px;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;color:inherit;background:radial-gradient(ellipse at top,#fff8ff,#d6e4ff 50%,#bca8f0);overflow:auto}
+#releaseGate[open]{display:grid;place-items:center}
+#releaseGate .card{width:min(100%,460px);text-align:center;align-items:center;touch-action:pan-y}
+#releaseGate button{width:100%}
+.card{background:linear-gradient(160deg,#fff,#fbf7fffa 50%,#eeeafffa);box-shadow:inset 0 2px white,0 6px #c4b4ec,0 21px 52px #50307038;touch-action:pan-y;overscroll-behavior:contain}
+.tile,.rankLine{background:#ffffffbd;border:1px solid #e4dbfb;box-shadow:0 2px 0 #d9cff680}
+button:focus-visible,select:focus-visible{outline:3px solid #6042c7;outline-offset:3px}
+button{touch-action:manipulation}
+.presets,.rankTools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rankTools{grid-template-columns:minmax(0,1fr) auto}
+.rankTools select{min-width:0}
+#myRank{background:#e6ddff;font-weight:700}
+#rankList{display:grid;gap:7px}
+.rankLine{display:grid;grid-template-columns:54px 44px minmax(0,1fr) 72px 92px;align-items:center;gap:8px;padding:8px 14px;border-radius:20px}
+.rankLine strong{text-align:right;color:#6441c8}
+.rankLine.mine{background:#fff3be;border-color:#f2c34c}
+.face{display:grid;place-items:center;border-radius:50%;width:40px;height:40px;font-size:24px}
+body.desktop .choices{padding:14px;background:#ffffff42;border:1px solid #fff9;border-radius:30px}
+body.desktop .choices .grow{padding-inline:8px;font-size:15px}
+body.desktop .zoomCol,body.desktop [data-do=jump],body.mobile kbd{display:none!important}
+body.mobile .side{max-height:calc(var(--vvh,100dvh) - 96px)}
+@media(max-width:730px) and (orientation:portrait){body.mobile .side{max-height:51dvh}}
+@media(max-height:540px){body.mobile .side{top:auto;bottom:10px;transform:none;max-height:calc(100dvh - 76px)}}
+body.mobile .round{min-width:44px;min-height:44px}
+body.mobile .choices .grow{padding-inline:6px;font-size:14px;gap:4px}
+body.mobile .choices .grow svg{width:18px}
+body.mobile .top{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+body.mobile .zoomCol button{padding:6px;min-height:44px}
+body.mobile .overlay .card{max-height:calc(var(--vvh,100dvh) - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+body.mobile .rankLine{grid-template-columns:38px 40px minmax(0,1fr) auto;padding:8px;gap:2px 6px}
+body.mobile .rankLine small{grid-column:3;grid-row:2}
+body.mobile .rankLine .face,body.mobile .rankLine b,body.mobile .rankLine strong{grid-row:1/3}
+body.mobile .rankLine strong{grid-column:4}
+@media(max-width:580px){
+ .presets{grid-template-columns:1fr 1fr}
+ .rankLine{grid-template-columns:32px 36px minmax(0,1fr) auto auto;font-size:14px;gap:4px;padding:6px}
+ .face{height:34px;width:34px;font-size:21px}
+ .rankTools button{padding:8px;font-size:14px}
+ .rankTools select{font-size:15px;padding:6px}
+ body.mobile .top{gap:4px;left:2%;right:2%}
+ body.mobile .top .row{gap:4px}
+ body.mobile .top .pill{font-size:12px;padding:5px;min-width:0;gap:4px}
+ body.mobile #joy{width:min(30vw,118px);height:auto}
+}
+@media(max-height:540px){
+ body.mobile .zoomCol{flex-direction:row;gap:5px}
+ body.mobile #actions button{min-height:44px;padding:6px;flex-direction:row}
+ body.mobile #actions button svg{width:16px}
+ .choices .grow svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){.card,button,.logo i,#stars *{animation:none!important;transition:none!important}}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -387,7 +440,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 let initializeApp,getApps,getApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence
-let getDatabase,ref,get,update,onValue,onChildAdded,onDisconnect,set,remove,push,runTransaction,serverTimestamp,rtQuery,orderByChild,limitToLast
+let getDatabase,ref,get,update,onValue,onChildAdded,onChildRemoved,onDisconnect,set,remove,push,runTransaction,serverTimestamp,rtQuery,orderByChild,limitToLast,endBefore,increment
 let getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs
 const $=s=>document.getElementById(s),ui=$('ui'),pop=$('pop'),canvas=$('world'),tau=Math.PI*2,clock=()=>Date.now()+offset
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -398,12 +451,14 @@ const hasTouch=navigator.maxTouchPoints>0,coarsePtr=matchMedia('(pointer:coarse)
 const gfxPresets={
  low:{shadow:'off',res:.72,aa:false,particles:'low',lighting:'basic',post:'off',fps:30,far:64,fluff:18},
  medium:{shadow:'low',res:.9,aa:true,particles:'medium',lighting:'standard',post:'soft',fps:60,far:96,fluff:52},
- high:{shadow:'high',res:1,aa:true,particles:'high',lighting:'rich',post:'cinema',fps:60,far:130,fluff:92}
+ high:{shadow:'high',res:1,aa:true,particles:'high',lighting:'rich',post:'cinema',fps:60,far:130,fluff:92},
+ ultra:{shadow:'high',res:1.25,aa:true,particles:'high',lighting:'rich',post:'cinema',fps:120,far:150,fluff:120}
 }
 function detectPreset(gpu={}){
- if(gpu.isSoftwareGl)return 'low'
+ if(gpu.isSoftwareGl||navigator.connection?.saveData)return 'low'
  const mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||0
- if(coarsePtr&&(!finePtr||(mem&&mem<=3)||(cores&&cores<=4)))return 'low'
+ if(!coarsePtr&&finePtr&&mem>=8&&cores>=12&&gpu.maxTex>=16384)return 'ultra'
+ if(coarsePtr&&(!mem||mem<=3||cores<=4))return 'low'
  if((mem&&mem<=4)||(cores&&cores<=4)||(gpu.maxTex&&gpu.maxTex<4096))return 'medium'
  if(!coarsePtr&&finePtr&&(!mem||mem>=6)&&(!cores||cores>=6)&&(!gpu.maxTex||gpu.maxTex>=8192))return 'high'
  return coarsePtr?'medium':'high'
@@ -412,7 +467,6 @@ let savedOpt={},hasSavedPreset=false
 try{
  savedOpt=JSON.parse(localStorage.ppOptions||'{}')
  if(savedOpt.low!==undefined&&!savedOpt.preset)savedOpt.preset=savedOpt.low?'low':'high'
- if(savedOpt.preset==='ultra')savedOpt.preset='high'
  hasSavedPreset=Boolean(savedOpt.preset&&gfxPresets[savedOpt.preset])
 }catch{savedOpt={}}
 let recPreset=detectPreset()
@@ -420,9 +474,15 @@ let opt={sound:true,sensitivity:1,preset:recPreset,touchMode:'auto',...gfxPreset
 if(!gfxPresets[opt.preset])opt.preset=recPreset
 opt.low=opt.preset==='low'
 let maxHz=60,isSoftwareGl=false,gpuMaxTex=4096
-const isMobileUI=()=>opt.touchMode==='on'?true:opt.touchMode==='off'?false:(coarsePtr&&hasTouch&&(!finePtr||innerWidth<=900))
-const touch=hasTouch
-const APP_VERSION='1.2.0'
+const primaryTouch=matchMedia('(pointer:coarse)')
+let touchInput=primaryTouch.matches||(hasTouch&&!finePtr)
+const isMobileUI=()=>touchInput
+function switchInput(next){
+ if(next===touchInput)return
+ touchInput=next;releaseKeys();resize()
+ if(modal==='help')info()
+}
+const APP_VERSION='1.3.0'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -529,7 +589,7 @@ const safeFetch=async(input,init,opts={})=>{
  }
 }
 const cmpVer=(a,b)=>{const pa=String(a||'0').split('.').map(n=>parseInt(n,10)||0),pb=String(b||'0').split('.').map(n=>parseInt(n,10)||0);for(let i=0;i<Math.max(pa.length,pb.length);i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)<(pb[i]||0)?-1:1}return 0}
-let versionState={latestVersion:APP_VERSION,minSupportedVersion:APP_VERSION,mandatory:false,releaseNotes:'',updateUrl:'/'},updateBlocked=false,optionalUpdate=false,swReg=null,updBusy=false
+let versionState={latestVersion:APP_VERSION,minSupportedVersion:APP_VERSION,mandatory:false,releaseNotes:'',updateUrl:'/'},updateBlocked=true,optionalUpdate=false,swReg=null,updBusy=false
 let connState='connecting',connMsg='Connecting to multiplayer server…',retryAttempt=0,retryTimer=null,runtimeMode='',runtimeTransport='',initRunning=false,connAbort=null,lastConnTryAt=0,retriesPaused=false
 const RETRY_DELAYS=[3000,6000,12000,24000,45000,60000],MAX_AUTO_RETRIES=6,MIN_RETRY_GAP_MS=4000
 function renderConnBar(){
@@ -543,7 +603,27 @@ function renderConnBar(){
  if(connState==='unconfigured'){el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span>'+((rtdbDirect||serverCfg?.mode==='firebase-direct')?'<button data-do="logs" class="primary">Details</button>':'<button data-do="server" class="primary">Set server</button>');return}
  el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span>'+(connState==='connecting'?'':'<button data-do="retryConn" class="primary">Retry</button>')
 }
+
+// A top-layer gate survives changes to the game dialog and auth state.
+const gate=document.createElement('dialog')
+gate.id='releaseGate'
+gate.setAttribute('aria-labelledby','releaseHeading')
+gate.addEventListener('cancel',e=>e.preventDefault())
+document.body.append(gate)
+let verified=false,versionRequest,bootStarted=false
+function lockRelease(message=''){
+ updateBlocked=true
+ releaseKeys()
+ const required=versionState.minSupportedVersion
+ const stale=cmpVer(APP_VERSION,required)<0
+ gate.innerHTML='<section class="card col"><img src="/small.png" width="80" height="80" alt=""><small>PUFFY PANIC · v'+esc(APP_VERSION)+'</small><h2 id="releaseHeading">'+(stale?esc(versionState.title||'Update required'):'Checking game version')+'</h2>'+
+ (stale?'<h3>Update required · v'+esc(versionState.latestVersion)+'</h3><p>'+esc(versionState.description)+'</p><div class="tile">'+esc(versionState.releaseNotes)+'</div>':'')+
+ (message?'<p role="alert">'+esc(message)+'</p>':'')+
+ (stale?'<button data-do="doUpdate" class="gold">UPDATE NOW</button>':message?'<button data-do="verify" class="primary">Retry verification</button>':'')+'</section>'
+ if(!gate.open)gate.showModal()
+}
 function showUpdateScreen(failedMsg=''){
+ if(updateBlocked)return lockRelease(failedMsg)
  modal='update';releaseKeys()
  const optOnly=!updateBlocked
  pop.innerHTML='<div class="overlay"><div role="dialog" aria-label="Game update" class="card col"><div class="between"><h2>'+(updateBlocked?'Update required':'Update available')+'</h2>'+(optOnly?circle('close','close','Close'):'')+'</div><p>'+(updateBlocked?'This version of Puffy Panic is no longer supported. Update now to continue playing safely.':'A newer version of Puffy Panic is ready.')+'</p><div class="updMeta"><div class="tile"><small>Installed</small><div style="font:700 20px Bubble">v'+esc(APP_VERSION)+'</div></div><div class="tile"><small>'+(updateBlocked?'Required':'Latest')+'</small><div style="font:700 20px Bubble;color:var(--purple)">v'+esc(updateBlocked?versionState.minSupportedVersion:versionState.latestVersion)+'</div></div></div>'+(versionState.releaseNotes?'<div class="tile"><small>What changed</small><p style="font-size:13px;margin-top:4px">'+esc(versionState.releaseNotes)+'</p></div>':'')+(failedMsg?'<p class="nameErr">'+esc(failedMsg)+'</p>':'')+'<button data-do="doUpdate" class="gold">'+(failedMsg?'Retry update':'Update now')+'</button>'+(optOnly?'<button data-do="close">Later</button>':'')+'</div></div>'
@@ -554,20 +634,16 @@ async function performUpdate(){
  const target=versionState.latestVersion||versionState.minSupportedVersion||''
  try{
   if(!navigator.onLine)throw Error('You are offline. Reconnect to update.')
-  if(sessionStorage.getItem(attemptKey)===target){
-   sessionStorage.removeItem(attemptKey)
-   throw Error('The newest version did not load yet. Clear browser cache or try again shortly.')
-  }
   if('caches' in window){
    const keys=await caches.keys()
-   await Promise.all(keys.filter(k=>k.startsWith('pp-shell-')).map(k=>caches.delete(k)))
+   await Promise.all(keys.filter(k=>k.startsWith('pp-shell-')&&k!=='pp-shell-'+target).map(k=>caches.delete(k)))
   }
   if(swReg){
    await swReg.update().catch(()=>{})
    swReg.waiting?.postMessage({type:'SKIP_WAITING'})
   }
-  sessionStorage.setItem(attemptKey,target)
-  const next=new URL(versionState.updateUrl||'/',location.origin)
+  try{sessionStorage.setItem(attemptKey,target)}catch{}
+  const next=new URL('/',location.origin)
   next.searchParams.set('_v',target)
   next.searchParams.set('_r',String(Date.now()))
   location.replace(next.pathname+next.search)
@@ -577,22 +653,38 @@ async function performUpdate(){
   showUpdateScreen(e.message)
  }
 }
-async function checkVersion(manual=false){
+function checkVersion(manual=false){
+ if(versionRequest)return versionRequest
+ versionRequest=verifyRelease(manual).finally(()=>{versionRequest=null})
+ return versionRequest
+}
+async function verifyRelease(manual){
  try{
   const res=await nativeFetch('/version.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(6000)})
   if(!res.ok)throw Error('Version check HTTP '+res.status)
   const v=await res.json()
-  versionState={...versionState,...v}
-  try{if(cmpVer(APP_VERSION,v.minSupportedVersion)>=0)sessionStorage.removeItem('ppUpdateAttempt')}catch{}
-  updateBlocked=cmpVer(APP_VERSION,v.minSupportedVersion)<0
-  optionalUpdate=!updateBlocked&&cmpVer(APP_VERSION,v.latestVersion)<0
-  if(updateBlocked){connState='outdated';connMsg='Update required (v'+v.minSupportedVersion+')';showUpdateScreen()}
-  else if(manual&&optionalUpdate)showUpdateScreen()
+  if(![v.latestVersion,v.minSupportedVersion,v.currentVersion].every(x=>typeof x==='string'&&/^\d+\.\d+\.\d+$/.test(x))||
+     cmpVer(v.latestVersion,v.minSupportedVersion)<0||typeof v.mandatory!=='boolean')throw Error('Invalid release configuration')
+  if(v.mandatory)v.minSupportedVersion=v.latestVersion
+  // Never unlock a rejected bundle on a subsequent stale manifest.
+  if(cmpVer(APP_VERSION,versionState.minSupportedVersion)<0)return lockRelease()
+  versionState=v
+  if(cmpVer(APP_VERSION,v.minSupportedVersion)<0){
+   connState='outdated'
+   lockRelease()
+   return
+  }
+  verified=true;updateBlocked=false;gate.close()
+  try{if(cmpVer(APP_VERSION,v.latestVersion)>=0)sessionStorage.removeItem('ppUpdateAttempt')}catch{}
+  optionalUpdate=cmpVer(APP_VERSION,v.latestVersion)<0
+  if(manual&&optionalUpdate)showUpdateScreen()
   else if(manual)toast('You are on the latest version (v'+APP_VERSION+')')
   renderConnBar()
+  if(!bootStarted){bootStarted=true;connectServer(false)}
  }catch(e){
-  if(manual)toast('Could not check updates: '+e.message)
-  logErr('warning','update','Version check skipped: '+e.message,{url:'/version.json',component:'updater'})
+  if(!verified||updateBlocked)lockRelease('Cannot verify this build. Check your connection and retry.')
+  else if(manual)toast('Could not check updates: '+e.message)
+  logErr('warning','update','Version check failed: '+e.message,{url:'/version.json',component:'updater'})
  }
 }
 async function fetchServerLogs(){
@@ -696,7 +788,7 @@ const circle=(id,k,title)=>btn(id,'',k,'round','aria-label="'+title+'" title="'+
 const dot=c=>'<i class="dot" style="background:'+c+'"></i>'
 const person=p=>dot(colors[p.look.color])+'<span class="name">'+esc(p.name)+'</span>'
 const phone=()=>innerWidth<=730&&innerHeight>innerWidth
-const R=new T.WebGLRenderer({canvas,antialias:!!opt.aa,alpha:true,powerPreference:'high-performance',stencil:false})
+const R=new T.WebGLRenderer({canvas,antialias:!!opt.aa,alpha:true,powerPreference:opt.low?'low-power':'default',stencil:false})
 ;(()=>{
  try{
   const gl=R.getContext()
@@ -715,7 +807,7 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(47,1,.06,gfxPresets[opt.pr
 R.outputColorSpace=T.SRGBColorSpace
 let envTex=null
 try{
- if(!isSoftwareGl){
+ if(!isSoftwareGl&&!opt.low){
   const pmrem=new T.PMREMGenerator(R),roomEnv=new RoomEnvironment()
   const rtEnv=pmrem.fromScene(roomEnv,.04)
   envTex=rtEnv.texture
@@ -745,7 +837,7 @@ function batch(g){
  for(let i=0;i<kids.length;i++){
   const o=kids[i]
   if(o.isMesh&&!o.isInstancedMesh&&!o.material.map&&!o.userData?.noBatch){
-   const id=o.geometry.id+'-'+o.material.id
+   const id=o.geometry.id+'-'+o.material.id+'-'+o.castShadow+'-'+o.receiveShadow
    let list=groups.get(id)
    if(!list){list=[];groups.set(id,list)}
    list.push(o)
@@ -754,6 +846,7 @@ function batch(g){
  for(const a of groups.values())if(a.length>=3){
   const m=new T.InstancedMesh(a[0].geometry,a[0].material,a.length)
   for(let i=0;i<a.length;i++){const o=a[i];o.updateMatrix();m.setMatrixAt(i,o.matrix);g.remove(o)}
+  m.castShadow=a[0].castShadow;m.receiveShadow=a[0].receiveShadow
   m.instanceMatrix.needsUpdate=true
   m.computeBoundingBox();m.computeBoundingSphere()
   g.add(m)
@@ -1070,7 +1163,7 @@ function puff(parent,o,detail=true){
    }
   }
  }else if(detail){
-  const fc=opt.preset==='high'?14:8
+  const fc=opt.preset==='ultra'?20:opt.preset==='high'?14:8
   for(let i=0;i<fc;i++){
    const yy=1-2*(i+.5)/fc,rr=Math.sqrt(Math.max(0,1-yy*yy)),xx=rr*Math.sin(i*2.399),zz=rr*Math.cos(i*2.399)
    if(zz>.32&&Math.abs(yy)<.72)continue
@@ -1398,7 +1491,7 @@ function applyGfx(){
 }
 function resize(){
  const resScale=Math.max(.55,Math.min(1.5,Number(opt.res)||1))
- const maxPr=isSoftwareGl?1:(opt.preset==='high'?1.75:opt.preset==='medium'?1.35:1.0)
+ const maxPr=isSoftwareGl?1:(opt.preset==='ultra'?2:opt.preset==='high'?1.75:opt.preset==='medium'?1.35:1.0)
  R.setPixelRatio(Math.min(devicePixelRatio*resScale,maxPr));R.setSize(innerWidth,innerHeight,false)
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
  const mob=isMobileUI()
@@ -1584,7 +1677,12 @@ function buildMap(m){
  spots.forEach(([,x,z],i)=>station(g,m,i,x,z,accent))
  batch(g)
  syncShadows()
- if(!isSoftwareGl)try{R.compile(scene,cam)}catch{}
+ // Only station roots move. Keep the baked map transforms across frames.
+ for(const child of decor.children){
+  if(stations.includes(child))continue
+  child.updateMatrixWorld(true)
+  child.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false})
+ }
  setLoadProgress(100)
 }
 const google='<svg viewBox="0 0 24 24"><path fill="#4285f4" d="M22.6 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.94a5.1 5.1 0 0 1-2.22 3.35v2.77h3.6c2.1-1.94 3.28-4.8 3.28-8.13z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.73C12 20 7.3 18.27 5.96 14.1H2.25v2.85A11 11 0 0 0 12 23z"/><path fill="#fbbc05" d="M5.96 14.1a6.67 6.67 0 0 1 0-4.2V7H2.25a11 11 0 0 0 0 10z"/><path fill="#ea4335" d="M12 5.35c1.62 0 3.08.56 4.22 1.65l3.18-3.19A11 11 0 0 0 2.25 7l3.71 2.9A6.4 6.4 0 0 1 12 5.35z"/></svg>'
@@ -1601,7 +1699,7 @@ function title(page){
  const login=page==='login'
  ui.innerHTML=topbar(login?'<div class="pill">'+icon('people')+'3–5 players</div>':badge())+'<div id="hero">'+logo+'<div class="tag">Cute Looks. Dangerous Secrets.</div><div class="choices col">'+(login?
  btn('google',google+'CONTINUE WITH GOOGLE')+btn('guest','PLAY AS GUEST','ghost','primary'):
- btn('public','Quick play','play','gold')+'<div class="row">'+btn('create','Create','plus','grow primary')+btn('join','Join','people','grow')+'</div><div class="row">'+btn('closet','Closet','shirt','grow')+btn('stats','Stats','trophy','grow')+'</div>')+'</div><div id="connBar" hidden></div>'+(login?'<div class="small">One imposter. Who’s hiding in the fluff?</div>':'')+'</div>'
+ btn('public','Quick play','play','gold')+'<div class="row">'+btn('create','Create','plus','grow primary')+btn('join','Join','people','grow')+'</div><div class="row">'+btn('closet','Closet','shirt','grow')+btn('stats','Stats','trophy','grow')+(rtdbDirect?btn('ranks','Ranks','star','grow'):'')+'</div>')+'</div><div id="connBar" hidden></div>'+(login?'<div class="small">One imposter. Who’s hiding in the fluff?</div>':'')+'</div>'
  renderConnBar()
 }
 function nameDialog(first=false){
@@ -1638,8 +1736,8 @@ function fpsOptions(){
 }
 function gfxDialog(){
  const fpsList=fpsOptions(),curFps=fpsList.includes(opt.fps)?opt.fps:fpsList[fpsList.length-1]
- const presetBtns=['low','medium','high'].map(p=>btn('preset:'+p,p.toUpperCase(),'',opt.preset===p?'selected gfxBtn':'gfxBtn')).join('')
- dialog('gfx','Graphics settings','<div class="kv"><b>Preset · Recommended: '+recPreset.toUpperCase()+(isSoftwareGl?' (Software renderer)':'')+'</b><div class="grid3">'+presetBtns+'</div></div>'+
+ const presetBtns=Object.keys(gfxPresets).map(p=>btn('preset:'+p,p.toUpperCase(),'',opt.preset===p?'selected gfxBtn':'gfxBtn')).join('')
+ dialog('gfx','Graphics settings','<div class="kv"><b>Preset · Recommended: '+recPreset.toUpperCase()+(isSoftwareGl?' (Software renderer)':'')+'</b><div class="presets">'+presetBtns+'</div></div>'+
  '<div class="grid2">'+
  '<label class="kv"><b>Shadow quality</b><select id="gShadow">'+['off','low','medium','high'].map(v=>'<option value="'+v+'" '+(opt.shadow===v?'selected':'')+'>'+v[0].toUpperCase()+v.slice(1)+'</option>').join('')+'</select></label>'+
  '<label class="kv"><b>Render resolution</b><select id="gRes">'+[[.72,'72% (Fast)'],[.9,'90% (Balanced)'],[1,'100% (Native)'],[1.25,'125% (Crisp)']].map(([v,l])=>'<option value="'+v+'" '+(+opt.res===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
@@ -1650,10 +1748,9 @@ function gfxDialog(){
  '</div>'+
  '<div class="grid2">'+
  '<label class="kv"><b>Anti-aliasing (next launch)</b><select id="gAa"><option value="1" '+(opt.aa?'selected':'')+'>On</option><option value="0" '+(!opt.aa?'selected':'')+'>Off</option></select></label>'+
- '<label class="kv"><b>Touch controls</b><select id="gTouch">'+[['auto','Auto detect'],['on','Always on'],['off','Always off']].map(([v,l])=>'<option value="'+v+'" '+(opt.touchMode===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
  '</div>'+btn('gfxBack','Back to Settings','back','primary'),true)
- const bind=(id,key,num=false)=>{$(id).onchange=e=>{opt[key]=num?Number(e.target.value):e.target.value;if(key==='aa'){opt.aa=e.target.value==='1';toast('Anti-aliasing applies on reload')}remember();applyGfx();if(key==='touchMode'&&screen==='play')play(true)}}
- bind('gShadow','shadow');bind('gRes','res',true);bind('gPart','particles');bind('gLight','lighting');bind('gPost','post');bind('gFps','fps',true);bind('gAa','aa');bind('gTouch','touchMode')
+ const bind=(id,key,num=false)=>{$(id).onchange=e=>{opt[key]=num?Number(e.target.value):e.target.value;if(key==='aa'){opt.aa=e.target.value==='1';toast('Anti-aliasing applies on reload')}remember();applyGfx()}}
+ bind('gShadow','shadow');bind('gRes','res',true);bind('gPart','particles');bind('gLight','lighting');bind('gPost','post');bind('gFps','fps',true);bind('gAa','aa')
 }
 function settings(){
  const isFull=!!document.fullscreenElement
@@ -1684,6 +1781,71 @@ function closetUI(){
   return btn('item:'+i,(k==='color'?dot(item):item)+(locked?' · Lv '+need(k,i):''),'',draft[k]===i?'selected':'','aria-label="'+item+'" '+(locked?'disabled':'')+' style="padding:10px 13px"')
  }).join('')+'</div><div class="row">'+btn('reset','Reset')+btn('save','Save look','check','grow primary')+'</div></div>'
 }
+const categories={wins:'Global wins',totalMatches:'Total matches',xp:'Total XP',level:'Player level',imposterWins:'Imposter wins',goodTeamWins:'Good team wins',tasksCompleted:'Tasks completed'}
+let rankProfile=null
+function rankRow(raw){
+ const {displayName,equippedItems:{species,color}}=raw
+ const row={displayName,species,color}
+ for(const key in categories)row[key]=raw[key]
+ return row
+}
+async function publishRank(uid,raw){
+ if(!raw?.totalMatches||!raw.nameSet)return
+ await set(ref(rt,'ppRanks/'+uid),rankRow(raw))
+}
+function leaderboard(){
+ dialog('ranks','Global leaderboard','<div class="rankTools"><select aria-label="Ranking category" id="category">'+Object.entries(categories).map(([key,name])=>'<option value="'+key+'">'+name+'</option>').join('')+'</select><button data-do="ranks" aria-label="Refresh leaderboard">Refresh</button></div><div id="myRank" class="tile" aria-live="polite"></div><div id="rankList"></div><button id="moreRanks" class="primary" hidden>Show more</button>',true)
+ const picker=$('category'),list=$('rankList'),own=$('myRank'),more=$('moreRanks')
+ let serial=0
+ async function load(){
+  const request=++serial,key=picker.value,uid=user.uid
+  const current=()=>request===serial&&list.isConnected&&user?.uid===uid
+  let entries=[],shown=0,cursor
+  list.textContent='Loading rankings…';own.textContent='Checking your rank…';more.hidden=true
+  function paint(){
+   const batch=entries.slice(shown,shown+20)
+   list.insertAdjacentHTML('beforeend',batch.map(([id,r],i)=>{
+    const rank=shown+i+1
+    return '<div class="rankLine '+(id===uid?'mine':'')+'"><b>#'+rank+'</b><span class="face" style="background:'+colors[r.color]+'">'+['🐰','🐼','🐱','🐻','🐥','🐑'][r.species]+'</span><span class="name">'+esc(r.displayName)+'</span><small>Lv '+esc(r.level)+'</small><strong>'+Number(r[key]).toLocaleString()+'</strong></div>'
+   }).join(''))
+   shown+=batch.length;more.hidden=shown>=entries.length
+  }
+  more.onclick=paint
+  try{
+   const raw=rankProfile
+   if(!current())return
+   if(!raw)throw Error('Profile sync pending')
+   await publishRank(uid,raw)
+   let count=0
+   while(current()){
+    const constraints=[orderByChild(key),limitToLast(100)]
+    if(cursor)constraints.push(endBefore(cursor[1][key],cursor[0]))
+    const page=await get(rtQuery(ref(rt,'ppRanks'),...constraints))
+    if(!current())return
+    const rows=[]
+    page.forEach(child=>{rows.push([child.key,child.val()])})
+    rows.reverse()
+    if(!cursor){
+     entries=rows
+     list.textContent=entries.length?'':'No ranked matches yet.'
+     paint()
+    }
+    if(!raw?.totalMatches||!raw.nameSet){own.textContent='Choose a player name and finish a match to rank.';return}
+    const pos=rows.findIndex(([id])=>id===uid)
+    if(pos>=0){own.textContent='Your rank · #'+(count+pos+1)+'   /   '+Number(rows[pos][1][key]).toLocaleString()+' '+categories[key];return}
+    if(rows.length<100){own.textContent='Rank unavailable. Refresh to check again.';return}
+    count+=rows.length;cursor=rows.at(-1)
+   }
+  }catch(e){
+   if(!current())return
+   if(!entries.length)list.textContent='Rankings unavailable.'
+   own.textContent='Could not load your rank. Check the connection and retry.'
+   rtdbDiag('get/set','ppRanks',e,'leaderboard')
+  }
+ }
+ picker.onchange=load
+ load()
+}
 async function stats(){
  let p=profile
  dialog('stats','My collection','<div class="tile"><h3>Level '+p.level+' · '+p.xp+' XP</h3><div class="track"><div style="width:'+p.xp%100+'%"></div></div></div><div class="wrap">'+[['Matches',p.totalMatches],['Wins',p.wins],['Losses',p.losses],['Imposter wins',p.imposterWins],['Crew wins',p.goodTeamWins],['Tasks',p.tasksCompleted]].map(([k,v])=>'<div class="tile grow">'+k+'<h3>'+v+'</h3></div>').join('')+'</div><p>'+icon('shirt')+' '+Object.values(p.cosmetics).flat().length+' items unlocked</p><p>'+icon('trophy')+' '+(p.achievements.map(esc).join(' · ')||'Play a match to earn badges')+'</p><h3>Match history</h3><div id="history">Loading…</div>')
@@ -1707,8 +1869,12 @@ async function stats(){
  }
  loadHistory()
 }
+let lobbyView=''
 function lobby(){
- const u=user.uid,host=s.host===u,us=Object.keys(s.players),ready=us.every(v=>s.players[v].ready&&s.players[v].connected)&&us.length>=3
+ const u=user.uid,host=s.host===u,us=Object.keys(s.players),ready=us.every(v=>s.players[v].ready&&s.players[v].connected)&&us.length>=3&&us.length<=5
+ const view=JSON.stringify([s.code,s.host,s.map,s.jester,s.public,us.map(v=>{const p=s.players[v];return [v,p.name,p.look.color,p.ready,p.connected,!!online[v]]})])
+ if(screen==='lobby'&&lobbyView===view)return
+ lobbyView=view
  if(screen!=='lobby'){screen='lobby';titleScene()}
  ui.innerHTML='<div class="top">'+circle('confirmLeave','back','Leave room')+circle('settings','gear','Settings')+'</div><div class="card col side"><div class="between"><h2>'+(s.public?'Quick play':'Private room')+'</h2><b>'+us.length+' / 5</b></div>'+
  (s.public?'<p class="small">'+(us.length<3?'Finding more players…':'Ready when you are')+'</p>':'<div class="row"><div id="code" class="grow">'+s.code+'</div>'+circle('copy','copy','Copy code')+btn('invite','Invite')+'</div>')+
@@ -1733,8 +1899,9 @@ function meeting(){
  $('messages').scrollTop=1e6
 }
 function end(){
+ if(screen==='end'&&modal==='end'&&rtdbDirect)return
  if(screen!=='end'){screen='end';close();ui.replaceChildren();$('labels').hidden=true;$('shade').style.opacity=0;beep(720)}
- dialog('end',s.winner+' wins!', '<p>'+esc(s.reason)+'</p><div class="tile col">'+Object.entries(s.players).map(([u,p])=>'<div class="between"><div class="row">'+person(p)+'</div>'+esc(s.roles?.[u]||'')+'</div>').join('')+'</div><h3>+'+(s.awards?.[user.uid]??0)+' XP · '+(s.saved?'Progress saved':'Saving…')+'</h3>'+btn('leave','Main menu','back','primary'),false,true)
+ dialog('end',esc(s.winner)+' wins!', '<p>'+esc(s.reason)+'</p><div class="tile col">'+Object.entries(s.players).map(([u,p])=>'<div class="between"><div class="row">'+person(p)+'</div>'+esc(s.roles?.[u]||'')+'</div>').join('')+'</div><h3 id="reward">'+(rtdbDirect?'Saving…':'+'+(s.awards?.[user.uid]??0)+' XP · '+(s.saved?'Progress saved':'Saving…'))+'</h3>'+btn('leave','Main menu','back','primary'),false,true)
 }
 const tips={Imposter:'Eliminate nearby players. Sabotage dims the lights. Your tasks are fake.',Doctor:'Shield a nearby player for 16 seconds. Finish your missions.',Citizen:'Complete your missions. Report fallen players and find the imposter.',Reviver:'Revive one fallen player before a report. Finish your missions.',Jester:'Convince the group to vote you out. Your tasks are fake.'}
 const good=()=>me&&!['Imposter','Jester'].includes(me.role)
@@ -1759,7 +1926,7 @@ async function play(forceUI=false){
   avatar=people[u];if(!forceUI){following.copy(avatar.position);recenter()}
   const mob=isMobileUI()
   syncBodyMode()
-  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill hidePhone">'+maps[s.map][0]+'</span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
+  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill hidePhone">'+maps[s.map][0]+'</span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
   if(mob){$('mission').style.pointerEvents='none';bindStick();bindCamPad()}
   if(!forceUI){
    me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
@@ -1767,7 +1934,7 @@ async function play(forceUI=false){
    api('self').then(info=>{if(screen!=='play')return;me=info
     if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. Walk to mint dots on the map.</small>'+btn('close','Let’s go','play','gold'),false,true)}
    }).catch(e=>toast(e.message))
-  }else{actionKey='';hudCache.miniKey=''}
+  }else{actionKey='';hudCache={}}
  }
  if(prevDead!==p.dead){prevDead=p.dead;close();avatar.position.set(p.x,0,p.z);lastSent={x:p.x,z:p.z,yaw:p.yaw};toast(p.dead?'Ghost mode · Finish any crew tasks':'Back to life!')}
  for(const v in people){
@@ -1975,12 +2142,12 @@ canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;applyGfx()
 canvas.onwheel=e=>magnify(Math.sign(e.deltaY)*.55)
 const triggerBtn=sel=>{const b=document.querySelector(sel);if(b&&!b.disabled)b.click()}
 onkeydown=e=>{
- if(modal||!$('logDrawer').hidden||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return
+ if(updateBlocked||e.repeat||modal||!$('logDrawer').hidden||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return
  keys.add(e.code)
  if(e.code==='KeyC')recenter()
  else if(e.code==='KeyF'&&document.fullscreenEnabled)document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})
  else if(screen==='play'){
-  if(e.code==='Space'&&avatar?.userData?.grounded&&!s?.players?.[user.uid]?.dead){avatar.userData.jumpV=5.4;avatar.userData.grounded=false}
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&avatar?.userData?.grounded&&!s?.players?.[user.uid]?.dead){avatar.userData.jumpV=5.4;avatar.userData.grounded=false}
   else if(e.code==='KeyE')triggerBtn('#actions button[data-do^="begin:"],#actions button[data-do^="protect:"],#actions button[data-do^="revive:"],#actions button[data-do^="kill:"]')
   else if(e.code==='KeyR')triggerBtn('#actions button[data-do^="report:"]')
   else if(e.code==='KeyM')triggerBtn('#actions button[data-do="alarm"]')
@@ -2047,7 +2214,7 @@ function motion(dt,t){
   const a=people[v],p=s.players[v],self=v===uid
   if(!p)continue
   if(!self){
-   a.userData.head.visible=dist(a.position,pos)<headCut
+   a.visible=(!p.dead||s.players[uid].dead)&&a.position.distanceToSquared(pos)<headCut*headCut
    const buf=remoteBuf.get(v)
    let tx=p.x,tz=p.z,ty=p.yaw
    if(buf&&buf.length>=2){
@@ -2067,6 +2234,7 @@ function motion(dt,t){
     a.rotation.y+=Math.atan2(Math.sin(ty-a.rotation.y),Math.cos(ty-a.rotation.y))*yawLerp
    }
   }
+  if(!a.visible)continue
   const u=a.userData
   const movingHere=self?walk:p.anim==='walk'
   u.runMix=movingHere?Math.min(1,(u.runMix||0)+dt*(self&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))?3.5:1.1)):Math.max(0,(u.runMix||0)-dt*3)
@@ -2105,8 +2273,8 @@ function motion(dt,t){
 let prev=0
 function frame(t){
  requestAnimationFrame(frame)
- if(document.hidden||contextLost)return
- const fpsCap=Math.min(maxHz,Number(opt.fps)||60)
+ if(document.hidden||contextLost||updateBlocked)return
+ const fpsCap=Math.min(maxHz,Number(opt.fps)||60,screen==='play'&&!modal?Infinity:30)
  const minGap=fpsCap<maxHz-5?(1000/fpsCap)-1.5:0
  if(minGap&&prev&&t-prev<minGap)return
  const dt=prev?Math.min(.06,(t-prev)*.001):.016;prev=t
@@ -2168,12 +2336,12 @@ function detach(){
  stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};remoteBuf.clear();rtdbEventsSeen.clear();rtdbEventsCache.clear();rtdbRoomChat=[];localChallenge=null;releaseKeys();close();$('labels').hidden=false
 }
 function watch(id){
- detach();room=id;const path='ppLive/'+id,uid=user.uid
+ savedMatchIds.clear();detach();room=id;const path='ppLive/'+id,uid=user.uid
  const presence=ref(rt,path+'/online/'+uid)
  let leaving=false
  const expired=(reason='Room closed. Return to play again.')=>{if(room!==id)return;detach();title('home');toast(reason)}
  stopRoom.push(onValue(ref(rt,path+'/live'),snap=>{
-  if(room!==id)return
+  if(updateBlocked||room!==id)return
   s=snap.val()
   if(!s?.players?.[uid])return expired()
   if(rtdbDirect&&rtdbRoomChat.length)s.chat=rtdbRoomChat
@@ -2200,7 +2368,7 @@ function watch(id){
   else if(s.phase==='meeting')meeting()
   else if(s.phase==='end'){
    end()
-   if(rtdbDirect&&s.awards?.[uid]!==undefined&&!savedMatchIds.has(id))saveRtdbMatchResult(id,s).catch(e=>rtdbDiag('update','ppProfiles/'+uid,e,'saveMatchResult'))
+   if(rtdbDirect&&s.awards?.[uid]!==undefined)recordResult(id,s)
   }
  },e=>{
   if(leaving||room!==id)return
@@ -2219,6 +2387,10 @@ function watch(id){
    rtdbRoomChat=snap.exists()?Object.values(snap.val()||{}).sort((a,b)=>(a.ts||0)-(b.ts||0)):[]
    if(s){s.chat=rtdbRoomChat;if(s.phase==='meeting')meeting()}
   },e=>{if(!leaving)rtdbDiag('onValue',path+'/chat',e,'watch')}))
+  stopRoom.push(onChildRemoved(ref(rt,path+'/events'),snap=>{
+   if(room!==id)return
+   rtdbEventsCache.delete(snap.key);rtdbEventsSeen.delete(snap.key)
+  },e=>{if(!leaving)rtdbDiag('onChildRemoved',path+'/events',e,'watch')}))
   stopRoom.push(onChildAdded(ref(rt,path+'/events'),snap=>{
    if(room!==id)return
    const evId=snap.key,ev=snap.val()
@@ -2228,7 +2400,7 @@ function watch(id){
    processRtdbEvent(id,evId,ev).catch(e=>rtdbDiag('event',path+'/events/'+evId,e,'rtdbHost'))
   },e=>{if(!leaving)rtdbDiag('onChildAdded',path+'/events',e,'watch')}))
   stopRoom.push(onValue(ref(rt,path+'/live/voted'),snap=>{
-   if(room!==id||!s||s.host!==uid||s.phase!=='meeting')return
+   if(updateBlocked||room!==id||!s||s.host!==uid||s.phase!=='meeting')return
    const live=Object.keys(s.players||{}).filter(v=>!s.players[v].dead)
    const vd=snap.val()||{}
    if(live.length&&live.every(v=>vd[v]))resolveRtdbMeeting(id).catch(e=>rtdbDiag('update',path+'/live',e,'resolveMeeting'))
@@ -2256,14 +2428,17 @@ function watch(id){
    }catch(e){if(!leaving&&room===id)rtdbDiag('onDisconnect/set',path+'/online/'+uid,e,'presence')}
   }
  }))
+ let pinging=false
  const keepAlive=async()=>{
-  if(leaving||room!==id)return
+  if(pinging||updateBlocked||leaving||room!==id)return
+  pinging=true
   try{
    const freshWrite=rtdbDirect&&screen==='play'&&(clock()-lastRtdbWriteAt<4000)&&s?.players?.[uid]?.connected!==false
+   if(s?.phase==='end'){if(rtdbDirect&&s.host===uid)await rtdbHousekeep(id);return}
    if(!freshWrite)await api('ping')
    if(screen==='play'&&!me)me=await api('self')
    if(rtdbDirect&&s)await rtdbHousekeep(id)
-  }catch(e){if(room!==id||leaving)return;if(['Room expired','Sign in again'].includes(e.message))expired();else toast('Reconnecting…')}
+  }catch(e){if(room!==id||leaving)return;if(['Room expired','Sign in again'].includes(e.message))expired();else toast('Reconnecting…')}finally{pinging=false}
  }
  const onVis=()=>{if(!document.hidden&&room===id&&!leaving)keepAlive()}
  document.addEventListener('visibilitychange',onVis)
@@ -2288,6 +2463,8 @@ function joinDialog(code=''){
 }
 let busy=false
 async function act(id){
+ if(id==='verify')return checkVersion()
+ if(updateBlocked&&id!=='doUpdate')return
  const [op,x]=id.split(':'),i=Number(x)
  if(op==='pad')return pad(i)
  beep()
@@ -2367,6 +2544,11 @@ async function act(id){
   case 'iosInstall':return dialog('iosInstall','Install on iOS','<div class="tile"><p>1. Tap the <b>Share</b> button in Safari.</p><p>2. Scroll down and tap <b>Add to Home Screen</b>.</p></div>'+btn('settings','Back','back','primary'))
   case 'quality':opt.preset=opt.preset==='low'?'high':'low';Object.assign(opt,gfxPresets[opt.preset]);remember();applyGfx();return settings()
   case 'close':if(updateBlocked)return;if(modal==='exit'&&s?.phase==='meeting'){screen='';return meeting()}return close()
+  case 'jump':
+   if(screen==='play'&&avatar?.userData.grounded&&!s.players[user.uid].dead){avatar.userData.jumpV=5.4;avatar.userData.grounded=false}
+   return
+  case 'ranks':return leaderboard()
+  case 'retryScore':return recordResult(room,s)
   case 'stats':return stats()
   case 'home':return title('home')
   case 'closet':draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
@@ -2439,18 +2621,20 @@ async function act(id){
  }
 }
 document.addEventListener('click',async e=>{
- const el=e.target.closest('button[data-do]');if(!el)return
+ const el=e.target.closest('button[data-do]');if(!el||el.disabled)return
  const id=el.dataset.do,lock=/^(guest|google|map:|public|enter|start|ready|save|leave|vote:|kill:|revive:|protect:|alarm|report:|begin:|submit|dark)/.test(id)
  if(lock&&busy)return
  if(lock){busy=true;el.disabled=true}
  try{await act(id)}catch(e){if(e.name!=='AbortError')toast(e.message);else if(id!=='invite')toast('Connection timed out. Try again.')}
  finally{if(lock){busy=false;el.disabled=false}}
 })
+let signInGeneration=0
 async function signed(u){
- stopProfile?.();stopProfile=null;detach();user=u;profile=null;legacyProfile=null;profileSyncState=''
+ const generation=++signInGeneration
+ stopProfile?.();stopProfile=null;rankProfile=null;detach();user=u;profile=null;legacyProfile=null;profileSyncState=''
  if(!u){if(screen!=='login')title('login');return}
  const openFallbackLobby=(reason)=>{
-  if(user!==u)return
+  if(user!==u||generation!==signInGeneration)return
   if(!profile){
    profile=makeSessionProfile(u)
    profileSyncState='offline'
@@ -2471,18 +2655,20 @@ async function signed(u){
    openFallbackLobby('Signed in · Multiplayer temporarily unavailable')
    return
   }
-  const waitTimer=setTimeout(()=>{if(user===u&&!profile)openFallbackLobby('Signed in · Syncing profile in background…')},2200)
+  const waitTimer=setTimeout(()=>{if(user===u&&generation===signInGeneration&&!profile)openFallbackLobby('Signed in · Syncing profile in background…')},2200)
   try{
    const result=await Promise.race([api('login'),new Promise((_,rej)=>setTimeout(()=>rej(Error('Database sync timed out')),6000))])
    clearTimeout(waitTimer)
-   if(user!==u)return
+   if(user!==u||generation!==signInGeneration)return
    stopProfile=onValue(ref(rt,'ppProfiles/'+u.uid),snap=>{
-    if(user!==u||!snap.exists())return
+    if(user!==u||generation!==signInGeneration||!snap.exists())return
     const raw=snap.val(),wasFirst=!profile||profile._synced===false
+    rankProfile=raw
     profile=enrichProfile(raw)
     profile._synced=true
     profileSyncState='synced'
     renderConnBar()
+    if(wasFirst)publishRank(u.uid,raw).catch(e=>rtdbDiag('set','ppRanks',e,'login'))
     if(wasFirst&&!room){
      if(result?.room)watch(result.room)
      else{
@@ -2493,6 +2679,7 @@ async function signed(u){
      }
     }else if(screen==='home'&&!modal&&!room)title('home')
    },e=>{
+    if(user!==u||generation!==signInGeneration)return
     const msg=rtdbDiag('onValue','ppProfiles/'+u.uid,e,'signed')
     openFallbackLobby(/permission[_ ]?denied/i.test(String(e?.code||e?.message))?msg:'Signed in · Could not sync profile')
    })
@@ -2509,9 +2696,9 @@ async function signed(u){
  }
  try{
   const result=await api('login')
-  if(user!==u)return
+  if(user!==u||generation!==signInGeneration)return
   stopProfile=onSnapshot(doc(db,'ppPlayers',u.uid),snap=>{
-   if(user!==u||!snap.exists())return
+   if(user!==u||generation!==signInGeneration||!snap.exists())return
    const wasFirst=!profile||profile._synced===false
    profile={...snap.data(),_synced:true}
    profileSyncState='synced'
@@ -2548,6 +2735,14 @@ if(window.visualViewport){
  const syncVV=()=>document.documentElement.style.setProperty('--vvh',window.visualViewport.height+'px')
  window.visualViewport.addEventListener('resize',syncVV);syncVV()
 }
+primaryTouch.addEventListener('change',e=>switchInput(e.matches))
+addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch')switchInput(true)
+ else if(e.pointerType==='mouse'&&matchMedia('(any-pointer:fine)').matches)switchInput(false)
+},true)
+addEventListener('keydown',e=>{
+ if(!e.repeat&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^(Key[WASD]|Arrow.*|Space)$/.test(e.code))switchInput(false)
+},true)
 addEventListener('resize',resize);applyGfx();title('login');requestAnimationFrame(frame)
 function setupLocalAdapter(){
  let curUser=null,curToken='',authListeners=[],roomES=null,roomESId='',roomListeners={live:new Set(),online:new Set(),connected:new Set()}
@@ -2757,12 +2952,16 @@ async function rtdbFinishMatch(id,st,winner,reason){
  await Promise.all(us.map(async v=>{
   try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())roles[v]=sec.val().role||'Citizen'}catch(e){rtdbDiag('get','ppLive/'+id+'/secrets/'+v,e,'rtdbFinishMatch')}
  }))
+ if(us.some(v=>!roles[v])||Object.values(roles).filter(r=>r==='Imposter').length!==1)throw Error('Cannot confirm the match roles')
  for(const v of us){
-  const r=roles[v]||'Citizen'
+  const r=roles[v]
   const won=winner==='Crew'?rtdbCrew(r):(r===winner)
   awards[v]=20+(won?40:0)
  }
- await update(ref(rt,'ppLive/'+id+'/live'),{phase:'end',winner,reason,ended:serverTimestamp(),roles,awards,saved:true})
+ const result=await runTransaction(ref(rt,'ppLive/'+id+'/live'),live=>
+  live&&live.host===user?.uid&&['play','meeting'].includes(live.phase)&&live.round===st.round?
+   {...live,phase:'end',winner,reason,ended:serverTimestamp(),roles,awards,saved:true}:undefined,{applyLocally:false})
+ if(!result.committed)return
  await remove(ref(rt,'ppPublic/'+id)).catch(e=>rtdbDiag('remove','ppPublic/'+id,e,'rtdbFinishMatch'))
  if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'end',updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'rtdbFinishMatch'))
 }
@@ -2783,45 +2982,62 @@ async function rtdbVictory(id,st){
  if(alive.length<=2){await rtdbFinishMatch(id,st,'Imposter','Imposter reached parity');return true}
  return false
 }
-async function saveRtdbMatchResult(id,st){
- const curUser=auth?.currentUser||user
- if(!curUser||!profile||savedMatchIds.has(id))return
- savedMatchIds.add(id)
- const uid=curUser.uid,role=st.roles?.[uid]||me?.role||'Citizen'
- const won=st.winner==='Crew'?rtdbCrew(role):role===st.winner
- const tasks=rtdbCrew(role)?(Array.isArray(me?.done)?me.done.length:0):0
- const xp=Math.min(90,20+tasks*5+(won?40:0))
+async function recordResult(id,st){
+ const uid=user?.uid,key=uid+'/'+id
+ if(!uid||!id||savedMatchIds.has(key))return
+ savedMatchIds.add(key)
+ const status=html=>{if(room===id&&user?.uid===uid&&$('reward'))$('reward').innerHTML=html}
+ status('Saving…')
  try{
-  const histSnap=await get(ref(rt,'ppProfiles/'+uid+'/history/'+id))
-  if(histSnap.exists())return
-  const pSnap=await get(ref(rt,'ppProfiles/'+uid))
-  if(!pSnap.exists()){savedMatchIds.delete(id);return}
-  const cur=pSnap.val(),newXp=(Number(cur.xp)||0)+xp,newLvl=1+Math.floor(newXp/100)
-  const achs=[...new Set([...(Array.isArray(cur.achievements)?cur.achievements:[]),'First flight',...(won?['Winner']:[]),...(tasks>=5?['All systems go']:[])])]
-  await update(ref(rt,'ppProfiles/'+uid),{
-   lastMatchId:id,xp:newXp,level:newLvl,
-   totalMatches:(Number(cur.totalMatches)||0)+1,
-   wins:(Number(cur.wins)||0)+Number(won),
-   losses:(Number(cur.losses)||0)+Number(!won),
-   imposterWins:(Number(cur.imposterWins)||0)+Number(won&&st.winner==='Imposter'),
-   goodTeamWins:(Number(cur.goodTeamWins)||0)+Number(won&&st.winner==='Crew'),
-   tasksCompleted:(Number(cur.tasksCompleted)||0)+tasks,
-   achievements:achs,
-   ['history/'+id]:{at:Date.now(),role,map:st.map||0,won,winner:st.winner||'Crew',xp,tasks}
-  })
+  const path='ppProfiles/'+uid
+  let raw=(await get(ref(rt,path))).val()
+  if(!raw)throw Error('Missing profile')
+  if(!raw.history?.[id]){
+   const role=st.roles[uid]
+   const won=st.winner==='Crew'?rtdbCrew(role):role===st.winner
+   const tasks=rtdbCrew(role)?maps[st.map][4].reduce((n,_,i)=>n+Number(st.doneKeys?.[uid+'_'+i]===true),0):0
+   const xp=20+tasks*5+(won?40:0),total=raw.xp+xp
+   const achievements=[...new Set([...(raw.achievements||[]),'First flight',...(won?['Winner']:[]),...(tasks>=5?['All systems go']:[])])]
+   try{
+    await update(ref(rt,path),{
+     lastMatchId:id,xp:total,level:1+Math.floor(total/100),
+     totalMatches:raw.totalMatches+1,wins:raw.wins+Number(won),losses:raw.losses+Number(!won),
+     imposterWins:raw.imposterWins+Number(won&&st.winner==='Imposter'),
+     goodTeamWins:raw.goodTeamWins+Number(won&&st.winner==='Crew'),
+     tasksCompleted:raw.tasksCompleted+tasks,achievements,
+     ['history/'+id]:{at:serverTimestamp(),role,map:st.map,won,winner:st.winner,xp,tasks}
+    })
+   }catch(e){
+    // Another tab can win the same history claim.
+    if(!(await get(ref(rt,path+'/history/'+id))).exists())throw e
+   }
+   raw=(await get(ref(rt,path))).val()
+  }
+  if(!raw?.history?.[id])throw Error('Result not confirmed')
+  status('+'+Number(raw.history[id].xp)+' XP · Progress saved')
+  try{await publishRank(uid,raw)}catch(e){
+   status('Progress saved · Open Ranks to retry ranking sync')
+   rtdbDiag('set','ppRanks',e,'recordResult')
+  }
  }catch(e){
-  savedMatchIds.delete(id)
-  throw e
+  savedMatchIds.delete(key)
+  status('Save unconfirmed '+btn('retryScore','Retry'))
+  rtdbDiag('update','ppProfiles/'+uid,e,'recordResult')
  }
+}
+async function commitMeeting(id,patch){
+ const changes={votes:null,chat:null}
+ if(patch.phase==='meeting'&&!patch.reported)changes['secrets/'+patch.caller+'/calls']=0
+ for(const [path,value] of Object.entries(patch))changes['live/'+path]=value
+ await update(ref(rt,'ppLive/'+id),changes)
 }
 async function resolveRtdbMeeting(id){
  if(rtdbHostBusy)return;rtdbHostBusy=true
  try{
-  const phaseRes=await runTransaction(ref(rt,'ppLive/'+id+'/live/phase'),cur=>cur==='meeting'?'play':undefined)
-  if(!phaseRes.committed)return
   const [liveSnap,votesSnap]=await Promise.all([get(ref(rt,'ppLive/'+id+'/live')),get(ref(rt,'ppLive/'+id+'/votes'))])
   if(!liveSnap.exists())return
   const st=liveSnap.val(),votes=votesSnap.val()||{},live=rtdbAlive(st)
+  if(st.phase!=='meeting'||st.host!==user?.uid)return
   const tally=new Map()
   for(const v of live){const t=votes[v]||'skip';tally.set(t,(tally.get(t)||0)+1)}
   const entries=[...tally.entries()].sort((a,b)=>b[1]-a[1])
@@ -2834,9 +3050,7 @@ async function resolveRtdbMeeting(id){
    Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/mvAt']:clock()})
   })
   if(eject)patch['players/'+top+'/dead']=true
-  await update(ref(rt,'ppLive/'+id+'/live'),patch)
-  await remove(ref(rt,'ppLive/'+id+'/votes')).catch(e=>rtdbDiag('remove','ppLive/'+id+'/votes',e,'resolveMeeting'))
-  await remove(ref(rt,'ppLive/'+id+'/chat')).catch(e=>rtdbDiag('remove','ppLive/'+id+'/chat',e,'resolveMeeting'))
+  await commitMeeting(id,patch)
   if(eject){
    const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+top))
    if(sec.exists()&&sec.val().role==='Jester'){await rtdbFinishMatch(id,{...st,...patch},'Jester','Voted out');return}
@@ -2846,7 +3060,7 @@ async function resolveRtdbMeeting(id){
  }finally{rtdbHostBusy=false}
 }
 async function processRtdbEvent(id,evId,ev){
- if(!ev||!evId||rtdbEventsSeen.has(evId))return
+ if(updateBlocked||!ev||!evId||rtdbEventsSeen.has(evId))return
  rtdbEventsSeen.add(evId)
  const procRef=ref(rt,'ppLive/'+id+'/live/processed/'+evId)
  const lock=await runTransaction(procRef,cur=>cur?undefined:true)
@@ -2855,24 +3069,19 @@ async function processRtdbEvent(id,evId,ev){
   const liveSnap=await get(ref(rt,'ppLive/'+id+'/live'))
   if(!liveSnap.exists())return
   const st=liveSnap.val()
-  if(st.phase!=='play'||ev.round!==st.round)return
+  if(st.host!==user?.uid||st.phase!=='play'||ev.round!==st.round)return
   const actor=st.players?.[ev.u],actorSecSnap=await get(ref(rt,'ppLive/'+id+'/secrets/'+ev.u))
   if(!actor||actor.dead||!actorSecSnap.exists())return
   const aSec=actorSecSnap.val(),t=clock(),patch={}
   if(ev.op==='alarm'){
    if(!aSec.calls||Math.hypot(actor.x,actor.z)>3.2||t<(st.alarm||0))return
-   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{calls:0})
-   await update(ref(rt,'ppLive/'+id+'/live'),{phase:'meeting',caller:ev.u,reported:'',until:t+45000,dark:0,voted:null,bodies:null})
-   await remove(ref(rt,'ppLive/'+id+'/votes')).catch(e=>rtdbDiag('remove','ppLive/'+id+'/votes',e,'rtdbHost'))
-   await remove(ref(rt,'ppLive/'+id+'/chat')).catch(e=>rtdbDiag('remove','ppLive/'+id+'/chat',e,'rtdbHost'))
+   await commitMeeting(id,{phase:'meeting',caller:ev.u,reported:'',until:t+45000,dark:0,voted:null,bodies:null})
    return
   }
   if(ev.op==='report'){
    const body=st.bodies?.[ev.target]
    if(!body||dist(actor,body)>3.8)return
-   await update(ref(rt,'ppLive/'+id+'/live'),{phase:'meeting',caller:ev.u,reported:ev.target,until:t+45000,dark:0,voted:null,bodies:null})
-   await remove(ref(rt,'ppLive/'+id+'/votes')).catch(e=>rtdbDiag('remove','ppLive/'+id+'/votes',e,'rtdbHost'))
-   await remove(ref(rt,'ppLive/'+id+'/chat')).catch(e=>rtdbDiag('remove','ppLive/'+id+'/chat',e,'rtdbHost'))
+   await commitMeeting(id,{phase:'meeting',caller:ev.u,reported:ev.target,until:t+45000,dark:0,voted:null,bodies:null})
    return
   }
   if(ev.op==='dark'){
@@ -2908,11 +3117,12 @@ async function processRtdbEvent(id,evId,ev){
    if(nextSnap.exists())await rtdbVictory(id,nextSnap.val())
   }
  }finally{
+  rtdbEventsCache.delete(evId)
   remove(ref(rt,'ppLive/'+id+'/events/'+evId)).catch(e=>rtdbDiag('remove','ppLive/'+id+'/events/'+evId,e,'rtdbHost'))
  }
 }
 async function rtdbHousekeep(id){
- if(!s||!user)return
+ if(!s||!user||room!==id)return
  const uid=user.uid,t=clock()
  if(t-rtdbLastClean<4000)return;rtdbLastClean=t
  const hostAlive=s.players?.[s.host]&&s.players[s.host].connected!==false&&(t-(s.players[s.host].lastSeen||t)<18000)
@@ -3011,13 +3221,13 @@ async function rtdbJoinRoom(roomId,code,expectPublic){
   throw Error(rtdbDiag('get','ppLive/'+roomId+'/live',e,'joinRoom'))
  }
  alreadyMember=Boolean(cur?.players?.[uid])
- if(!cur||cur.phase!=='lobby'||Boolean(cur.public)!==Boolean(expectPublic)||(!alreadyMember&&Object.keys(cur.players||{}).length>=5)){
+ if(!cur||cur.code!==code||cur.phase!=='lobby'||Boolean(cur.public)!==Boolean(expectPublic)||(!alreadyMember&&Object.keys(cur.players||{}).length>=5)){
   if(!alreadyMember)await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
   throw Error(expectPublic?'Lobby is full or started':'Private room unavailable')
  }
  const pObj={name:rtdbSafeName(profile?.displayName),look:rtdbSafeLook(profile?.equippedItems),ready:false,connected:true,dead:false,x:0,z:0,yaw:0,anim:'idle',mvAt:Date.now(),lastSeen:serverTimestamp()}
  try{
-  await set(ref(rt,'ppLive/'+roomId+'/live/players/'+uid),pObj)
+  if(!alreadyMember)await set(ref(rt,'ppLive/'+roomId+'/live/players/'+uid),pObj)
  }catch(e){
   if(!alreadyMember)await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
   throw Error(rtdbDiag('set','ppLive/'+roomId+'/live/players/'+uid,e,'joinRoom'))
@@ -3039,6 +3249,15 @@ async function rtdbApi(op,f={}){
  const curUser=auth?.currentUser||user
  if(!curUser)throw Error('Sign in first')
  const uid=curUser.uid,provider=rtdbProviderOf(curUser),t=clock()
+ if(['public','join','create'].includes(op)){
+  if(room)throw Error('Leave your current room first')
+  if(!profile?._synced||connState!=='online')throw Error('Wait for profile sync or reconnect before joining.')
+  const previous=(await get(ref(rt,'ppUserRoom/'+uid))).val()
+  if(previous){
+   const live=await get(ref(rt,'ppLive/'+previous+'/live')).catch(()=>null)
+   if(live?.val()?.players?.[uid]&&live.val().phase!=='end')return {time:t,room:previous}
+  }
+ }
  if(op==='login'){
   const pPath='ppProfiles/'+uid,pRef=ref(rt,pPath)
   let snap
@@ -3094,6 +3313,7 @@ async function rtdbApi(op,f={}){
   const displayName=rtdbCheckName(f.name)
   if(profile?._synced===false)await rtdbApi('login')
   try{await update(ref(rt,'ppProfiles/'+uid),{displayName,nameSet:true})}catch(e){throw Error(rtdbDiag('update','ppProfiles/'+uid,e,'rename'))}
+  if(rankProfile)publishRank(uid,{...rankProfile,displayName,nameSet:true}).catch(e=>rtdbDiag('set','ppRanks',e,'rename'))
   if(room&&s?.players?.[uid])await update(ref(rt,'ppLive/'+room+'/live/players/'+uid),{name:displayName}).catch(e=>rtdbDiag('update','ppLive/'+room+'/live/players/'+uid,e,'rename'))
   return {time:Date.now(),displayName}
  }
@@ -3105,6 +3325,7 @@ async function rtdbApi(op,f={}){
   }
   if(profile?._synced===false)await rtdbApi('login')
   try{await update(ref(rt,'ppProfiles/'+uid),{equippedItems:look})}catch(e){throw Error(rtdbDiag('update','ppProfiles/'+uid,e,'save'))}
+  if(rankProfile)publishRank(uid,{...rankProfile,equippedItems:look}).catch(e=>rtdbDiag('set','ppRanks',e,'save'))
   return {time:Date.now()}
  }
  if(op==='create'){
@@ -3125,9 +3346,10 @@ async function rtdbApi(op,f={}){
   let ps
   try{ps=await get(rtQuery(ref(rt,'ppPublic'),orderByChild('updatedAt'),limitToLast(20)))}catch(e){throw Error(rtdbDiag('get','ppPublic',e,'public'))}
   if(ps.exists()){
-   const list=Object.values(ps.val()||{}).filter(x=>x.phase==='lobby'&&x.count<5&&(Date.now()-(x.updatedAt||0)<1800000))
+   const list=Object.values(ps.val()||{}).filter(x=>x.phase==='lobby'&&x.count<5&&(clock()-(x.updatedAt||0)<1800000)).sort((a,b)=>b.count-a.count||b.updatedAt-a.updatedAt)
    for(const cand of list){
     try{return {time:Date.now(),room:await rtdbJoinRoom(cand.roomId,cand.code,true)}}catch(e){
+     if(!/Lobby is full|Room is full|permission[_ ]?denied/i.test(e.message))throw e
      if(/permission[_ ]?denied/i.test(String(e?.message||'')))logErr('warning','multiplayer','Skipped public lobby '+cand.roomId+': '+e.message,{url:'ppPublic/'+cand.roomId,component:'public'})
     }
    }
@@ -3193,15 +3415,17 @@ async function rtdbApi(op,f={}){
   let total=0
   const patch={phase:'play',round:1,progress:0,started:t,bodies:null,voted:null,doneKeys:null,processed:null,dark:0,event:'',alarm:t+12000}
   try{
-   await Promise.all(us.map(async(v,idx)=>{
+   const startPatch={}
+   us.forEach((v,idx)=>{
     const role=pool.splice(Math.floor(Math.random()*pool.length),1)[0]
     if(rtdbCrew(role))total+=maps[st.map][4].length
     const sp=rtdbSpawn(us,idx,us.length)
     Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/dead']:false,['players/'+v+'/mvAt']:sp.mvAt})
-    await set(ref(rt,'ppLive/'+rid+'/secrets/'+v),{role,done:[],next:t+12000,sabotage:t+15000,calls:1,revived:false,shield:0})
-   }))
+    startPatch['secrets/'+v]={role,done:[],next:t+12000,sabotage:t+15000,calls:1,revived:false,shield:0}
+   })
    patch.total=total
-   await update(ref(rt,'ppLive/'+rid+'/live'),patch)
+   for(const [key,val] of Object.entries(patch))startPatch['live/'+key]=val
+   await update(ref(rt,'ppLive/'+rid),startPatch)
   }catch(e){
    throw Error(rtdbDiag('set/update','ppLive/'+rid,e,'start'))
   }
@@ -3218,7 +3442,7 @@ async function rtdbApi(op,f={}){
  }
  if(op==='begin'){
   const station=maps[st.map][4][f.i]
-  if(!station||me?.done?.includes(f.i))throw Error('Move closer to an unfinished mission')
+  if(st.phase!=='play'||!station||me?.done?.includes(f.i)||Math.hypot(st.players[uid].x-station[1],st.players[uid].z-station[2])>3.9)throw Error('Move closer to an unfinished mission')
   const sequence=Array.from({length:5},()=>Math.floor(Math.random()*4))
   localChallenge={i:f.i,t:Date.now(),sequence,round:st.round}
   return {time:Date.now(),sequence}
@@ -3226,17 +3450,11 @@ async function rtdbApi(op,f={}){
  if(op==='task'){
   const c=localChallenge;localChallenge=null
   if(!c||c.i!==f.i||c.round!==st.round||Date.now()-c.t<1450||JSON.stringify(f.answer)!==JSON.stringify(c.sequence))throw Error('Retry the mission')
-  const key=uid+'_'+f.i
-  let dk
-  try{dk=await runTransaction(ref(rt,'ppLive/'+rid+'/live/doneKeys/'+key),cur=>cur?undefined:true)}catch(e){throw Error(rtdbDiag('runTransaction','ppLive/'+rid+'/live/doneKeys/'+key,e,'task'))}
-  if(!dk.committed)throw Error('Mission already counted')
+  if(st.phase!=='play'||st.doneKeys?.[uid+'_'+f.i])throw Error('Mission already counted or round closed')
   const nextDone=[...new Set([...(me?.done||[]),f.i])]
-  try{await update(ref(rt,'ppLive/'+rid+'/secrets/'+uid),{done:nextDone})}catch(e){throw Error(rtdbDiag('update','ppLive/'+rid+'/secrets/'+uid,e,'task'))}
-  if(rtdbCrew(me?.role)){
-   const pr=await runTransaction(ref(rt,'ppLive/'+rid+'/live/progress'),cur=>(Number(cur)||0)+1)
-   const val=pr.snapshot.val()||0
-   if(st.total>0&&val>=st.total&&st.host===uid)await rtdbFinishMatch(rid,{...st,progress:val},'Crew','All missions complete')
-  }
+  const patch={['live/doneKeys/'+uid+'_'+f.i]:true,['secrets/'+uid+'/done']:nextDone}
+  if(rtdbCrew(me.role))patch['live/progress']=increment(1)
+  await update(ref(rt,'ppLive/'+rid),patch)
   return {time:Date.now(),...me,done:nextDone}
  }
  if(op==='chat'){
@@ -3251,8 +3469,7 @@ async function rtdbApi(op,f={}){
   if(st.phase!=='meeting'||st.players[uid].dead||st.voted?.[uid])throw Error('Invalid vote')
   if(f.target!=='skip'&&!rtdbAlive(st).includes(f.target))throw Error('Invalid vote')
   try{
-   await set(ref(rt,'ppLive/'+rid+'/votes/'+uid),f.target)
-   await set(ref(rt,'ppLive/'+rid+'/live/voted/'+uid),true)
+   await update(ref(rt,'ppLive/'+rid),{['votes/'+uid]:f.target,['live/voted/'+uid]:true})
   }catch(e){throw Error(rtdbDiag('set','ppLive/'+rid+'/votes/'+uid,e,'vote'))}
   return {time:Date.now()}
  }
@@ -3317,12 +3534,14 @@ async function ensureFirebaseDatabases(dbUrl){
   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'),
   loadFs?import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'):Promise.resolve(null)
  ])
- ;({getDatabase,ref,get,update,onValue,onChildAdded,onDisconnect,set,remove,push,runTransaction,serverTimestamp,query:rtQuery,orderByChild,limitToLast}=fDb)
+ ;({getDatabase,ref,get,update,onValue,onChildAdded,onChildRemoved,onDisconnect,set,remove,push,runTransaction,serverTimestamp,query:rtQuery,orderByChild,limitToLast,endBefore,increment}=fDb)
  if(fFs){
   ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
   try{db=getFirestore(fbApp)}catch{db=null}
  }else{db=null}
+ if(dbReady&&rt)return true
  rt=getDatabase(fbApp,cleanUrl)
+ onValue(ref(rt,'.info/serverTimeOffset'),snap=>{offset=Number(snap.val())||0})
  dbReady=true
  return true
 }
@@ -3486,11 +3705,14 @@ async function connectServer(manual=false){
  }
 }
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
- navigator.serviceWorker.register('/sw.js').then(r=>{swReg=r}).catch(e=>logErr('warning','pwa','Service worker registration failed: '+e.message,{url:'/sw.js',component:'pwa'}))
+ navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(e=>logErr('warning','pwa','Service worker registration failed: '+e.message,{url:'/sw.js',component:'pwa'}))
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkVersion(false);if(connState==='offline'&&!retryTimer&&!retriesPaused)connectServer(false)}})
-addEventListener('online',()=>{checkVersion(false);if(connState==='offline'){retryAttempt=0;retriesPaused=false;connectServer(false)}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkVersion(false);if(!updateBlocked&&connState==='offline'&&!retryTimer&&!retriesPaused)connectServer(false)}})
+addEventListener('online',()=>{checkVersion(false);if(!updateBlocked&&connState==='offline'){retryAttempt=0;retriesPaused=false;connectServer(false)}})
 updateErrBadge()
-checkVersion(false)
-connectServer(false)
+lockRelease()
+checkVersion()
+addEventListener('pageshow',e=>{if(e.persisted){lockRelease();checkVersion()}})
+addEventListener('popstate',()=>{if(updateBlocked)lockRelease()})
+setInterval(()=>{if(!document.hidden)checkVersion()},90000)
 </script></body></html>
