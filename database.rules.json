@@ -33,28 +33,33 @@
           ".validate": "newData.isString() && newData.val().length <= 64 && (newData.val() === '' || (root.child('ppLive/' + newData.val() + '/live/phase').val() === 'end' && root.child('ppLive/' + newData.val() + '/access/' + $uid).val() === auth.token.firebase.sign_in_provider))"
         },
         "xp": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && newData.val() >= data.val() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() - data.val() <= 90))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && newData.val() >= data.val() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() - data.val() <= 90))))"
         },
         "level": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1001 && newData.val() === (1 + (newData.parent().child('xp').val() - (newData.parent().child('xp').val() % 100)) / 100)"
         },
         "totalMatches": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() === data.val() + 1))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() === data.val() + 1))))"
         },
         "wins": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
         },
         "losses": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
         },
         "imposterWins": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
         },
         "goodTeamWins": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() <= data.val() + 1 && newData.val() >= data.val()))))"
         },
         "tasksCompleted": {
-          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() - data.val() <= 6 && newData.val() >= data.val()))))"
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && (newData.val() === data.val() || (newData.parent().child('lastMatchId').val() !== '' && newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && !data.parent().child('history').child(newData.parent().child('lastMatchId').val()).exists() && newData.val() - data.val() <= 6 && newData.val() >= data.val()))))"
+        },
+        "cosmetics": {
+          "$cat": {
+            "$i": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" }
+          }
         },
         "equippedItems": {
           ".validate": "newData.hasChildren(['species','color','pattern','eyes','face','hat','glasses','accessory','outfit'])",

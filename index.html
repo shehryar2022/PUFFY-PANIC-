@@ -390,6 +390,7 @@ const APP_VERSION='1.2.0'
 const isLocalHost=h=>/^(localhost|127\.0\.0\.1|\[\:\:1\])$/i.test(String(h||''))
 const isProdHttps=location.protocol==='https:'&&!isLocalHost(location.hostname)
 const isStaticHost=/\.(vercel\.app|netlify\.app|github\.io|pages\.dev)$/i.test(location.hostname)
+const isFirebaseDbUrl=raw=>/(firebasedatabase\.app|firebaseio\.com|firebaseapp\.com)$/i.test(String((()=>{try{return new URL(String(raw||'')).hostname}catch{return ''}})()))
 function normalizeServerUrl(raw){
  const s=String(raw||'').trim().replace(/\/+$/,'')
  if(!s)return {ok:true,url:''}
@@ -397,6 +398,7 @@ function normalizeServerUrl(raw){
  let u
  try{u=new URL(mapped)}catch{return {ok:false,url:'',error:'Enter a valid https:// server URL'}}
  if(!/^https?:$/i.test(u.protocol))return {ok:false,url:'',error:'Server URL must use https:// (or wss://)'}
+ if(isFirebaseDbUrl(u.origin))return {ok:false,url:'',error:'Firebase Realtime Database URL is not an authority server URL. Puffy Panic connects to Firebase directly.'}
  if(isProdHttps&&u.protocol!=='https:')return {ok:false,url:'',error:'Production requires an https:// authority server URL'}
  if(isProdHttps&&isLocalHost(u.hostname))return {ok:false,url:'',error:'localhost cannot be used from a production HTTPS host'}
  return {ok:true,url:u.origin+u.pathname.replace(/\/+$/,'')}
@@ -406,8 +408,8 @@ let apiBase='',apiBaseSource='same-origin',serverCfg=null,serverCfgLoaded=false
  const p=new URLSearchParams(location.search)
  if(p.has('server')){
   const raw=(p.get('server')||'').trim()
-  if(!raw){localStorage.removeItem('ppServer')}
-  else{const n=normalizeServerUrl(raw);if(n.ok&&n.url){localStorage.setItem('ppServer',n.url);apiBase=n.url;apiBaseSource='?server='}else console.warn('Ignored invalid ?server= URL:',n.error)}
+  if(!raw||isFirebaseDbUrl(raw)){localStorage.removeItem('ppServer')}
+  else{const n=normalizeServerUrl(raw);if(n.ok&&n.url){localStorage.setItem('ppServer',n.url);apiBase=n.url;apiBaseSource='?server='}else{localStorage.removeItem('ppServer');console.warn('Ignored invalid ?server= URL:',n.error)}}
  }
  if(!apiBase){
   const saved=(localStorage.getItem('ppServer')||'').trim()
@@ -550,7 +552,8 @@ async function checkVersion(manual=false){
  }
 }
 async function fetchServerLogs(){
- if(!apiBase&&(isStaticHost||serverCfg?.selfHosted===false)){srvLogs=[];srvLogMsg='No server.cjs host connected. Configure an HTTPS authority server URL first.';return}
+ if(rtdbDirect||serverCfg?.mode==='firebase-direct'){srvLogs=[];srvLogMsg='Direct Firebase Realtime Database mode active — no external server.cjs is used.';return}
+ if(!apiBase&&(isStaticHost||serverCfg?.selfHosted===false)){srvLogs=[];srvLogMsg='Direct Firebase mode is active. No external server.cjs host is configured.';return}
  try{
   const headers={};if(user)try{headers.Authorization='Bearer '+await user.getIdToken()}catch{}
   const res=await nativeFetch(apiBase+'/diagnostics',{headers,cache:'no-store',signal:AbortSignal.timeout(6000)})
@@ -606,7 +609,11 @@ async function openLogs(){
  await fetchServerLogs();if(!$('logDrawer').hidden)renderLogs()
 }
 function serverDialog(){
- dialog('server','Server address','<p class="small">Vercel Hobby hosts the static frontend only. Connect to your running <b>server.cjs</b> HTTPS URL (e.g. a free Render Web Service), or leave blank on a self-hosted server.</p><form id="srvForm" class="col"><input id="srvInput" type="url" placeholder="https://puffy-panic-authority.onrender.com" value="'+esc(apiBase)+'"><div class="row"><button type="button" data-do="srvClear">Reset</button><button type="submit" class="primary grow">Save & connect</button></div></form><div class="tile"><small>Status: <b>'+esc(connState)+'</b>'+(runtimeMode?' · Mode: '+esc(runtimeMode):'')+(runtimeTransport?' · '+esc(runtimeTransport):'')+'<br>Source: <b>'+esc(apiBaseSource)+'</b><br>'+esc(connMsg)+'</small></div>')
+ if(rtdbDirect||serverCfg?.mode==='firebase-direct'){
+  dialog('server','Firebase direct mode','<p class="small">Puffy Panic connects directly to <b>Firebase Authentication</b> and <b>Firebase Realtime Database</b>. No Render, Railway, or external authority server is needed.</p><div class="tile"><small>Project: <b>'+esc(serverCfg?.firebaseProjectId||'puffy-panic')+'</b><br>Status: <b>'+esc(connState)+'</b><br>'+esc(connMsg)+'</small></div>'+btn('retryConn','Reconnect Firebase','play','primary')+btn('logs','View error logs','flag'))
+  return
+ }
+ dialog('server','Server address','<p class="small">Leave blank to use Firebase directly from <b>server-config.json</b>. Never paste a Firebase Realtime Database URL here.</p><form id="srvForm" class="col"><input id="srvInput" type="url" placeholder="Leave blank for Firebase direct mode" value="'+esc(apiBase)+'"><div class="row"><button type="button" data-do="srvClear">Reset</button><button type="submit" class="primary grow">Save & connect</button></div></form><div class="tile"><small>Status: <b>'+esc(connState)+'</b>'+(runtimeMode?' · Mode: '+esc(runtimeMode):'')+(runtimeTransport?' · '+esc(runtimeTransport):'')+'<br>Source: <b>'+esc(apiBaseSource)+'</b><br>'+esc(connMsg)+'</small></div>')
  $('srvForm').onsubmit=e=>{
   e.preventDefault()
   const n=normalizeServerUrl($('srvInput').value)
@@ -2178,15 +2185,31 @@ async function rtdbJoinRoom(roomId,code,expectPublic){
 async function rtdbApi(op,f={}){
  const uid=user.uid,provider=rtdbProviderOf(user),t=clock()
  if(op==='login'){
-  const pRef=ref(rt,'ppProfiles/'+uid),snap=await get(pRef)
+  const pPath='ppProfiles/'+uid,pRef=ref(rt,pPath)
+  let snap
+  try{snap=await get(pRef)}catch(e){
+   const code=String(e?.code||e?.message||'')
+   if(/permission[_ ]?denied/i.test(code))throw Error('Permission denied reading '+pPath+'. Publish database.rules.json in Firebase Console → Realtime Database → Rules.')
+   throw e
+  }
   if(snap.exists()){
    const p=snap.val()
    if(p.provider!==provider)throw Error('Account type mismatch. Sign out and use a separate account.')
-   await update(pRef,{lastLoginAt:serverTimestamp()})
+   try{await update(pRef,{lastLoginAt:serverTimestamp()})}catch(e){
+    const code=String(e?.code||e?.message||'')
+    if(/permission[_ ]?denied/i.test(code))throw Error('Permission denied updating '+pPath+'. Publish database.rules.json in Firebase Console → Realtime Database → Rules.')
+    throw e
+   }
   }else{
    const guest=provider==='anonymous'
-   const fresh={uid,provider,accountType:guest?'Guest':'Google',displayName:guest?'Puff '+(1000+Math.floor(Math.random()*9000)):rtdbClean(user.displayName).slice(0,16)||'Cloud friend',nameSet:false,createdAt:serverTimestamp(),lastLoginAt:serverTimestamp(),lastMatchId:'',xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:Math.floor(Math.random()*colors.length),species:Math.floor(Math.random()*5)}}
-   await set(pRef,fresh)
+   const safeGoogleName=rtdbClean(user.displayName).replace(/['’]/g,'').replace(/[^A-Za-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().slice(0,16).trim()
+   const displayName=guest?'Puff '+(1000+Math.floor(Math.random()*9000)):(safeGoogleName.length>=3?safeGoogleName:'Cloud friend')
+   const fresh={uid,provider,accountType:guest?'Guest':'Google',displayName,nameSet:false,createdAt:serverTimestamp(),lastLoginAt:serverTimestamp(),lastMatchId:'',xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:Math.floor(Math.random()*colors.length),species:Math.floor(Math.random()*5)}}
+   try{await set(pRef,fresh)}catch(e){
+    const code=String(e?.code||e?.message||'')
+    if(/permission[_ ]?denied/i.test(code))throw Error('Permission denied creating '+pPath+'. Publish database.rules.json in Firebase Console → Realtime Database → Rules.')
+    throw e
+   }
   }
   if(db&&!db.local){
    try{const fsSnap=await new Promise((res,rej)=>{const unsub=onSnapshot(doc(db,'ppPlayers',uid),d=>{unsub();res(d)},e=>{unsub();rej(e)})});if(fsSnap.exists())legacyProfile=fsSnap.data()}catch{}
@@ -2470,9 +2493,13 @@ async function connectServer(manual=false){
  connState='connecting';connMsg='Connecting to multiplayer…';renderConnBar()
  let failedStatus=0
  try{
-  if(!apiBase)await discoverServerConfig(ac.signal)
+  await discoverServerConfig(ac.signal)
   if(ac.signal.aborted)return
-  if(!apiBase&&serverCfg?.mode==='firebase-direct'){
+  if(serverCfg?.mode==='firebase-direct'){
+   if(apiBase){
+    apiBase='';apiBaseSource='firebase-direct'
+    try{localStorage.removeItem('ppServer')}catch{}
+   }
    const fc=serverCfg.firebaseConfig||{}
    const dbUrl=(fc.databaseURL||serverCfg.firebaseDatabaseUrl||'').replace(/\/+$/,'')
    runtimeMode='firebase';runtimeTransport='firebase-rtdb';rtdbDirect=true
@@ -2485,6 +2512,7 @@ async function connectServer(manual=false){
     return
    }
    await ensureFirebaseAuth({...fc,...(dbUrl?{databaseURL:dbUrl}:{})},true)
+   resolveErrs(x=>(x.url||'').includes('/runtime')&&isFirebaseDbUrl(x.url||''))
    if(!dbUrl){
     connState='offline';connMsg='Auth ready · Realtime Database URL missing';renderConnBar()
     logErr('warning','firebase','Firebase Auth is ready, but databaseURL is missing in server-config.json.',{url:'/server-config.json',component:'connectServer'})
@@ -2510,6 +2538,10 @@ async function connectServer(manual=false){
    }
    checkVersion(false)
    return
+  }
+  if(apiBase&&isFirebaseDbUrl(apiBase)){
+   apiBase='';apiBaseSource='same-origin'
+   try{localStorage.removeItem('ppServer')}catch{}
   }
   if(!apiBase&&(serverCfg?.selfHosted===false||isStaticHost)){
    connState='unconfigured';runtimeMode='';runtimeTransport='firebase-rtdb'
