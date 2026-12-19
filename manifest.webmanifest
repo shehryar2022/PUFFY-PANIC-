@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Puffy Panic",
+  "short_name": "Puffy Panic",
+  "description": "Cute Looks. Dangerous Secrets. A 3D multiplayer social deduction party game.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#6550bb",
+  "background_color": "#c9e3ff",
+  "icons": [
+    {
+      "src": "/small.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/puff.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ]
+}
