@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider in ['anonymous','google.com'];
+    }
+    function sameProvider(data) {
+      return data.provider == request.auth.token.firebase.sign_in_provider;
+    }
+    match /ppPlayers/{uid} {
+      allow get: if owner(uid) && sameProvider(resource.data);
+      match /history/{matchId} {
+        allow get: if owner(uid) && sameProvider(get(/databases/$(database)/documents/ppPlayers/$(uid)).data);
+        allow list: if owner(uid) && request.query.limit <= 20
+          && sameProvider(get(/databases/$(database)/documents/ppPlayers/$(uid)).data);
+      }
+    }
+    // Only the trusted authority writes profiles, history and ppRooms.
+    // No client rule grants access to room metadata or other paths.
+  }
+}
