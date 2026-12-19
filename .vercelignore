@@ -1,0 +1,11 @@
+server.cjs
+package.json
+bun.lock
+node_modules
+firestore.rules
+database.rules.json
+README.md
+START-HERE.md
+.env
+.env.*
+.git

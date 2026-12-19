@@ -82,6 +82,25 @@ input{user-select:text;background:#f4efff;border:2px solid #e6dcff;padding:13px;
  .logo{font-size:15vh}.choices{gap:11px}.choices button{min-height:42px;padding:7px;font-size:14px}.tag{margin-bottom:3vh;font-size:18px}
  #hero .small,.hidePhone{display:none!important}.top{top:10px}.pill{font-size:12px;padding:6px 10px}.round{width:40px;height:40px;min-height:40px}#mini{width:96px;height:96px}#mission{top:63px}#joy{width:94px}#actions button{padding:8px;font-size:12px}.card{padding:16px}.side{width:48%;right:3%}#messages{height:100px}.col{gap:11px}
 }
+select{font:inherit;color:inherit;background:#f4efff;border:2px solid #e6dcff;padding:9px 12px;border-radius:14px;min-width:0;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gfxBtn{padding:10px 8px;min-height:40px;font-size:13px}
+.kv{display:grid;gap:4px;font-size:13px}.kv b{font-size:12px;color:#5a4d8f}
+#keys{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#251d49c8;color:white;border:2px solid #fff8;border-radius:18px;padding:7px 12px;font-size:12px;pointer-events:none}
+#keys kbd{background:#fff3;border:1px solid #fff6;border-radius:6px;padding:2px 6px;font:800 11px N,system-ui}
+#camPad{position:fixed;right:0;top:14vh;width:44vw;height:66vh;touch-action:none;pointer-events:auto;z-index:0}
+body.desktop #joy,body.desktop #camPad{display:none!important}
+body.mobile #keys{display:none!important}
+body.mobile #actions{max-width:60vw;gap:10px}
+body.mobile #actions button{min-width:74px;min-height:56px;padding:10px 12px;font-size:13px}
+body.mobile #joy{bottom:max(4vh,env(safe-area-inset-bottom));left:max(4vw,env(safe-area-inset-left));width:130px;height:130px;box-shadow:inset 0 0 0 2px #fff6,0 6px 18px #34216430;z-index:2}
+body.mobile #mission{top:max(70px,calc(env(safe-area-inset-top) + 56px));left:max(3vw,env(safe-area-inset-left))}
+body.mobile .bottom{bottom:max(3vh,env(safe-area-inset-bottom));z-index:2}
+body.mobile .overlay{align-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+body.mobile .card{border-radius:26px;max-height:calc(var(--vvh,100dvh) - 20px)}
+body.no-particles #stars{display:none!important}
+.editName{padding:4px 8px;min-height:28px;border-radius:14px;box-shadow:none;background:#f3efff;margin-left:4px}.editName svg{width:15px;height:15px}
+.nameErr{color:#c9336e;font-size:13px;min-height:18px}
+@media(max-width:520px){.grid4{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -323,9 +342,28 @@ let getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs
 const $=s=>document.getElementById(s),ui=$('ui'),pop=$('pop'),canvas=$('world'),tau=Math.PI*2,clock=()=>Date.now()+offset
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 let auth,db,rt,user,profile,room='',s,me,offset=0,screen='',draft,tab='species',online={},stopRoom=[],stopProfile,modal='',actionKey='',task,toastTimer
-let opt={sound:true,sensitivity:1,low:matchMedia('(pointer:coarse)').matches}
-try{Object.assign(opt,JSON.parse(localStorage.ppOptions||'{}'))}catch{}
-const touch=navigator.maxTouchPoints>0
+const hasTouch=navigator.maxTouchPoints>0,coarsePtr=matchMedia('(pointer:coarse)').matches,finePtr=matchMedia('(pointer:fine)').matches
+const gfxPresets={
+ low:{shadow:'off',res:.72,aa:false,particles:'low',lighting:'basic',post:'off',fps:30},
+ medium:{shadow:'low',res:.9,aa:true,particles:'medium',lighting:'standard',post:'soft',fps:60},
+ high:{shadow:'medium',res:1,aa:true,particles:'high',lighting:'rich',post:'soft',fps:60},
+ ultra:{shadow:'high',res:1.25,aa:true,particles:'high',lighting:'rich',post:'cinema',fps:120}
+}
+function detectPreset(){
+ const mem=navigator.deviceMemory||4,cores=navigator.hardwareConcurrency||4
+ if(coarsePtr&&(!finePtr||mem<=3||cores<=4))return 'low'
+ if(mem<=4||cores<=4)return 'medium'
+ if(!coarsePtr&&mem>=8&&cores>=8)return 'ultra'
+ return 'high'
+}
+const recPreset=detectPreset()
+let opt={sound:true,sensitivity:1,preset:recPreset,touchMode:'auto',...gfxPresets[recPreset]}
+try{const saved=JSON.parse(localStorage.ppOptions||'{}');if(saved.low!==undefined&&!saved.preset)saved.preset=saved.low?'low':'high';Object.assign(opt,saved)}catch{}
+opt.low=opt.preset==='low'
+let maxHz=60
+const isMobileUI=()=>opt.touchMode==='on'?true:opt.touchMode==='off'?false:(coarsePtr&&hasTouch&&(!finePtr||innerWidth<=900))
+const touch=hasTouch
+const apiBase=(()=>{try{const q=new URLSearchParams(location.search).get('server');if(q&&/^https?:\/\//.test(q))return q.replace(/\/+$/,'')}catch{}return ''})()
 function toast(msg){clearTimeout(toastTimer);$('notice').textContent=msg;toastTimer=setTimeout(()=>$('notice').textContent='',3500)}
 let audio
 function beep(f=550){
@@ -338,13 +376,14 @@ const paths={
  ghost:'M4 20V10a8 8 0 1 1 16 0v10l-4-3-4 3-4-3z M9 10v2m6-2v2',
  play:'M6 4l14 8-14 8z',plus:'M4 12h16M12 4v16',minus:'M4 12h16',close:'M6 6l12 12M18 6 6 18',
  back:'M11 5l-7 7 7 7M4 12h16',copy:'M9 9h11v12H9z M5 15H3V3h11v2',
- people:'M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 20a8 6 0 0 1 16 0M18 5q6 4 0 7m1 3q3 1 3 5',
+ people:'M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 20a8 8 0 0 1 16 0M18 5q6 4 0 7m1 3q3 1 3 5',
  shirt:'M3 5l5-2q4 6 8 0l5 2 2 6-5 2v8H6v-8l-5-2z',
  trophy:'M6 4h12v5q0 6-6 7-6-1-6-7zM6 6H2q0 6 5 6m11-6h4q0 6-5 6m-5 4v4m-5 1h10',
  star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 1-1 2m0 3v.1',
  check:'M4 12l5 5L21 5',bell:'M3 17q3-2 3-8a6 6 0 1 1 12 0q0 6 3 8z M10 20q2 2 4 0',
  ship:'M2 14l10-4 10 4-4 6H6zM6 12V6h12v6M9 6V3h6v3',flask:'M8 3h8m-6 0v7l-7 9q0 2 2 2h14q2 0 2-2l-7-9V3M7 14h10',
- factory:'M3 21V10l7 4v-4l6 4V4h4l1 17z',moon:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z',focus:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+ factory:'M3 21V10l7 4v-4l6 4V4h4l1 17z',moon:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z',focus:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
 }
 function icon(k){return k?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>':''}
 function btn(id,label,k='',cl='',attr=''){return '<button data-do="'+esc(id)+'" class="'+cl+'" '+attr+'>'+icon(k)+label+'</button>'}
@@ -352,11 +391,13 @@ const circle=(id,k,title)=>btn(id,'',k,'round','aria-label="'+title+'" title="'+
 const dot=c=>'<i class="dot" style="background:'+c+'"></i>'
 const person=p=>dot(colors[p.look.color])+'<span class="name">'+esc(p.name)+'</span>'
 const phone=()=>innerWidth<=730&&innerHeight>innerWidth
-const R=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
+const R=new T.WebGLRenderer({canvas,antialias:!!opt.aa,alpha:true,powerPreference:'high-performance'})
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(47,1,.06,130),v3=(...a)=>new T.Vector3(...a)
+const hemi=new T.HemisphereLight(0xfffaff,0xb0a1e8,1.7)
 const key=new T.DirectionalLight(0xffedd9,2.05);key.position.set(-4,8,6)
+key.shadow.camera.near=1;key.shadow.camera.far=48;key.shadow.camera.left=-22;key.shadow.camera.right=22;key.shadow.camera.top=22;key.shadow.camera.bottom=-22;key.shadow.bias=-0.0005
 const rim=new T.DirectionalLight(0xffeeff,1.6);rim.position.set(3,4,-5)
-scene.add(new T.HemisphereLight(0xfffaff,0xb0a1e8,1.7),key,rim)
+scene.add(hemi,key,rim)
 const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();g.position.set(x,y,z);parent.add(g);return g}
 const decor=group(scene),actors=group(scene),mats=new Map()
 const ballGeo=new T.SphereGeometry(1,20,14),fluffGeo=new T.SphereGeometry(1,10,8),smallGeo=new T.SphereGeometry(1,9,7),cube=new T.BoxGeometry(),soft=new RoundedBoxGeometry(1,1,1,2,.16),tube=new T.CylinderGeometry(1,1,1,18),ringGeo=new T.TorusGeometry(1,.1,8,32),cone=new T.ConeGeometry(1,1,16)
@@ -458,9 +499,45 @@ function resetWorld(){
  wipe(actors);wipe(decor);$('labels').replaceChildren();people={};bodies={};cast=[];stations=[];labels=[];ambient=[];avatar=null;worldMap=-1
  scene.background=null;scene.fog=null;cam.clearViewOffset();$('stars').hidden=false;$('shade').style.opacity=0
 }
+function syncBodyMode(){
+ document.body.classList.toggle('mobile',isMobileUI())
+ document.body.classList.toggle('desktop',!isMobileUI())
+ document.body.classList.toggle('no-particles',opt.particles==='low'&&worldMap<0)
+}
+let lastMob=isMobileUI()
+function syncShadows(){
+ const on=opt.shadow!=='off'
+ scene.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=on&&o.parent!==decor;o.receiveShadow=on}})
+}
+function applyGfx(){
+ opt.low=opt.preset==='low'
+ const sh=opt.shadow||'off'
+ R.shadowMap.enabled=sh!=='off'
+ R.shadowMap.type=sh==='high'?T.PCFSoftShadowMap:sh==='medium'?T.PCFShadowMap:T.BasicShadowMap
+ key.castShadow=sh!=='off'
+ const sz=sh==='high'?2048:sh==='medium'?1024:512
+ if(key.shadow.mapSize.x!==sz){key.shadow.mapSize.set(sz,sz);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}}
+ const lt=opt.lighting||'standard'
+ hemi.intensity=lt==='rich'?1.85:lt==='basic'?1.9:1.7
+ key.intensity=lt==='rich'?2.25:lt==='basic'?1.65:2.05
+ rim.intensity=lt==='rich'?1.85:lt==='basic'?0.9:1.6
+ const pm=opt.post||'soft'
+ R.toneMapping=pm==='cinema'?T.ACESFilmicToneMapping:pm==='soft'?T.LinearToneMapping:T.NoToneMapping
+ R.toneMappingExposure=pm==='cinema'?1.04:1
+ canvas.style.filter=pm==='cinema'?'saturate(1.07) contrast(1.03)':''
+ ambient.forEach((a,i)=>{a.visible=opt.particles==='low'?i<2:opt.particles==='medium'?i<5:true})
+ syncShadows()
+ syncBodyMode()
+ resize()
+}
 function resize(){
- R.setPixelRatio(Math.min(devicePixelRatio,opt.low?1.05:1.7));R.setSize(innerWidth,innerHeight,false)
+ const resScale=Math.max(.55,Math.min(1.5,Number(opt.res)||1))
+ const maxPr=opt.preset==='ultra'?2.25:opt.preset==='high'?1.75:opt.preset==='medium'?1.35:1.05
+ R.setPixelRatio(Math.min(devicePixelRatio*resScale,maxPr));R.setSize(innerWidth,innerHeight,false)
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+ const mob=isMobileUI()
+ syncBodyMode()
+ if(mob!==lastMob){lastMob=mob;if(screen==='play'&&avatar&&s)play(true)}
  if(worldMap<0)framePreview()
 }
 function framePreview(){
@@ -615,11 +692,12 @@ function buildMap(m){
  cyl(g,trim,0,.06,0,2.52,.09);ring(g,'!#ffde65',0,.13,0,2.38,true);cyl(g,pink,0,.14,0,.59,.14)
  spots.forEach(([,x,z],i)=>station(g,m,i,x,z,accent))
  batch(g)
+ syncShadows()
 }
 const google='<svg viewBox="0 0 24 24"><path fill="#4285f4" d="M22.6 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.94a5.1 5.1 0 0 1-2.22 3.35v2.77h3.6c2.1-1.94 3.28-4.8 3.28-8.13z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.73C12 20 7.3 18.27 5.96 14.1H2.25v2.85A11 11 0 0 0 12 23z"/><path fill="#fbbc05" d="M5.96 14.1a6.67 6.67 0 0 1 0-4.2V7H2.25a11 11 0 0 0 0 10z"/><path fill="#ea4335" d="M12 5.35c1.62 0 3.08.56 4.22 1.65l3.18-3.19A11 11 0 0 0 2.25 7l3.71 2.9A6.4 6.4 0 0 1 12 5.35z"/></svg>'
 const logo='<div class="logo" aria-label="Puffy Panic">'+['PUFFY','PANIC'].map(w=>'<span>'+[...w].map(l=>'<i>'+l+'</i>').join('')+'</span>').join('')+'</div>'
 const topbar=left=>'<div class="top">'+left+'<div class="row">'+circle('help','help','How to play')+circle('sound',opt.sound?'sound':'mute','Sound')+circle('settings','gear','Settings')+'</div></div>'
-const badge=()=>'<div class="pill">'+dot(colors[profile.equippedItems.color])+'<span class="name">'+esc(profile.displayName)+'</span> · Lv '+profile.level+'</div>'
+const badge=()=>'<div class="pill">'+dot(colors[profile.equippedItems.color])+'<span class="name">'+esc(profile.displayName)+'</span> · Lv '+profile.level+'<button class="editName" data-do="rename" aria-label="Edit player name" title="Edit name">'+icon('edit')+'</button></div>'
 function close(){modal='';pop.replaceChildren();task=null}
 function dialog(kind,title,body,wide=false,locked=false){
  modal=kind;releaseKeys()
@@ -632,15 +710,68 @@ function title(page){
  btn('google',google+'CONTINUE WITH GOOGLE')+btn('guest','PLAY AS GUEST','ghost','primary'):
  btn('public','Quick play','play','gold')+'<div class="row">'+btn('create','Create','plus','grow primary')+btn('join','Join','people','grow')+'</div><div class="row">'+btn('closet','Closet','shirt','grow')+btn('stats','Stats','trophy','grow')+'</div>')+'</div>'+(login?'<div class="small">One imposter. Who’s hiding in the fluff?</div>':'')+'</div>'
 }
+function nameDialog(first=false){
+ const cur=profile?.displayName||''
+ dialog('rename',first?'Choose your name':'Edit player name','<p class="small">Shown above your character, in lobbies, meetings, and results. 3–16 characters, letters, numbers, and spaces.</p><form id="nameForm" class="col"><input id="nameInput" maxlength="16" autocomplete="nickname" placeholder="e.g. Cloud Puff" value="'+esc(cur)+'"><div class="between"><span id="nameErr" class="nameErr"></span><small id="nameLen">'+cur.length+' / 16</small></div><div class="row">'+(first?'':btn('close','Cancel'))+'<button type="submit" class="primary grow">Save name</button></div></form>',false,first)
+ const inp=$('nameInput'),err=$('nameErr'),len=$('nameLen')
+ const validate=()=>{
+  const v=inp.value.trim().replace(/\s+/g,' ')
+  len.textContent=v.length+' / 16'
+  if(v.length<3){err.textContent='Minimum 3 characters';return null}
+  if(v.length>16){err.textContent='Maximum 16 characters';return null}
+  if(!/^[A-Za-z0-9 ]+$/.test(v)){err.textContent='Letters, numbers, and spaces only';return null}
+  err.textContent='';return v
+ }
+ inp.oninput=validate;validate();inp.focus();inp.select?.()
+ $('nameForm').onsubmit=async e=>{
+  e.preventDefault()
+  const v=validate();if(!v)return
+  const sub=e.target.querySelector('button[type="submit"]')
+  sub.disabled=true
+  try{
+   const out=await api('rename',{name:v})
+   if(profile){profile.displayName=out.displayName;profile.nameSet=true}
+   close();toast('Name saved as '+out.displayName)
+   if(screen==='home')title('home')
+   else if(screen==='closet')closetUI()
+  }catch(ex){err.textContent=ex.message}
+  finally{sub.disabled=false}
+ }
+}
+function fpsOptions(){
+ const list=[30,60];if(maxHz>=85)list.push(90);if(maxHz>=115)list.push(120)
+ return list
+}
+function gfxDialog(){
+ const fpsList=fpsOptions(),curFps=fpsList.includes(opt.fps)?opt.fps:fpsList[fpsList.length-1]
+ const presetBtns=['low','medium','high','ultra'].map(p=>btn('preset:'+p,p.toUpperCase(),'',opt.preset===p?'selected gfxBtn':'gfxBtn')).join('')
+ dialog('gfx','Graphics settings','<div class="kv"><b>Preset · Recommended: '+recPreset.toUpperCase()+'</b><div class="grid4">'+presetBtns+'</div></div>'+
+ '<div class="grid2">'+
+ '<label class="kv"><b>Shadow quality</b><select id="gShadow">'+['off','low','medium','high'].map(v=>'<option value="'+v+'" '+(opt.shadow===v?'selected':'')+'>'+v[0].toUpperCase()+v.slice(1)+'</option>').join('')+'</select></label>'+
+ '<label class="kv"><b>Render resolution</b><select id="gRes">'+[[.72,'72% (Fast)'],[.9,'90% (Balanced)'],[1,'100% (Native)'],[1.25,'125% (Crisp)']].map(([v,l])=>'<option value="'+v+'" '+(+opt.res===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+ '<label class="kv"><b>Particle effects</b><select id="gPart">'+['low','medium','high'].map(v=>'<option value="'+v+'" '+(opt.particles===v?'selected':'')+'>'+v[0].toUpperCase()+v.slice(1)+'</option>').join('')+'</select></label>'+
+ '<label class="kv"><b>Lighting quality</b><select id="gLight">'+['basic','standard','rich'].map(v=>'<option value="'+v+'" '+(opt.lighting===v?'selected':'')+'>'+v[0].toUpperCase()+v.slice(1)+'</option>').join('')+'</select></label>'+
+ '<label class="kv"><b>Post-processing</b><select id="gPost">'+[['off','Off'],['soft','Soft tone'],['cinema','Cinema']].map(([v,l])=>'<option value="'+v+'" '+(opt.post===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+ '<label class="kv"><b>Frame-rate limit (max ~'+maxHz+'Hz)</b><select id="gFps">'+fpsList.map(v=>'<option value="'+v+'" '+(curFps===v?'selected':'')+'>'+v+' FPS</option>').join('')+'</select></label>'+
+ '</div>'+
+ '<div class="grid2">'+
+ '<label class="kv"><b>Anti-aliasing (next launch)</b><select id="gAa"><option value="1" '+(opt.aa?'selected':'')+'>On</option><option value="0" '+(!opt.aa?'selected':'')+'>Off</option></select></label>'+
+ '<label class="kv"><b>Touch controls</b><select id="gTouch">'+[['auto','Auto detect'],['on','Always on'],['off','Always off']].map(([v,l])=>'<option value="'+v+'" '+(opt.touchMode===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+ '</div>'+btn('gfxBack','Back to Settings','back','primary'),true)
+ const bind=(id,key,num=false)=>{$(id).onchange=e=>{opt[key]=num?Number(e.target.value):e.target.value;if(key==='aa'){opt.aa=e.target.value==='1';toast('Anti-aliasing applies on reload')}remember();applyGfx();if(key==='touchMode'&&screen==='play')play(true)}}
+ bind('gShadow','shadow');bind('gRes','res',true);bind('gPart','particles');bind('gLight','lighting');bind('gPost','post');bind('gFps','fps',true);bind('gAa','aa');bind('gTouch','touchMode')
+}
 function settings(){
- dialog('settings','Settings','<label>Camera sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1" value="'+opt.sensitivity+'"></label>'+btn('quality','Graphics · '+(opt.low?'Battery saver':'High detail'),'star')+btn('sound','Sound · '+(opt.sound?'On':'Off'),opt.sound?'sound':'mute')+(installEvent?btn('install','Install game','plus'):'')+(room?btn('confirmLeave','Leave room','back','rose'):user?'<p class="small">'+esc(profile?.accountType||'Signed in')+' account</p>'+btn('logout','Sign out','back','rose'):''))
+ const isFull=!!document.fullscreenElement
+ dialog('settings','Settings','<label>Camera sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1" value="'+opt.sensitivity+'"></label>'+btn('gfx','Graphics · '+opt.preset.toUpperCase(),'star')+btn('sound','Sound · '+(opt.sound?'On':'Off'),opt.sound?'sound':'mute')+(document.fullscreenEnabled?btn('full',isFull?'Exit fullscreen':'Fullscreen','full'):'')+(user&&profile?btn('rename','Player name · '+esc(profile.displayName),'edit'):'')+(installEvent?btn('install','Install game','plus'):'')+(room?btn('confirmLeave','Leave room','back','rose'):user?'<p class="small">'+esc(profile?.accountType||'Signed in')+' account</p>'+btn('logout','Sign out','back','rose'):''))
  $('sens').oninput=e=>{opt.sensitivity=Number(e.target.value);remember()}
 }
-function remember(){localStorage.ppOptions=JSON.stringify(opt)}
+function remember(){try{localStorage.ppOptions=JSON.stringify(opt)}catch{}}
 let installEvent
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 function info(){
- dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>Move with WASD or the joystick. Drag the world to orbit, scroll or use + and − to zoom. Press C to face forward. Follow the mint dots to missions. Repeat patterns, tune controls or match ports.</p><p><b>Crew</b> win by completing all tasks or voting out the imposter. Ghosts can finish tasks. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a meeting.</p><p><b>Imposter</b> can fake tasks, cut the lights and eliminate neighbors. Reach the final two or survive 15 minutes to win. An optional Jester wins only by being voted out.</p><p>Report a body or use the central bell once. Chat and vote within 45 seconds. Ties and a winning skip eject nobody. Keep personal information out of chat.</p>')
+ const ctl=isMobileUI()?'Use the left joystick to move and swipe the right side to look around. Tap glowing action buttons to interact.':'Move with WASD or Arrow keys. Drag to orbit, scroll to zoom. Press C to recenter, E to interact, R to report, M for meeting, and F for fullscreen.'
+ dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by completing all tasks or voting out the imposter. Ghosts can finish tasks. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a meeting.</p><p><b>Imposter</b> can fake tasks, cut the lights and eliminate neighbors. Reach the final two or survive 15 minutes to win. An optional Jester wins only by being voted out.</p><p>Report a body or use the central bell once. Chat and vote within 45 seconds. Ties and a winning skip eject nobody. Keep personal information out of chat.</p>')
 }
 function selectMap(){
  const edit=!!room
@@ -695,10 +826,12 @@ function end(){
 const tips={Imposter:'Eliminate nearby players. Sabotage dims the lights. Your tasks are fake.',Doctor:'Shield a nearby player for 16 seconds. Finish your missions.',Citizen:'Complete your missions. Report fallen players and find the imposter.',Reviver:'Revive one fallen player before a report. Finish your missions.',Jester:'Convince the group to vote you out. Your tasks are fake.'}
 const good=()=>me&&!['Imposter','Jester'].includes(me.role)
 let seenRole=false,prevDead=false
-async function play(){
- const u=user.uid,p=s.players[u],fresh=screen!=='play'
+const remoteBuf=new Map()
+async function play(forceUI=false){
+ const u=user.uid,p=s.players[u],fresh=screen!=='play'||forceUI
  if(fresh){
-  close();releaseKeys();screen='play';round=s.round
+  if(!forceUI)close()
+  releaseKeys();screen='play';round=s.round
   if(worldMap!==s.map)buildMap(s.map)
   $('labels').hidden=false
   for(let [v,q] of Object.entries(s.players)){
@@ -707,28 +840,33 @@ async function play(){
     a.scale.setScalar(.7)
     if(v!==u)a.userData.label=tag(q.name,()=>a.visible?_lbl.set(a.position.x,2.3,a.position.z):null)
    }
-   people[v].position.set(q.x,0,q.z);people[v].rotation.y=q.yaw
+   if(!forceUI){people[v].position.set(q.x,0,q.z);people[v].rotation.y=q.yaw}
   }
-  avatar=people[u];following.copy(avatar.position);recenter()
-  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill hidePhone">'+maps[s.map][0]+'</span></div>'+(touch?'<div id="joy"><div id="knob"></div></div>':'')+'<div class="bottom"><div class="col">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="actions"></div></div>'
-  if(touch){$('mission').style.pointerEvents='none';ui.querySelector('.bottom .col').style.cssText='position:absolute;right:0;bottom:24vh';bindStick()}
-  me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
-  if(s.event)toast(s.event)
-  api('self').then(info=>{if(screen!=='play')return;me=info
-   if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. Walk to mint dots on the map.</small>'+btn('close','Let’s go','play','gold'),false,true)}
-  }).catch(e=>toast(e.message))
+  avatar=people[u];if(!forceUI){following.copy(avatar.position);recenter()}
+  const mob=isMobileUI()
+  syncBodyMode()
+  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill hidePhone">'+maps[s.map][0]+'</span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="col">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>Scroll</kbd> Zoom</span><span><kbd>E</kbd> Use</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
+  if(mob){$('mission').style.pointerEvents='none';ui.querySelector('.bottom .col').style.cssText='position:absolute;right:0;bottom:24vh';bindStick();bindCamPad()}
+  if(!forceUI){
+   me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
+   if(s.event)toast(s.event)
+   api('self').then(info=>{if(screen!=='play')return;me=info
+    if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. Walk to mint dots on the map.</small>'+btn('close','Let’s go','play','gold'),false,true)}
+   }).catch(e=>toast(e.message))
+  }else actionKey=''
  }
  if(prevDead!==p.dead){prevDead=p.dead;close();avatar.position.set(p.x,0,p.z);lastSent={x:p.x,z:p.z,yaw:p.yaw};toast(p.dead?'Ghost mode · Finish any crew tasks':'Back to life!')}
  for(let v of Object.keys(people)){
   if(!s.players[v]){
    const a=people[v]
    if(a.userData.label){a.userData.label.el.remove();const idx=labels.indexOf(a.userData.label);if(idx>=0)labels.splice(idx,1)}
-   actors.remove(a);delete people[v]
+   actors.remove(a);delete people[v];remoteBuf.delete(v)
   }
  }
  for(let [v,q] of Object.entries(s.players)){
   const a=people[v]
   if(!a)continue
+  if(a.userData.label&&a.userData.label.el.textContent!==q.name)a.userData.label.el.textContent=q.name
   a.visible=!q.dead||p.dead;a.userData.head.scale.setScalar(q.dead?.72:1)
   if(s.bodies?.[v]&&!bodies[v]){
    const {x,z}=s.bodies[v],g=bodies[v]=group(actors,x,0,z)
@@ -856,6 +994,18 @@ function bindStick(){
  joy.onpointerup=joy.onpointercancel=e=>{if(stickId===e.pointerId)resetStick()}
  joy.onlostpointercapture=resetStick
 }
+function bindCamPad(){
+ const pad=$('camPad');if(!pad)return
+ pad.onpointerdown=e=>{if(modal||drag)return;pad.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}
+ pad.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  const dx=(e.clientX-drag.x)*.008*opt.sensitivity,dy=(e.clientY-drag.y)*.007*opt.sensitivity
+  drag.x=e.clientX;drag.y=e.clientY
+  yaw-=dx;pitch=T.MathUtils.clamp(pitch+dy,.12,1.24)
+ }
+ pad.onpointerup=pad.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
+ pad.onlostpointercapture=()=>drag=null
+}
 canvas.onpointerdown=e=>{if(modal||drag)return;canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}
 canvas.onpointermove=e=>{
  if(drag?.id!==e.pointerId)return
@@ -867,9 +1017,20 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=canvas.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
 canvas.onlostpointercapture=()=>drag=null
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;toast('Graphics paused · Restoring…')})
-canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;resize()})
+canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;applyGfx()})
 canvas.onwheel=e=>magnify(Math.sign(e.deltaY)*.55)
-onkeydown=e=>{if(modal||e.target?.tagName==='INPUT')return;keys.add(e.code);if(e.code==='KeyC')recenter()}
+const triggerBtn=sel=>{const b=document.querySelector(sel);if(b&&!b.disabled)b.click()}
+onkeydown=e=>{
+ if(modal||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return
+ keys.add(e.code)
+ if(e.code==='KeyC')recenter()
+ else if(e.code==='KeyF'&&document.fullscreenEnabled)document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})
+ else if(screen==='play'){
+  if(e.code==='KeyE')triggerBtn('#actions button[data-do^="begin:"],#actions button[data-do^="protect:"],#actions button[data-do^="revive:"],#actions button[data-do^="kill:"]')
+  else if(e.code==='KeyR')triggerBtn('#actions button[data-do^="report:"]')
+  else if(e.code==='KeyM')triggerBtn('#actions button[data-do="alarm"]')
+ }
+}
 onkeyup=e=>keys.delete(e.code)
 onblur=releaseKeys
 function camera(dt){
@@ -903,7 +1064,7 @@ function motion(dt,t){
  const pos=avatar.position,m=s.map
  let dx=0,dz=0
  if(!modal){
-  let h=stick.x+Number(keys.has('KeyD'))-Number(keys.has('KeyA')),v=stick.z+Number(keys.has('KeyS'))-Number(keys.has('KeyW')),k=Math.max(1,Math.hypot(h,v))
+  let h=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),v=stick.z+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),k=Math.max(1,Math.hypot(h,v))
   dx=(h*Math.cos(yaw)+v*Math.sin(yaw))/k;dz=(v*Math.cos(yaw)-h*Math.sin(yaw))/k
  }
  let walk=Math.hypot(dx,dz)>.08
@@ -917,17 +1078,29 @@ function motion(dt,t){
  if(!sending&&((pendingStop&&t-lastWrite>50)||(t-lastWrite>90&&(walk||moving||dist(pos,lastSent)>.02)))){
   sendMove(pos,walk,t)
  }
- const posLerp=1-Math.exp(-dt*13),yawLerp=1-Math.exp(-dt*16)
+ const posLerp=1-Math.exp(-dt*13),yawLerp=1-Math.exp(-dt*16),renderAt=clock()-105
  for(let [v,a] of Object.entries(people)){
   const p=s.players[v],self=v===user.uid
   if(!p)continue
   if(!self){
-   a.userData.head.visible=dist(a.position,pos)<18
-   _target.set(p.x,0,p.z)
-   if(dist(a.position,_target)>4.5){a.position.copy(_target);a.rotation.y=p.yaw}
+   a.userData.head.visible=dist(a.position,pos)<(opt.preset==='low'?14:20)
+   const buf=remoteBuf.get(v)
+   let tx=p.x,tz=p.z,ty=p.yaw
+   if(buf&&buf.length>=2){
+    let i=buf.length-1
+    while(i>0&&buf[i-1].t>renderAt)i--
+    const a0=buf[Math.max(0,i-1)],a1=buf[i]
+    if(renderAt<=a1.t&&a1.t>a0.t){
+     const f=Math.max(0,Math.min(1,(renderAt-a0.t)/(a1.t-a0.t)))
+     tx=a0.x+(a1.x-a0.x)*f;tz=a0.z+(a1.z-a0.z)*f
+     ty=a0.yaw+Math.atan2(Math.sin(a1.yaw-a0.yaw),Math.cos(a1.yaw-a0.yaw))*f
+    }else{tx=a1.x;tz=a1.z;ty=a1.yaw}
+   }
+   _target.set(tx,0,tz)
+   if(dist(a.position,_target)>4.5){a.position.copy(_target);a.rotation.y=ty}
    else{
     a.position.lerp(_target,posLerp)
-    a.rotation.y+=Math.atan2(Math.sin(p.yaw-a.rotation.y),Math.cos(p.yaw-a.rotation.y))*yawLerp
+    a.rotation.y+=Math.atan2(Math.sin(ty-a.rotation.y),Math.cos(ty-a.rotation.y))*yawLerp
    }
   }
   const {head,feet,g}=a.userData,step=Math.sin(t*.014)*(self?walk:p.anim==='walk')
@@ -955,7 +1128,9 @@ let prev=0
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden||contextLost)return
- if(opt.low&&prev&&t-prev<30)return
+ const fpsCap=Math.min(maxHz,Number(opt.fps)||60)
+ const minGap=fpsCap<maxHz-5?(1000/fpsCap)-1.5:0
+ if(minGap&&prev&&t-prev<minGap)return
  const dt=prev?Math.min(.06,(t-prev)*.001):.016;prev=t
  if(screen==='play'&&avatar&&s)motion(dt,t)
  else if(screen==='meeting'&&$('timer')&&s)$('timer').textContent=left(s.until)+'s'
@@ -973,14 +1148,14 @@ function frame(t){
 async function api(op,fields={}){
  if(!user)throw Error('Sign in first')
  const token=await user.getIdToken(),start=Date.now()
- const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({op,room,round,...fields}),signal:AbortSignal.timeout(12000)})
+ const res=await fetch(apiBase+'/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({op,room,round,...fields}),signal:AbortSignal.timeout(12000)})
  const data=await res.json()
  if(data.error)throw Error(data.error)
  if(op==='ping'||op==='login'||op==='self')offset=data.time-(Date.now()+start)/2
  return data
 }
 function detach(){
- stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};releaseKeys();close();$('labels').hidden=false
+ stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};remoteBuf.clear();releaseKeys();close();$('labels').hidden=false
 }
 function watch(id){
  detach();room=id;const path='ppLive/'+id,uid=user.uid
@@ -990,6 +1165,17 @@ function watch(id){
   if(room!==id)return
   s=snap.val()
   if(!s?.players?.[uid])return expired()
+  if(s.phase==='play'){
+   const nowT=clock()
+   for(const [v,q] of Object.entries(s.players)){
+    if(v===uid)continue
+    let b=remoteBuf.get(v);if(!b){b=[];remoteBuf.set(v,b)}
+    const st=q.mvAt||nowT,last=b[b.length-1]
+    if(!last||last.x!==q.x||last.z!==q.z||last.yaw!==q.yaw||last.t!==st){
+     b.push({t:st,x:q.x,z:q.z,yaw:q.yaw});if(b.length>6)b.shift()
+    }
+   }
+  }
   if(s.phase==='lobby')lobby()
   else if(s.phase==='play')play().catch(e=>toast(e.message))
   else if(s.phase==='meeting')meeting()
@@ -1032,9 +1218,14 @@ async function act(id){
   case 'signout':return signOut(auth)
   case 'help':return info()
   case 'settings':return settings()
+  case 'rename':return nameDialog(false)
+  case 'gfx':return gfxDialog()
+  case 'gfxBack':return settings()
+  case 'preset':if(gfxPresets[x]){opt.preset=x;Object.assign(opt,gfxPresets[x]);remember();applyGfx()}return gfxDialog()
+  case 'full':if(document.fullscreenEnabled)document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{});return
   case 'sound':opt.sound=!opt.sound;remember();if(modal==='settings')settings();document.querySelectorAll('.top [data-do=sound]').forEach(b=>b.innerHTML=icon(opt.sound?'sound':'mute'));return
   case 'install':await installEvent.prompt();installEvent=null;return settings()
-  case 'quality':opt.low=!opt.low;remember();resize();return settings()
+  case 'quality':opt.preset=opt.preset==='low'?'high':'low';Object.assign(opt,gfxPresets[opt.preset]);remember();applyGfx();return settings()
   case 'close':if(modal==='exit'&&s?.phase==='meeting'){screen='';return meeting()}return close()
   case 'stats':return stats()
   case 'home':return title('home')
@@ -1110,7 +1301,12 @@ async function signed(u){
    let first=!profile;profile=snap.data()
    if(first){
     if(result.room)watch(result.room)
-    else{title('home');const code=new URLSearchParams(location.search).get('join');if(code){history.replaceState({},'','/');joinDialog(code)}}
+    else{
+     title('home')
+     const code=new URLSearchParams(location.search).get('join')
+     if(code){history.replaceState({},'','/');joinDialog(code)}
+     else if(profile.nameSet===false)nameDialog(true)
+    }
    }else if(screen==='home'&&!modal&&!room)title('home')
   },()=>toast('Cannot read profile. Check Firestore rules.'))
  }catch(e){dialog('retry','Connection paused','<p>'+esc(e.message)+'</p>'+btn('guest','Reconnect','play','primary')+btn('logout','Sign out','back'),false,true)}
@@ -1118,7 +1314,16 @@ async function signed(u){
 for(let i=0;i<50;i++){
  const el=document.createElement('i');el.className='spark';el.style.cssText='left:'+((i*43.7)%100)+'%;top:'+((i*17.36)%100)+'%;width:'+(5+i*13%18)+'px;animation-delay:-'+i*.28+'s';$('stars').append(el)
 }
-addEventListener('resize',resize);resize();title('login');requestAnimationFrame(frame)
+(function detectHz(){
+ let n=0,t0=0
+ const step=t=>{if(!t0)t0=t;n++;if(n<16)return requestAnimationFrame(step);const hz=Math.round((n-1)*1000/Math.max(1,t-t0));maxHz=hz>=110?120:hz>=80?90:60;if(opt.fps>maxHz){opt.fps=maxHz;remember()}}
+ requestAnimationFrame(step)
+})()
+if(window.visualViewport){
+ const syncVV=()=>document.documentElement.style.setProperty('--vvh',window.visualViewport.height+'px')
+ window.visualViewport.addEventListener('resize',syncVV);syncVV()
+}
+addEventListener('resize',resize);applyGfx();title('login');requestAnimationFrame(frame)
 function setupLocalAdapter(){
  let curUser=null,curToken='',authListeners=[],roomES=null,roomESId='',roomListeners={live:new Set(),online:new Set(),connected:new Set()}
  const makeUser=d=>{
@@ -1234,7 +1439,10 @@ function setupLocalAdapter(){
 async function init(){
  if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('/sw.js').catch(()=>{})
  if(location.protocol==='file:')throw Error('Open through the included server to play online.')
- const runtime=await (await fetch('/runtime')).json()
+ const rtRes=await fetch(apiBase+'/runtime')
+ const rtType=rtRes.headers.get('content-type')||''
+ if(!rtRes.ok||!rtType.includes('application/json'))throw Error('Multiplayer authority server (server.cjs) is not reachable at this host.')
+ const runtime=await rtRes.json()
  if(runtime.mode==='firebase'&&runtime.firebaseConfig?.apiKey&&runtime.databaseURL){
   const [fApp,fAuth,fDb,fFs]=await Promise.all([
    import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),

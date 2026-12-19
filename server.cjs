@@ -156,6 +156,14 @@ function clearMove(m,a,b){
 const rooms=new Map(),members=new Map(),sessions=new Map(),now=Date.now
 const check=(v,msg='Action unavailable')=>{if(!v)throw Object.assign(Error(msg),{expected:true})}
 const clean=s=>String(s||'').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim()
+function validateName(raw){
+ check(typeof raw==='string','Enter a valid player name')
+ const name=raw.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/g,' ')
+ check(name.length>=3,'Name must be at least 3 characters')
+ check(name.length<=16,'Name must be 16 characters or fewer')
+ check(/^[A-Za-z0-9 ]+$/.test(name),'Use letters, numbers, and spaces only')
+ return name
+}
 const log=e=>console.error('Firebase operation:',e.code||e.message)
 async function login(user){
  const {uid,firebase:{sign_in_provider:provider}}=user,ref=profiles.doc(uid)
@@ -169,7 +177,7 @@ async function login(user){
    return p
   }
   const guest=provider==='anonymous'
-  const p={uid,provider,accountType:guest?'Guest':'Google',displayName:guest?'Puff '+randomInt(1000,10000):clean(user.name).slice(0,22)||'Cloud friend',createdAt:now(),lastLoginAt:now(),level:1,xp:0,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:randomInt(colors.length),species:randomInt(5)},cosmetics:unlocks(1)}
+  const p={uid,provider,accountType:guest?'Guest':'Google',displayName:guest?'Puff '+randomInt(1000,10000):clean(user.name).slice(0,16)||'Cloud friend',nameSet:false,createdAt:now(),lastLoginAt:now(),level:1,xp:0,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:randomInt(colors.length),species:randomInt(5)},cosmetics:unlocks(1)}
   tx.create(ref,p);return p
  })
  sessions.set(uid,{profile,seen:now(),login:now(),requests:[],lastAction:0})
@@ -252,7 +260,7 @@ function start(r){
 }
 function spawn(r,u,i){
  const t=i*2*Math.PI/roster(r).length
- Object.assign(r.s.players[u],{x:1.35*Math.sin(t),z:1.35*Math.cos(t),yaw:t,anim:'idle'})
+ Object.assign(r.s.players[u],{x:1.35*Math.sin(t),z:1.35*Math.cos(t),yaw:t,anim:'idle',mvAt:now()})
  Object.assign(r.a[u],{moving:now(),credit:.65,challenge:null})
 }
 function secret(r,u){
@@ -358,9 +366,14 @@ function game(r,u,b){
  if(op==='move'){
   const {x,z,yaw}=b,d=dist(p,b),budget=Math.min(2.6,a.credit+(t-a.moving)*.0056)
   if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!clearMove(s.map,p,b))return {correct:{x:p.x,z:p.z,yaw:p.yaw}}
+  const anim=d>.01?'walk':'idle'
+  const changed=d>.004||Math.abs(yaw-p.yaw)>.02||p.anim!==anim
   a.moving=t;a.credit=Math.max(0,budget-d)
-  Object.assign(p,{x,z,yaw,anim:d>.01?'walk':'idle'})
-  r.dirty.add(u);return
+  if(changed){
+   Object.assign(p,{x,z,yaw,anim,mvAt:t})
+   r.dirty?.add(u)
+  }
+  return
  }
  if(op==='begin'||op==='task'){
   const station=maps[s.map][4][i]
@@ -421,6 +434,17 @@ async function api(user,b){
   const look=outfit(b.look,p)
   await profiles.doc(u).update({equippedItems:look});p.equippedItems=look;return
  }
+ if(op==='rename'){
+  check(t-(session.rename||0)>650,'Slow down');session.rename=t
+  const displayName=validateName(b.name)
+  await profiles.doc(u).update({displayName,nameSet:true})
+  p.displayName=displayName;p.nameSet=true
+  if(r&&r.s.players[u]){
+   r.s.players[u].name=displayName
+   r.ref.child('live/players/'+u).update({name:displayName}).catch(e=>{log(e);r.retry=true})
+  }
+  return {displayName}
+ }
  if(['public','create','join'].includes(op)){
   if(!r){
    check(t-session.lastAction>1200,'Try again in a moment');session.lastAction=t
@@ -451,17 +475,24 @@ rt.ref('.info/connected').on('value',snap=>{
  }
 })
 setInterval(()=>{
+ const t=now()
  for(const r of rooms.values()){
   if(r.retry){r.retry=false;publish(r)}
-  if(r.s.phase==='play'&&r.dirty?.size){
-   const delta={}
-   for(const u of r.dirty){
-    const p=r.s.players[u]
-    if(!p)continue
-    for(const k of ['x','z','yaw','anim'])delta['players/'+u+'/'+k]=p[k]
+  if(r.s.phase==='play'){
+   for(const u of roster(r)){
+    const p=r.s.players[u],a=r.a[u]
+    if(p&&a&&!a.left&&p.anim==='walk'&&t-(a.moving||0)>420){p.anim='idle';p.mvAt=t;r.dirty?.add(u)}
    }
-   r.dirty.clear()
-   if(Object.keys(delta).length)r.ref.child('live').update(delta).catch(e=>{log(e);r.retry=true})
+   if(r.dirty?.size){
+    const delta={}
+    for(const u of r.dirty){
+     const p=r.s.players[u]
+     if(!p)continue
+     for(const k of ['x','z','yaw','anim','mvAt'])delta['players/'+u+'/'+k]=p[k]
+    }
+    r.dirty.clear()
+    if(Object.keys(delta).length)r.ref.child('live').update(delta).catch(e=>{log(e);r.retry=true})
+   }
   }
  }
 },80)
@@ -500,10 +531,10 @@ const bearer=req=>(req.headers.authorization||'').replace(/^Bearer /,'')
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
- res.setHeader('X-Frame-Options','SAMEORIGIN')
+ if(process.env.NODE_ENV==='production')res.setHeader('X-Frame-Options','SAMEORIGIN')
  res.setHeader('Referrer-Policy','no-referrer')
  const url=new URL(req.url,'http://localhost'),path=url.pathname
- if(req.method==='GET'&&Object.hasOwn(files,path)){let [mime,data]=files[path];res.setHeader('Content-Type',mime);res.end(data);return}
+ if((req.method==='GET'||req.method==='HEAD')&&Object.hasOwn(files,path)){let [mime,data]=files[path];res.setHeader('Content-Type',mime);if(req.method==='HEAD'){res.end();return}res.end(data);return}
  if(!useFirebase&&path==='/local/events'&&req.method==='GET'){
   const token=url.searchParams.get('token')||'',roomId=url.searchParams.get('room')||''
   const u=localTokens.get(token)
@@ -582,4 +613,4 @@ http.createServer(async(req,res)=>{
   const out=await api(user,b)
   res.end(JSON.stringify({time:now(),...out}))
  }catch(e){if(!e.expected)log(e);res.statusCode=400;res.end(JSON.stringify({error:e.expected?e.message:'Service unavailable. Retry shortly.'}))}
-}).listen(Number(process.env.PORT||3000),process.env.HOST||'0.0.0.0',()=>console.log('Puffy Panic authority ready'))
+}).on('error',e=>{console.error('Server listen failed:',e.code||e.message);process.exit(1)}).listen(Number(process.env.PORT||3000),process.env.HOST||'0.0.0.0',()=>{console.log('Puffy Panic authority ready on http://'+(process.env.HOST||'0.0.0.0')+':'+(process.env.PORT||3000))})
