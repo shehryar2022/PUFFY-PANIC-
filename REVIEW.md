@@ -1,3 +1,13 @@
+# Puffy Panic 1.5.0 review
+
+Four rooms open at launch. Every two missions completed by living crew open two more rooms on all five maps. The gates use the existing cumulative progress counter and stay open through votes, deaths and revives. Fake tasks and ghost tasks do not open doors. Every role uses the same adjacent portals. Even one remaining crew member has enough accessible missions to open the whole map.
+
+Rounded walls and themed landmarks block walking, sight and interactions. Gold locks on the map mark closed rooms. Task counters remain personal. The HUD shares unlocked room ranges without naming the players who helped. Nearby witnesses can see an elimination. Other rooms get no elimination cue. This is a visibility feature in the game client. The Firebase transport still distributes shared room state and trusts client movement.
+
+The sound setting controls the musical cues. Reduced motion suppresses particle bursts and portal flashes. A mobile or desktop browser can still require a tap before starting audio.
+
+Run npm run build for regression and progression tests. For a release check, start fresh rooms on matching clients and try the four thresholds, a vote, a revival, a shielded attack, a full task win and a reconnect. Firebase transport tests use simulated database calls. This branch includes the published boolean checks in database.rules.json and adds no new database fields.
+
 # Puffy Panic 1.4.0 review
 
 Each of the five maps has 12 numbered mission rooms around a central hall. Follow the blue pads with P or tap Portal. The hall sends players to Room 1. Numbered rooms connect only to their immediate numerical neighbours, with no wraparound. Walk back through the doors to reach the hall. Each trip starts a four-second cooldown. Landing positions depend on roster order and work the same way for every role.

@@ -183,15 +183,15 @@ test('portals only reach adjacent rooms with distinct landings and a shared cool
     if(source.number)assert.equal(Math.hypot(pad.cx-source.cx,pad.cz-source.cz),11)
     const slots=new Set()
     for(let seat=0;seat<5;seat++){
-     const trip=c.portalTrip(m,source,pad.id,5000,seat)
+     const trip=c.portalTrip(m,source,pad.id,5000,seat,8)
      assert(trip)
      slots.add([trip.x,trip.z].join())
      assert.equal(c.zoneAt(m,trip),pad.id)
      assert.equal(c.padAt(m,trip).id,pad.id)
      assert.equal(c.solid(m,trip.x,trip.z),false)
      const next=source.number?source:pads.find(p=>p.number===2)
-     assert.equal(c.portalTrip(m,trip,next.id,8999),null)
-     assert(c.portalTrip(m,trip,next.id,9000))
+     assert.equal(c.portalTrip(m,trip,next.id,8999,0,8),null)
+     assert(c.portalTrip(m,trip,next.id,9000,0,8))
     }
     assert.equal(slots.size,5)
    }
@@ -215,4 +215,99 @@ test('walls and even open door thresholds prevent cross-room sightings',()=>{
    assert(!c.inSight(m,{x:x-dx,z:z-dz},{x:x+dx,z:z+dz},4))
   }
  }
+})
+test('each stage allows exactly the unlocked rooms by walking and portal, even with a single worker',()=>{
+ const c=deckContext()
+ for(const [m,map] of c.maps.entries()){
+  const {pads,gates,screens}=map[6]
+  assert(gates.length>0)
+  for(const [x,z] of screens)assert(!c.inSight(m,{x:x-1.9,z},{x:x+1.9,z},5))
+  for(const progress of [0,2,4,6,8]){
+   const limit=progress+4
+   assert.equal(c.openRooms(progress+1),limit)
+   const available=new Set(),queue=[[0,0]],visited=new Set()
+   for(const [x,z] of queue){
+    const key=x+','+z
+    if(visited.has(key))continue
+    visited.add(key)
+    if(c.solid(m,x,z,.57,progress))continue
+    const id=c.zoneAt(m,{x,z})
+    if(id<12){
+     const [,sx,sz]=map[4][id]
+     assert(pads[id].number<=limit,map[0]+' entered locked room '+pads[id].number)
+     if(Math.hypot(x-sx,z-sz)<3)available.add(id)
+    }
+    queue.push([x+.5,z],[x-.5,z],[x,z+.5],[x,z-.5])
+   }
+   for(const pad of pads.filter(p=>p.number)){
+    const src=pads.find(p=>p.number===pad.number-1)
+    assert.equal(available.has(pad.id),pad.number<=limit,map[0]+' mission '+pad.number+' at '+progress)
+    assert.equal(!!c.portalTrip(m,src,pad.id,5000,0,progress),pad.number<=limit)
+   }
+  }
+ }
+})
+test('real task handlers unlock room 5 for everyone after two living crew completions',async()=>{
+ let time=100000
+ const local={publish(){},randomInt:()=>1,now:()=>time,crew:a=>!['Imposter','Jester'].includes(a.role)}
+ const slice=(a,b)=>server.slice(server.indexOf(a),server.indexOf(b,server.indexOf(a)))
+ vm.runInNewContext(slice('function voteTarget','const rooms=')+slice('const check=','const clean=')+
+  slice('const roster=','function publish')+slice('function secret(','function finish(')+slice('function game(','async function api(')+';this.maps=maps',local)
+ const direct=deckContext()
+ Object.assign(direct,{Date:{now:()=>time},auth:null,room:'test',rt:{},rtdbProviderOf:()=> 'anonymous',clock:()=>time,
+  dist:(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),ref:(_,path)=>path,increment:x=>x,serverTimestamp:()=>time,
+  update:async(path,patch)=>{if(patch['live/progress'])direct.s.progress+=patch['live/progress']}})
+ vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+';let localChallenge;'+section('async function rtdbApi','async function ensureFirebaseAuth'),direct)
+ for(const [ctx,isLocal] of [[local,true],[direct,false]]){
+  const players={},a={},s={map:0,progress:0,players,phase:'play',round:1}
+  const room={s,a}
+  ctx.s=s
+  const pad=n=>ctx.maps[0][6].pads.find(p=>p.number===n)
+  const i=pad(1).id,[,x,z]=ctx.maps[0][4][i]
+  for(const role of ['Imposter','Jester','Ghost','Doctor','Citizen']){
+   a[role]={role:role==='Ghost'?'Citizen':role,done:[]}
+   players[role]={x:x+2,z,dead:role==='Ghost'}
+  }
+  async function action(uid,op,fields={}){
+   const data={op,round:1,...fields}
+   if(isLocal)return ctx.game(room,uid,data)
+   ctx.user={uid};ctx.me=a[uid]
+   return ctx.rtdbApi(op,data)
+  }
+  for(const uid of Object.keys(a)){
+   const {sequence}=await action(uid,'begin',{i})
+   time+=2000
+   await action(uid,'task',{i,answer:sequence})
+   assert.equal(s.progress,uid==='Doctor'?1:uid==='Citizen'?2:0)
+   players[uid]={...pad(4)}
+   if(s.progress<2)await assert.rejects(action(uid,'portal',{to:pad(5).id}))
+  }
+  for(const uid of Object.keys(a)){
+   const landing=await action(uid,'portal',{to:pad(5).id})
+   assert.equal(ctx.zoneAt(0,landing),pad(5).id)
+  }
+ }
+})
+test('gameplay cues honor mute and reduced motion independently and remove particles',()=>{
+ let notes=0,stars=0,quiet=true
+ const c={document:{hidden:false,body:{animate(){},append(){stars++}},
+  createElement:()=>({style:{},remove(){stars--},animate:()=>({set onfinish(fn){fn()}})})},
+  matchMedia:()=>({matches:quiet}),tau:2*Math.PI,opt:{sound:false,particles:'low'},
+  AudioContext:class {
+   currentTime=0
+   resume(){}
+   createOscillator(){return {frequency:{exponentialRampToValueAtTime(){}},connect(){},start(){notes++},stop(){}}}
+   createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}
+  }}
+ vm.runInNewContext('let audio;'+section('const motifs=','const paths=')+';this.kinds=Object.keys(motifs)',c)
+ for(const k of c.kinds)c.cue(k)
+ assert.equal(notes,0)
+ assert.equal(stars,0)
+ c.opt.sound=true
+ for(const k of c.kinds){const n=notes;c.cue(k);assert(notes>n)}
+ quiet=false;c.opt.sound=false
+ const n=notes
+ for(const k of c.kinds)c.cue(k)
+ assert.equal(n,notes)
+ assert.equal(stars,0)
 })

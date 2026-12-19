@@ -189,6 +189,9 @@ body.mobile .rankLine strong{grid-column:4}
 .portalButton{background:linear-gradient(#aefff6,#6be2f4);color:#303066;box-shadow:0 5px #3886bc,0 8px 18px #34277244}
 .portalTag{color:#abffff;background:#372766be;border:1px solid #a9f6ff90;font-size:14px;padding:5px 10px;border-radius:18px}
 #locationName{font-size:13px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gateHint{justify-self:start;padding:5px 8px;color:#fff3be;background:#332658ed;border-radius:16px;font-size:12px}
+.routeList .locked{opacity:1;background:#584881;box-shadow:0 4px #211944;color:#ffdf96}
+@media(max-height:500px){#gateHint{font-size:10px;padding:3px 6px}body.mobile #mission{gap:3px;top:53px}body.mobile #mini{width:78px;height:78px}}
 .routeList{display:grid;gap:13px;padding:14px 14px 19px;background:#382b69;border-radius:24px}
 .routeList .destination{display:flex;justify-content:flex-start;text-align:left;gap:14px;padding:10px 14px;white-space:normal;line-height:1.2}
 .destination b{border-radius:14px;background:#453582;color:#adffff;min-width:44px;padding:9px;text-align:center}
@@ -451,7 +454,45 @@ function buildDeck(name,accent,tasks,order,style){
   divider(side,0,true,12,true)
   divider(0,side,false,12,true)
  }
- return [name,accent,half,half,spots,walls,{pads,cells,doors}]
+ // A doorway belongs to the later of the two rooms it touches.
+ const numberAt=(x,z)=>pads[cells[Math.floor((z+half)/size)*4+Math.floor((x+half)/size)]].number
+ const gates=[]
+ for(const [x,z,vertical,gap] of doors){
+  const dx=vertical?.5:0,dz=vertical?0:.5
+  const number=Math.max(numberAt(x-dx,z-dz),numberAt(x+dx,z+dz))
+  if(number>4)gates.push({x,z,vertical,gap,number})
+ }
+ const screens=[]
+ for(const {cx,cz,number} of pads){
+  if(!number)continue
+  // A curved alcove shelters the station, leaving two clear routes around it.
+  const side=(style+number)%2===0
+  screens.push([cx+(side?2.55:-2.55)*Math.sign(cx),cz+(side?-2.55:2.55)*Math.sign(cz),1.1,number])
+ }
+ return [name,accent,half,half,spots,walls,{pads,cells,doors,gates,screens}]
+}
+function openRooms(progress){
+ return Math.min(12,4+2*Math.floor(Math.max(0,progress||0)/2))
+}
+function accessible(m,p,progress){
+ const id=zoneAt(m,p)
+ return id===13||id>=0&&maps[m][6].pads[id].number<=openRooms(progress)
+}
+function blocked(m,x,z,pad,progress){
+ const {screens,gates,pads}=maps[m][6]
+ const roomPad=pads[zoneAt(m,{x,z})]
+ if(roomPad?.number){
+  const dx=Math.max(0,Math.abs(x-roomPad.cx)-3.1),dz=Math.max(0,Math.abs(z-roomPad.cz)-3.1)
+  if(dx&&dz&&dx*dx+dz*dz>(2.25-pad)**2)return true
+ }
+ for(const [cx,cz,r] of screens)if((x-cx)**2+(z-cz)**2<(r+pad)**2)return true
+ const limit=openRooms(progress)
+ if(limit<12)for(const door of gates){
+  if(door.number<=limit)continue
+  const dx=Math.abs(x-door.x),dz=Math.abs(z-door.z)
+  if((door.vertical?dx:dz)<.23+pad&&(door.vertical?dz:dx)<door.gap+pad)return true
+ }
+ return false
 }
 function zoneAt(m,p){
  const col=Math.floor((p.x+22)/11),row=Math.floor((p.z+22)/11)
@@ -474,9 +515,9 @@ function padAt(m,p,radius=2){
 function linked(from,to){
  return to.number>0&&Math.abs(from.number-to.number)===1
 }
-function portalTrip(m,p,to,t,seat=0){
+function portalTrip(m,p,to,t,seat=0,progress=0){
  const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m][6].pads[to]
- if(!from||!pad||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
+ if(!from||!pad||Math.max(from.number,pad.number)>openRooms(progress)||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
  const angle=seat*Math.PI*2/5
  const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
  if(solid(m,x,z))return null
@@ -565,7 +606,8 @@ const mapNav=maps.map(([,,w,h,spots,walls])=>{
  for(let i=0;i<spots.length;i++){sp[i*2]=spots[i][1];sp[i*2+1]=spots[i][2]}
  return {w,h,wb,sp}
 })
-function solid(m,x,z,pad=.57){
+function solid(m,x,z,pad=.57,progress=8){
+ if(blocked(m,x,z,pad,progress))return true
  const nav=mapNav[m];if(!nav)return false
  const {w,h,wb,sp}=nav
  if(Math.abs(x)>w-pad||Math.abs(z)>h-pad)return true
@@ -579,10 +621,10 @@ function solid(m,x,z,pad=.57){
  }
  return false
 }
-function clearLine(m,a,b,pad=.57){
+function clearLine(m,a,b,pad=.57,progress=8){
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)
  const n=Math.max(1,Math.ceil(d*6))
- for(let i=1;i<=n;i++){const f=i/n;if(solid(m,a.x+dx*f,a.z+dz*f,pad))return false}
+ for(let i=1;i<=n;i++){const f=i/n;if(solid(m,a.x+dx*f,a.z+dz*f,pad,progress))return false}
  return true
 }
 import * as T from 'three'
@@ -631,7 +673,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.4.0'
+const APP_VERSION='1.5.0'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -915,6 +957,46 @@ let audio
 function beep(f=550){
  if(!opt.sound)return
  try{audio??=new AudioContext();audio.resume();let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*1.5,t+.12);g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.0001,t+.23);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.24)}catch{}
+}
+const motifs={
+ travel:[[330,660,990],.075,'sine','#8effff'],
+ unlock:[[523,659,784,1047],.105,'triangle','#ffdf74'],
+ mission:[[660,880,1320],.085,'sine','#63ffcb'],
+ meeting:[[587,440,587],.15,'triangle','#ffc69b'],
+ blackout:[[310,175,87],.11,'triangle','#a399ff'],
+ restore:[[440,659],.1,'sine','#fff2b7'],
+ puff:[[240,113,65],.056,'triangle','#ff96be'],
+ revive:[[392,494,587,784],.1,'sine','#8dfad8'],
+ shield:[[784,988],.09,'sine','#86e9ff'],
+ win:[[523,659,784,1047,1318],.125,'triangle','#ffd667'],
+ loss:[[440,392,294],.17,'sine','#c1afff']
+}
+function cue(kind){
+ if(document.hidden)return
+ const [notes,step,type,tint]=motifs[kind]
+ if(opt.sound)try{
+  audio??=new AudioContext();audio.resume()
+  notes.forEach((freq,i)=>{
+   const o=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+i*step
+   o.type=type;o.frequency.value=freq
+   if(kind==='travel'||kind==='puff')o.frequency.exponentialRampToValueAtTime(freq*(kind==='travel'?1.55:.5),start+.17)
+   gain.gain.setValueAtTime(.0001,start);gain.gain.linearRampToValueAtTime(.057,start+.014)
+   gain.gain.exponentialRampToValueAtTime(.0001,start+.29)
+   o.connect(gain);gain.connect(audio.destination);o.start(start);o.stop(start+.3)
+  })
+ }catch{}
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||!document.body.animate)return
+ const count=opt.particles==='low'?5:opt.particles==='medium'?9:14
+ for(let i=0;i<count;i++){
+  const a=i*tau/count,r=17+7*(i%3)
+  const star=document.createElement('i')
+  star.style.cssText='position:fixed;left:50%;top:49%;pointer-events:none;z-index:80;width:12px;height:12px;background:'+tint+';clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)'
+  document.body.append(star)
+  const frames=[{transform:'scale(.3)',opacity:0},{opacity:.95,offset:.32},{transform:'translate('+r*Math.sin(a)+'vmin,'+r*Math.cos(a)+'vmin) rotate(135deg) scale(1.6)',opacity:0}]
+  if(kind==='travel')frames.reverse()
+  const fx=star.animate(frames,{duration:470+i*17,easing:'ease-out'})
+  fx.onfinish=fx.oncancel=()=>star.remove()
+ }
 }
 const paths={
  sound:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 5q7 7 0 14',mute:'M3 9h4l5-5v16l-5-5H3z M16 9l6 6m0-6-6 6',
@@ -1584,6 +1666,7 @@ function animatePuff(a,mode,t,dt,speedNorm=0){
 }
 let preview,heroAngle=0,heroZoom=1,cast=[],people={},bodies={},stations=[],labels=[],ambient=[],worldMap=-1,following=v3(),yaw=0,pitch=.52,zoom=6.3,avatar,round=0
 function resetWorld(){
+ shutters=[];deckLevel=0;deckDark=false
  wipe(actors);wipe(decor);$('labels').replaceChildren();people={};bodies={};cast=[];stations=[];labels=[];ambient=[];avatar=null;worldMap=-1
  scene.background=null;scene.fog=null;cam.clearViewOffset();$('stars').hidden=false;$('shade').style.opacity=0
 }
@@ -1722,6 +1805,44 @@ function station(g,m,i,x,z,accent){
  }else if(/Security|Computer|Control|Bridge/.test(name)){
   box(obj,frame,0,.67,0,1.58,1.27,.66,true);box(obj,c,0,.72,.35,1.29,.89,.06)
   for(let j=0;j<3;j++)box(obj,frame,-.31,.91-j*.19,.39,.54,.07,.02)
+ }else if(m===1){
+  // Floating wax candles and tiny potion-room lanterns.
+  for(let j=-1;j<=1;j++){
+   const height=j?.66:1.08
+   cyl(obj,j?cream:pink,j*.55,height/2,0,.2,height)
+   ball(obj,'!#ffd675',j*.55,height+.23,0,.14,.26,.14)
+   ring(obj,gold,j*.55,.12,0,.22,true)
+  }
+ }else if(m===2){
+  cyl(obj,'#154d68',0,.23,0,.64,.24)
+  for(let j=0;j<3;j++){
+   const a=j*tau/3
+   cyl(obj,cream,.46*Math.sin(a),.82,.46*Math.cos(a),.18,1)
+   cyl(obj,[pink,c,gold][j],.46*Math.sin(a),1.38,.46*Math.cos(a),.22,.18)
+  }
+ }else if(m===3){
+  ring(obj,gold,0,.88,0,.73)
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4
+   box(obj,'#b76538',.51*Math.sin(a),.88+.51*Math.cos(a),0,.105,1.03,.11,true).rotation.z=-a
+   ball(obj,cream,.96*Math.sin(a),.88+.96*Math.cos(a),0,.106)
+  }
+  ball(obj,c,0,.88,0,.24)
+ }else if(m===4){
+  box(obj,pink,0,.67,0,1.35,1.27,1.35,true)
+  for(const j of [-1,1]){
+   box(obj,cream,0,.68,0,j===1?.23:1.38,1.33,j===1?1.38:.23)
+   ring(obj,gold,j*.23,1.55,0,.23).rotation.z=.41*j
+  }
+  box(obj,'#9c83ff',0,1.19,0,1.5,.23,1.5,true)
+ }else if(/Airlock|Thrusters|Docking/.test(name)){
+  cyl(obj,cream,0,.8,0,.47,1.05)
+  mesh(obj,cone,pink,0,1.57,0,.5,.62,.5)
+  for(const a of [-1,1]){
+   ball(obj,'#338dde',0,.86,a*.44,.24,.24,.07)
+   ball(obj,pink,a*.5,.44,0,.17,.38,.18)
+  }
+  ball(obj,gold,0,.14,0,.28,.38,.28)
  }else{
   ball(obj,c,0,.82,0,.55);ring(obj,gold,0,.82,0,.83).rotation.x=1.1;ring(obj,cream,0,.82,0,.83).rotation.y=1.4
  }
@@ -1729,7 +1850,107 @@ function station(g,m,i,x,z,accent){
  tag(name,()=>_lbl.set(x,3.4,z),obj).zone=i
 }
 const portalLight='!#87fbff',portalRim='!#d1adff'
+// The rotunda hides the far side of a room. Its footprint is shared by sight and movement.
+let shutters=[],deckLevel=0,deckDark=false
+function themedNook(g,m,x,z,n,trim){
+ const light='!'+maps[m][1],base=['#313769','#54244b','#285973','#25518c','#70498a'][m]
+ const candy=[pink,gold,'#82edce','#b2a5ff'][n%4]
+ cyl(g,base,x,.82,z,1.08,1.64)
+ for(const y of [.16,1.37,1.6])cyl(g,y===1.37?light:trim,x,y,z,1.12,.105)
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI/5
+  box(g,i%2?candy:cream,x+1.04*Math.sin(a),.79,z+1.04*Math.cos(a),.39,.82,.08,true).rotation.y=a
+ }
+ // Each landmark faces the incoming players at its portal.
+ const pad=maps[m][6].pads.find(q=>q.number===n)
+ const yaw=Math.atan2(pad.x+2*Math.sign(pad.cx)-x,pad.z+2*Math.sign(pad.cz)-z),dx=Math.cos(yaw),dz=-Math.sin(yaw)
+ const bead=(paint,u,y,v,w,h=w,d=w)=>{
+  const o=mesh(g,fluffGeo,paint,x+dx*u-dz*v,y-.36,z+dz*u+dx*v,w,h,d)
+  o.rotation.y=yaw
+  return o
+ }
+ if(m===0){
+  bead(candy,0,2.8,0,.82)
+  const orbit=ring(g,light,x,2.44,z,1.12);orbit.rotation.set(1.22,.28,n*.4)
+  bead(cream,.88,3.56,0,.21)
+  bead(gold,-.85,3.75,.26,.12)
+ }else if(m===1){
+  bead('#fff1ff',0,2.81,0,.79,.97,.72)
+  for(let i=-1;i<=1;i++)bead('#fff1ff',.5*i,2.24,.13,.32,.38,.42)
+  for(const a of [-1,1])bead(cream,.78*a,2.65,.1,.23,.31,.18)
+  mesh(g,cone,base,x,3.68,z,.58,1.1,.58).rotation.z=.22
+  cyl(g,base,x,3.25,z,.78,.095)
+  cyl(g,gold,x,3.38,z,.48,.105)
+ }else if(m===2){
+  bead('#92f4ca',0,2.72,0,.84,.82,.82)
+  for(const a of [-1,1]){
+   bead('#47c999',a*.31,3.67,0,.26,.59,.21).rotateZ(-a*.84)
+   bead(light,a*.76,3.31,.38,.095)
+  }
+  ring(g,light,x,1.91,z,.94,true)
+ }else if(m===3){
+  bead('#7ac8ff',0,2.76,0,.84,.74,.8)
+  for(const a of [-1,1])bead('#5391e4',a*.82,2.54,0,.42,.15,.22).rotateZ(-a*.38)
+  bead(cream,0,3.46,0,.54,.12,.54)
+  cyl(g,cream,x,3.26,z,.39,.29);cyl(g,base,x,3.18,z,.42,.09)
+  bead(gold,0,3.62,.4,.115)
+ }else{
+  for(const a of [-1,1]){
+   bead(candy,.59*a,3.34,0,.36)
+   bead(cream,.59*a,3.34,.18,.22)
+  }
+  bead(candy,0,2.79,0,.86,.8,.76)
+  bead(cream,0,2.59,.7,.34,.25,.13)
+ }
+ for(const a of [-1,1]){
+  bead(ink,.265*a,2.87,.762,.088,.14,.09)
+  bead('!#ffffff',.265*a-.015,2.927,.835,.029)
+  bead('#ff80aa',.45*a,2.67,.67,.115,.057,.074)
+ }
+ bead(ink,0,2.63,m===4?.83:.781,.084,.058,.04)
+}
+function buildShutters(m,trim){
+ shutters=maps[m][6].gates.map(({x,z,vertical,gap,number})=>{
+  const door=group(actors,x,0,z)
+  if(vertical)door.rotation.y=Math.PI/2
+  const paint=['#515999','#80355b','#2a7987','#39699c','#a84e86'][m]
+  box(door,paint,0,1.97,0,gap*2+.04,3.95,.39,true)
+  for(const side of [-1,1]){
+   box(door,trim,side*.89,1.98,0,1.56,3.55,.43,true)
+   for(let j=-1;j<=1;j++)box(door,'!#ffd487',side*1.47,2+j*.44,0,.09,.27,.46,true)
+  }
+  for(const side of [-1,1])ring(door,'!#ffebb6',0,2.28,side*.25,.42)
+  box(door,gold,0,1.79,0,1.09,.86,.68,true)
+  for(const sign of [-1,1])ball(door,ink,0,1.83,sign*.34,.1,.17,.034)
+  batch(door)
+  return {door,number,x,z}
+ })
+}
+function syncDeck(dt){
+ const count=openRooms(s.progress)
+ if(count!==deckLevel){
+  const before=deckLevel
+  deckLevel=count;hudCache.miniKey=''
+  if(before&&count>before){
+   cue('unlock')
+   toast('Rooms '+(before+1)+'–'+count+' open!')
+   if(modal==='portal'&&!warping)portalMenu()
+  }
+ }
+ for(const gate of shutters){
+  const door=gate.door
+  if(gate.number>count){door.visible=true;door.position.y=0}
+  else if(door.visible){
+   door.position.y+=dt*10
+   if(door.position.y>=4)door.visible=false
+  }
+ }
+ const dark=s.dark>clock()
+ if(deckDark!==dark){deckDark=dark;cue(dark?'blackout':'restore')}
+}
 function furnishDeck(g,m,trim,wall){
+ buildShutters(m,trim)
+ maps[m][6].screens.forEach(([x,z,,number])=>themedNook(g,m,x,z,number,trim))
  const {pads,doors}=maps[m][6]
  const styles=[
   ['#485384','#446491','#707cb3'],['#774256','#61384f','#985475'],
@@ -1740,6 +1961,11 @@ function furnishDeck(g,m,trim,wall){
   for(const sign of [-1,1]){
    beam(trim,sign*(gap+.08),2.26,.26,4.52,.65)
    beam(portalLight,sign*(gap+.08),1.75,.105,2.4,.68)
+  }
+  for(const sign of [-1,1]){
+   const cap=beam(trim,sign*(gap-.14),3.71,.37,.85,.6)
+   cap.rotation[vertical?'x':'z']=sign*(vertical?-1:1)*.76
+   ball(g,gold,x+(vertical?0:sign*gap),3.29,z+(vertical?sign*gap:0),.36)
   }
   beam(wall,0,4.48,gap*2+.48,1.04,.62)
   beam(trim,0,3.98,gap*2+.48,.18,.7)
@@ -1768,6 +1994,30 @@ function furnishDeck(g,m,trim,wall){
     for(const a of [-1,1])box(g,gold,cx+a*2.64,.063,cz,.08,.01,8.4)
    }
   }
+  // Padded corner columns and scalloped rugs soften the square floor plan.
+  for(const a of [-1,1])for(const b of [-1,1]){
+   if(id!==hubId){
+    // Tangential wall segments curve around a 2.25-unit corner radius.
+    for(let j=0;j<5;j++){
+     const theta=(j+.5)*Math.PI/10
+     const dx=a*Math.cos(theta),dz=b*Math.sin(theta)
+     const arc=(paint,y,h,r)=>box(g,paint,cx+a*3.1+dx*r,y,cz+b*3.1+dz*r,.8,h,.17).rotation.y=Math.atan2(dx,dz)
+     arc(wall,2.45,4.9,2.34);arc(trim,.27,.5,2.28);arc(m===1?gold:portalLight,3.46,.1,2.28)
+    }
+    continue
+   }
+   const px=cx+a*5.21,pz=cz+b*5.21
+   cyl(g,trim,px,2.37,pz,.76,4.74)
+   for(const y of [.29,3.47,4.41])cyl(g,y===3.47?portalLight:cream,px,y,pz,.79,.12)
+  }
+  if(m!==1||id===hubId){
+   for(let k=0;k<8;k++){
+    const a=k*Math.PI/4
+    cyl(g,trim,cx+1.5*Math.sin(a),.039,cz+1.5*Math.cos(a),1.02,.012)
+   }
+   cyl(g,styles[(id+1)%3],cx,.049,cz,1.96,.012)
+   ring(g,cream,cx,.054,cz,1.77,true).scale.z=.05
+  }
   // A raised ceramic pad, twin light rings and a floating four-point star.
   cyl(g,trim,x,.095,z,1.72,.13)
   cyl(g,'#554093',x,.165,z,1.53,.038)
@@ -1783,7 +2033,7 @@ function furnishDeck(g,m,trim,wall){
    ring(g,portalRim,x,1.14,z,.52).rotation.y=pad.yaw
   }
   const label=tag(pad.number?'Portal · '+pad.number:'Portal',()=>_lbl.set(x,1.97,z))
-  label.zone=id;label.el.classList.add('portalTag')
+  label.portal=pad;label.zone=id;label.el.classList.add('portalTag')
  }
 }
 function buildMap(m){
@@ -1812,6 +2062,38 @@ function buildMap(m){
   const stripe=(paint,offset,y,w,h,d)=>box(g,paint,x+(wide?offset:0),y,z+(wide?0:offset),wide?w:d,h,wide?d:w)
   stripe(trim,0,.27,len,.52,.5)
   stripe(trim,0,3.32,len,.12,.5)
+  // A different wall motif per map, mounted on both sides of the divider.
+  if(len>2.8){
+   for(const face of [-1,1]){
+    const paint=(geo,col,u,y,depth,a,b,d)=>{
+     const obj=mesh(g,geo,col,x+(wide?u:face*depth),y,z+(wide?face*depth:u),a,b,d)
+     if(!wide)obj.rotation.y=Math.PI/2
+     return obj
+    }
+    if(m===0){
+     for(let i=-2;i<=2;i++){
+      const size=i===0?.11:.053
+      paint(smallGeo,'!#ffedb9',i*.39,2+.31*Math.sin(i*5),.26,size,size*1.4,size)
+     }
+    }else if(m===1){
+     paint(fluffGeo,'#2c234e',0,2,.27,.74,.98,.05)
+     paint(ringGeo,gold,0,2,.30,.72,.96,.4)
+     paint(fluffGeo,'!#ffdd95',0,2.15,.34,.37,.4,.035)
+     paint(fluffGeo,'#2c234e',.14,2.27,.37,.32,.35,.036)
+    }else if(m===2){
+     for(const j of [-1,1])paint(cube,portalLight,0,2,.26,j===1?.74:.22,j===1?.22:.74,.05)
+    }else if(m===3){
+     paint(fluffGeo,'!#88dcf7',0,1.91,.26,.61,.61,.065)
+     paint(ringGeo,gold,0,1.91,.29,.63,.63,.64)
+     paint(fluffGeo,cream,-.19,2.1,.33,.23,.075,.04)
+     paint(fluffGeo,'!#fff3b8',.23,2.13,.33,.13,.13,.04)
+    }else{
+     for(const k of [-1,1])paint(smallGeo,ink,.18*k,1.97,.28,.052,.095,.042)
+     paint(smallGeo,cream,0,1.76,.28,.19,.12,.04)
+     paint(smallGeo,ink,0,1.8,.31,.064,.046,.04)
+    }
+   }
+  }
   if(m===0||m===2){
    stripe(trim,0,1.97,len*.74,1.62,.46)
    stripe(m===0?'#252956':'#447b97',0,1.97,len*.65,1.36,.48)
@@ -1852,7 +2134,7 @@ function buildMap(m){
  spots.forEach(([,x,z],i)=>station(g,m,i,x,z,accent))
  batch(g)
  syncShadows()
- // Only station roots move. Keep the baked map transforms across frames.
+ // Moving shutters live in the actor layer. Keep the baked map transforms across frames.
  for(const child of decor.children){
   if(stations.includes(child))continue
   child.updateMatrixWorld(true)
@@ -1943,7 +2225,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 addEventListener('appinstalled',()=>{installEvent=null;if(modal==='settings')settings()})
 function info(){
  const ctl=isMobileUI()?'Use the left joystick to move and swipe the right side to look around. Tap glowing action buttons to interact.':'Move with WASD or Arrow keys. Drag to orbit, scroll to zoom. Press C to recenter, E to interact, R to report, M for meeting, and F for fullscreen.'
- dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by completing all tasks or voting out the imposter. Only living crew tasks are required. Ghosts can still finish missions for XP. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a meeting.</p><p><b>Imposter</b> can fake tasks, cut the lights and eliminate neighbors. Eliminate every opponent or survive 15 minutes to win. A voted-out Jester also earns a personal win at the end.</p><p>The blue portal in the central hall leads to Room 1. Each room links to the next or previous number. Walk through doors to return to the hall. Every role travels the same way. Only nearby bodies in your line of sight can be reported. Living players can still call a vote anywhere after cooldown. Choose one living suspect or skip within 45 seconds. The most votes decide. Missing votes do not count. Ties and a winning skip eject nobody. Keep personal information out of chat.</p>')
+ dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by completing all tasks or voting out the imposter. Only living crew tasks are required. Ghosts can still finish missions for XP. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a meeting.</p><p><b>Imposter</b> can fake tasks, cut the lights and eliminate neighbors. Eliminate every opponent or survive 15 minutes to win. A voted-out Jester also earns a personal win at the end.</p><p>Gold locks open in pairs at 2, 4, 6 and 8 completed living crew missions. Open rooms stay open through meetings. The blue portal in the central hall leads to Room 1. Each room links to the next or previous number. Walk through doors to return to the hall. Every role travels the same way. Only nearby bodies in your line of sight can be reported. Living players can still call a vote anywhere after cooldown. Choose one living suspect or skip within 45 seconds. The most votes decide. Missing votes do not count. Ties and a winning skip eject nobody. Keep personal information out of chat.</p>')
 }
 function selectMap(){
  const edit=!!room
@@ -2065,7 +2347,7 @@ function meeting(){
   const caller=esc(s.players[s.caller]?.name||'Someone')
   dialog('meeting','Vote out a suspect','<div class="between"><p>'+caller+(s.reported?' found '+esc(s.players[s.reported]?.name||'a player'):' called a vote')+'</p><b id="timer"></b></div><div id="messages" class="tile"></div>'+(p.dead?'<p>Ghosts can watch the discussion.</p>':'<form class="row" id="chat"><input placeholder="What did you see?" autocomplete="off" maxlength="150" id="msg"><button class="primary">Send</button></form>')+'<div id="votes" class="wrap"></div>'+btn('confirmLeave','Leave room','back'),true,true)
   if($('chat'))$('chat').onsubmit=async e=>{e.preventDefault();const msg=$('msg').value.trim();if(msg)try{await api('chat',{msg});if($('msg'))$('msg').value=''}catch(e){toast(e.message)}}
-  beep(315)
+  cue('meeting')
  }
  if(!$('votes'))return
  $('votes').innerHTML=us.filter(v=>!s.players[v].dead).map(v=>btn('vote:'+v,person(s.players[v]),s.voted?.[v]?'check':'','',p.dead||voted?'disabled':'')).join('')+(p.dead?'':voted?'<small>Vote recorded</small>':btn('vote:skip','Skip','','primary'))
@@ -2075,7 +2357,7 @@ function meeting(){
 }
 function end(){
  if(screen==='end'&&modal==='end'&&rtdbDirect)return
- if(screen!=='end'){screen='end';close();ui.replaceChildren();$('labels').hidden=true;$('shade').style.opacity=0;beep(720)}
+ if(screen!=='end'){screen='end';close();ui.replaceChildren();$('labels').hidden=true;$('shade').style.opacity=0;cue(s.jesterEjected===user.uid||(s.winner==='Crew'?s.roles?.[user.uid]!=='Imposter':s.roles?.[user.uid]===s.winner)?'win':'loss')}
  dialog('end',esc(s.winner)+' wins!', '<p>'+esc(s.reason)+'</p><div class="tile col">'+Object.entries(s.players).map(([u,p])=>'<div class="between"><div class="row">'+person(p)+'</div>'+esc(s.roles?.[u]||'')+'</div>').join('')+'</div><h3 id="reward">'+(rtdbDirect?'Saving…':'+'+(s.awards?.[user.uid]??0)+' XP · '+(s.saved?'Progress saved':'Saving…'))+'</h3>'+btn('leave','Main menu','back','primary'),false,true)
 }
 const tips={Imposter:'Eliminate nearby players. Sabotage dims the lights. Your tasks are fake.',Doctor:'Shield a nearby player for 16 seconds. Finish your missions.',Citizen:'Complete your missions. Report fallen players and find the imposter.',Reviver:'Revive one fallen player before a report. Finish your missions.',Jester:'Get voted out for a personal win when the match ends. Your tasks are fake.'}
@@ -2101,17 +2383,17 @@ async function play(forceUI=false){
   avatar=people[u];if(!forceUI){following.copy(avatar.position);recenter()}
   const mob=isMobileUI()
   syncBodyMode()
-  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill" id="locationName"></span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>P</kbd> Portal</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
+  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill" id="locationName"></span><span id="gateHint" aria-live="polite"></span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>P</kbd> Portal</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
   if(mob){$('mission').style.pointerEvents='none';bindStick();bindCamPad()}
   if(!forceUI){
    me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
    if(s.event)toast(s.event)
    api('self').then(info=>{if(screen!=='play')return;me=info
-    if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. Mint dots mark missions. Blue rings are portals for every role.</small>'+btn('close','Let’s go','play','gold'),false,true)}
+    if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. Rooms 1–4 start open. Every two living crew missions open two more rooms. Mint dots mark missions. Blue rings are portals for every role.</small>'+btn('close','Let’s go','play','gold'),false,true)}
    }).catch(e=>toast(e.message))
   }else{actionKey='';hudCache={}}
  }
- if(prevDead!==p.dead){prevDead=p.dead;close();avatar.position.set(p.x,0,p.z);lastSent={x:p.x,z:p.z,yaw:p.yaw};toast(p.dead?'Ghost mode · Finish any crew tasks':'Back to life!')}
+ if(prevDead!==p.dead){if(!fresh)cue(p.dead?'puff':'revive');prevDead=p.dead;close();avatar.position.set(p.x,0,p.z);lastSent={x:p.x,z:p.z,yaw:p.yaw};toast(p.dead?'Ghost mode · Finish any crew tasks':'Back to life!')}
  for(const v in people){
   if(!s.players[v]){
    const a=people[v]
@@ -2126,7 +2408,8 @@ async function play(forceUI=false){
   if(v!==u)a.visible=(!q.dead||p.dead)&&inSight(s.map,avatar.position,q,14);a.userData.head.scale.setScalar(q.dead?.74:1)
   if(s.bodies?.[v]&&!bodies[v]){
    const {x,z}=s.bodies[v],bg=bodies[v]=group(actors,x,0,z)
-   bg.visible=inSight(s.map,avatar.position,s.bodies[v],14)
+   bg.visible=inSight(s.map,avatar.position,s.bodies[v],s.dark>clock()&&me?.role!=='Imposter'?3.2:14)
+   if(v!==u&&!fresh&&bg.visible)cue('puff')
    const bModel=puff(bg,{...q.look,face:0},false);bModel.scale.setScalar(.66)
    bModel.rotation.x=Math.PI*.48;bModel.position.set(0,.22,-.32)
    if(bModel.children[0])bModel.children[0].visible=false
@@ -2166,16 +2449,17 @@ function portalMenu(){
  if(!pad)return toast('Step onto a glowing blue portal.')
  const {pads}=maps[s.map][6]
  const tiles=pads.filter(dest=>linked(pad,dest)).sort((a,b)=>a.number-b.number).map(({id,number,name})=>{
+  if(number>openRooms(s.progress))return '<button disabled class="destination locked"><b>'+number+'</b><span><small>Locked · '+(number-3)+' crew tasks</small>'+esc(name)+'</span></button>'
   const direction=number<pad.number?'Previous room':'Next room'
   return '<button class="destination" data-do="warp:'+id+'"><b>'+String(number).padStart(2,'0')+'</b><span><small>'+direction+'</small>'+esc(name)+'</span></button>'
  }).join('')
  dialog('portal','Portal','<div class="routeNote">From '+esc(roomLabel(pad))+'</div><div class="routeList">'+tiles+'</div><small class="routeNote">4s recharge · Walk back to the central hall</small>')
- pop.querySelector('.destination')?.focus({preventScroll:true})
+ pop.querySelector('.destination:enabled')?.focus({preventScroll:true})
 }
 async function travel(to){
  if(warping||modal!=='portal'||screen!=='play')return
  const rid=room,epoch=round,who=user.uid
- if(!portalTrip(s.map,avatar.position,to,clock()))throw Error('Portal unavailable. Step closer or wait for recharge.')
+ if(!portalTrip(s.map,avatar.position,to,clock(),0,s.progress))throw Error('Portal unavailable. Step closer or wait for recharge.')
  warping=true;releaseKeys()
  try{
   // Wait for the final walking packet before checking the departure point.
@@ -2192,8 +2476,8 @@ async function travel(to){
   moving=false;pendingStop=false;actionKey='';hudCache.miniKey=''
   if(modal==='portal')close()
   for(const l of labels){l.visAt=-Infinity;l.el.hidden=l.hid=true}
-  $('world').animate?.([{opacity:.55},{opacity:1}],{duration:220})
-  toast(roomLabel(maps[s.map][6].pads[to]))
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('world').animate?.([{opacity:.55},{opacity:1}],{duration:220})
+  cue('travel');toast(roomLabel(maps[s.map][6].pads[to]))
   lastHUD=-Infinity
  }finally{warping=false}
 }
@@ -2201,6 +2485,9 @@ function hud(){
  if(!avatar||!me||!$('actions')||!s?.players?.[user.uid])return
  const u=user.uid,p=s.players[u],at=avatar.position,nowC=clock(),seconds=left(s.started+900000),dark=s.dark>nowC&&me.role!=='Imposter'&&!p.dead
  const timeStr=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+ const open=openRooms(s.progress)
+ const gateHint=open<12?'Rooms 1–'+open+' open':'All rooms open'
+ if($('gateHint').textContent!==gateHint)$('gateHint').textContent=gateHint
  const count=me.done.length,goal=maps[s.map][4].length
  if(hudCache.progKey!==count){
   hudCache.progKey=count
@@ -2269,10 +2556,17 @@ function hud(){
  ctx.translate(160,160);ctx.scale(scale,scale)
  const point=(x,z,c,r)=>{ctx.beginPath();ctx.arc(x,z,r,0,tau);ctx.fillStyle=c;ctx.fill()}
  for(const pad of maps[s.map][6].pads){
+  if(pad.number>open){
+   ctx.fillStyle='#21193ad9';ctx.fillRect(pad.cx-5,pad.cz-5,10,10)
+   ctx.strokeStyle=ctx.fillStyle='#ffcf86';ctx.lineWidth=.63;ctx.beginPath()
+   ctx.arc(pad.cx,pad.cz-.4,1.15,Math.PI,2*Math.PI);ctx.stroke()
+   ctx.fillRect(pad.cx-1.75,pad.cz-.4,3.5,2.3)
+   continue
+  }
   point(pad.x,pad.z,'#8febff',1.16)
   point(pad.x,pad.z,'#543895',.61)
  }
- for(let j=0;j<spots.length;j++)point(spots[j][1],spots[j][2],done.includes(j)?'#6a6b90':'#61ffcc',1.19)
+ for(let j=0;j<spots.length;j++)if(maps[s.map][6].pads[j].number<=open)point(spots[j][1],spots[j][2],done.includes(j)?'#6a6b90':'#61ffcc',1.19)
  ctx.translate(at.x,at.z);ctx.rotate(-yaw);ctx.fillStyle='#ffdf6b';ctx.beginPath();ctx.moveTo(0,-2.1);ctx.lineTo(-1.25,1.32);ctx.lineTo(1.25,1.32);ctx.fill();point(0,0,'#fff',.73)
 }
 async function mission(i){
@@ -2322,7 +2616,7 @@ async function pad(j){
   try{
    const info=await api('task',{i,answer})
    if(task===cur)close()
-   if(screen==='play'){me=info;toast(good()?'Mission complete!':'Fake task complete');beep(760)}
+   if(screen==='play'){me=info;toast(good()?'Mission complete!':'Fake task complete');cue('mission')}
   }catch(e){
    if(task===cur){
     cur.submitting=false
@@ -2338,7 +2632,7 @@ const keys=new Set(),stick={x:0,z:0}
 let drag=null,stickId=null,lastSent={},moving=false,pendingStop=false,lastWrite=0,sending=false,lastHUD=0,contextLost=false
 const _dir=v3(),_base=v3(),_target=v3(),_lbl=v3(),_occ={x:0,z:0}
 function releaseKeys(){keys.clear();stick.x=stick.z=0;stickId=null;drag=null;if($('knob'))$('knob').style.transform=''}
-function recenter(){yaw=(avatar?.rotation.y||0)+Math.PI;pitch=.52;zoom=6.3}
+function recenter(){yaw=(avatar?.rotation.y||0)+Math.PI;pitch=.32;zoom=6.3}
 function magnify(delta){
  if(screen==='play')zoom=T.MathUtils.clamp(zoom+delta,2.3,10)
  else if(screen==='closet'){heroZoom=T.MathUtils.clamp(heroZoom-delta*.14,.62,1.44);framePreview()}
@@ -2400,18 +2694,18 @@ function camera(dt){
  following.lerp(pos,1-Math.exp(-dt*17))
  const cp=Math.cos(pitch)
  _dir.set(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp)
- _base.set(following.x,1.05,following.z)
- if(solid(s.map,_base.x,_base.z,.2)){_base.x=pos.x;_base.z=pos.z}
+ _base.set(following.x,1.55,following.z)
+ if(solid(s.map,_base.x,_base.z,.2,s.progress)){_base.x=pos.x;_base.z=pos.z}
  let reach=zoom
  for(let k=.16;k<zoom;k+=.24){
-  if(solid(s.map,_base.x+_dir.x*k,_base.z+_dir.z*k,.18)){reach=Math.max(.18,k-.18);break}
+  if(solid(s.map,_base.x+_dir.x*k,_base.z+_dir.z*k,.18,s.progress)){reach=Math.max(.18,k-.18);break}
  }
  cam.position.copy(_base).addScaledVector(_dir,reach);cam.lookAt(_base)
  if(key.castShadow){
   key.target.position.set(following.x,0,following.z);key.target.updateMatrixWorld()
   key.position.set(following.x-4,8,following.z+6)
  }
- const targetZoom=phone()?.8:.94
+ const targetZoom=(phone()?.73:.81)*Math.min(1,.58+reach*.08)
  if(cam.zoom!==targetZoom){cam.zoom=targetZoom;cam.updateProjectionMatrix()}
  avatar.visible=reach>1.27
 }
@@ -2440,8 +2734,8 @@ function motion(dt,t){
  if(walk){
   avatar.rotation.y=Math.atan2(dx,dz)
   const x=pos.x+dx*dt*4.8,z=pos.z+dz*dt*4.8
-  if(!solid(m,x,pos.z))pos.x=x
-  if(!solid(m,pos.x,z))pos.z=z
+  if(!solid(m,x,pos.z,.57,s.progress))pos.x=x
+  if(!solid(m,pos.x,z,.57,s.progress))pos.z=z
   pendingStop=false
  }else if(moving)pendingStop=true
  const moveGap=rtdbDirect?125:90
@@ -2494,7 +2788,7 @@ function motion(dt,t){
  camera(dt);cam.updateMatrixWorld()
  for(let li=0;li<labels.length;li++){
   const l=labels[li]
-  if((l.zone!==undefined&&zone!==l.zone)||(l.src&&!l.src.visible)){if(!l.hid){l.el.hidden=true;l.hid=true};continue}
+  if((l.portal&&dist(pos,l.portal)<2.1)||(l.zone!==undefined&&zone!==l.zone)||(l.src&&!l.src.visible)){if(!l.hid){l.el.hidden=true;l.hid=true};continue}
   const v=l.at()
   if(!v||v.distanceTo(cam.position)>=15){if(!l.hid){l.el.hidden=true;l.hid=true};continue}
   if(t-l.visAt>100){
@@ -2524,7 +2818,7 @@ function frame(t){
  const minGap=fpsCap<maxHz-5?(1000/fpsCap)-1.5:0
  if(minGap&&prev&&t-prev<minGap)return
  const dt=prev?Math.min(.06,(t-prev)*.001):.016;prev=t
- if(screen==='play'&&avatar&&s)motion(dt,t)
+ if(screen==='play'&&avatar&&s){syncDeck(dt);motion(dt,t)}
  else if(screen==='meeting'){
   if($('timer')&&s)$('timer').textContent=left(s.until)+'s'
   for(const v in people){
@@ -2634,6 +2928,7 @@ function watch(id){
   stopRoom.push(onValue(ref(rt,path+'/secrets/'+uid),snap=>{
    if(room!==id||!snap.exists())return
    const d=snap.val()
+   if(screen==='play'&&me&&d.shield>clock()&&d.shield>me.shield)cue('shield')
    me={...d,done:Array.isArray(d.done)?d.done:d.done?Object.values(d.done):[]}
   },e=>{if(!leaving)rtdbDiag('onValue',path+'/secrets/'+uid,e,'watch')}))
   stopRoom.push(onValue(rtQuery(ref(rt,path+'/chat'),orderByChild('ts'),limitToLast(36)),snap=>{
@@ -2722,7 +3017,7 @@ async function act(id){
  if(updateBlocked&&id!=='doUpdate')return
  const [op,x]=id.split(':'),i=Number(x)
  if(op==='pad')return pad(i)
- beep()
+ if(!['warp','kill','dark','protect','revive','report','alarm'].includes(op))beep()
  switch(op){
   case 'google':case 'guest':{
    if(updateBlocked)return showUpdateScreen()
@@ -2859,7 +3154,7 @@ async function act(id){
    try{
     const info=await api('task',{i,answer})
     if(task===cur)close()
-    if(screen==='play'){me=info;toast(good()?'Mission complete!':'Fake task complete');beep(760)}
+    if(screen==='play'){me=info;toast(good()?'Mission complete!':'Fake task complete');cue('mission')}
    }catch(e){
     if(task===cur)cur.submitting=false
     throw e
@@ -2871,8 +3166,8 @@ async function act(id){
   case 'alarm':case 'report':case 'dark':case 'kill':case 'protect':case 'revive':{
    const out=await api(op,{target:x})
    if(out.role&&screen==='play')me=out
-   if(out.blocked)toast('Shield blocked the attack')
-   if(op==='protect'&&!out.queued)toast('Shield active for 16 seconds')
+   if(out.blocked){cue('shield');toast('Shield blocked the attack')}
+   if(op==='protect'&&!out.queued){cue('shield');toast('Shield active for 16 seconds')}
    return
   }
  }
@@ -3707,7 +4002,7 @@ async function rtdbApi(op,f={}){
  }
  if(op==='portal'){
   if(st.phase!=='play'||f.round!==st.round)throw Error('Round changed')
-  const trip=portalTrip(st.map,st.players[uid],f.to,t,Object.keys(st.players).sort().indexOf(uid))
+  const trip=portalTrip(st.map,st.players[uid],f.to,t,Object.keys(st.players).sort().indexOf(uid),st.progress)
   if(!trip)throw Error('Stand on a ready portal and choose another room')
   await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{...trip,lastSeen:serverTimestamp()})
   localChallenge=null
@@ -3716,13 +4011,15 @@ async function rtdbApi(op,f={}){
  if(op==='move'){
   const {x,z,yaw}=f
   if(![x,z,yaw].every(Number.isFinite)||Math.abs(x)>25||Math.abs(z)>25||Math.abs(yaw)>7)return {time:Date.now()}
+  const from=st.players[uid]
+  if(st.phase!=='play'||!accessible(st.map,f,st.progress)||solid(st.map,x,z,.55,st.progress))return {correct:from}
   const anim=dist(st.players[uid]||{x,z},{x,z})>.01?'walk':'idle'
   await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{x,z,yaw,anim,mvAt:Date.now(),lastSeen:serverTimestamp()})
   return {time:Date.now()}
  }
  if(op==='begin'){
   const station=maps[st.map][4][f.i]
-  if(st.phase!=='play'||!station||zoneAt(st.map,st.players[uid])!==f.i||me?.done?.includes(f.i)||Math.hypot(st.players[uid].x-station[1],st.players[uid].z-station[2])>3.9)throw Error('Move closer to an unfinished mission')
+  if(st.phase!=='play'||!station||!accessible(st.map,st.players[uid],st.progress)||zoneAt(st.map,st.players[uid])!==f.i||me?.done?.includes(f.i)||Math.hypot(st.players[uid].x-station[1],st.players[uid].z-station[2])>3.9)throw Error('Move closer to an unfinished mission')
   const sequence=Array.from({length:5},()=>Math.floor(Math.random()*4))
   localChallenge={i:f.i,t:Date.now(),sequence,round:st.round}
   return {time:Date.now(),sequence}
@@ -3730,7 +4027,7 @@ async function rtdbApi(op,f={}){
  if(op==='task'){
   const c=localChallenge;localChallenge=null
   if(!c||c.i!==f.i||c.round!==st.round||Date.now()-c.t<1450||JSON.stringify(f.answer)!==JSON.stringify(c.sequence))throw Error('Retry the mission')
-  if(st.phase!=='play'||zoneAt(st.map,st.players[uid])!==f.i||st.doneKeys?.[uid+'_'+f.i])throw Error('Mission already counted or round closed')
+  if(st.phase!=='play'||!accessible(st.map,st.players[uid],st.progress)||zoneAt(st.map,st.players[uid])!==f.i||st.doneKeys?.[uid+'_'+f.i])throw Error('Mission already counted or round closed')
   const nextDone=[...new Set([...(me?.done||[]),f.i])]
   const patch={['live/doneKeys/'+uid+'_'+f.i]:true,['secrets/'+uid+'/done']:nextDone}
   if(rtdbCrew(me.role)&&!st.players[uid].dead)patch['live/progress']=increment(1)

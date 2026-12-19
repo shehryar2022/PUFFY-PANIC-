@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.4.0',latestVersion:'1.4.0',minSupportedVersion:'1.4.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.5.0',latestVersion:'1.5.0',minSupportedVersion:'1.5.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -191,7 +191,45 @@ function buildDeck(name,accent,tasks,order,style){
   divider(side,0,true,12,true)
   divider(0,side,false,12,true)
  }
- return [name,accent,half,half,spots,walls,{pads,cells,doors}]
+ // A doorway belongs to the later of the two rooms it touches.
+ const numberAt=(x,z)=>pads[cells[Math.floor((z+half)/size)*4+Math.floor((x+half)/size)]].number
+ const gates=[]
+ for(const [x,z,vertical,gap] of doors){
+  const dx=vertical?.5:0,dz=vertical?0:.5
+  const number=Math.max(numberAt(x-dx,z-dz),numberAt(x+dx,z+dz))
+  if(number>4)gates.push({x,z,vertical,gap,number})
+ }
+ const screens=[]
+ for(const {cx,cz,number} of pads){
+  if(!number)continue
+  // A curved alcove shelters the station, leaving two clear routes around it.
+  const side=(style+number)%2===0
+  screens.push([cx+(side?2.55:-2.55)*Math.sign(cx),cz+(side?-2.55:2.55)*Math.sign(cz),1.1,number])
+ }
+ return [name,accent,half,half,spots,walls,{pads,cells,doors,gates,screens}]
+}
+function openRooms(progress){
+ return Math.min(12,4+2*Math.floor(Math.max(0,progress||0)/2))
+}
+function accessible(m,p,progress){
+ const id=zoneAt(m,p)
+ return id===13||id>=0&&maps[m][6].pads[id].number<=openRooms(progress)
+}
+function blocked(m,x,z,pad,progress){
+ const {screens,gates,pads}=maps[m][6]
+ const roomPad=pads[zoneAt(m,{x,z})]
+ if(roomPad?.number){
+  const dx=Math.max(0,Math.abs(x-roomPad.cx)-3.1),dz=Math.max(0,Math.abs(z-roomPad.cz)-3.1)
+  if(dx&&dz&&dx*dx+dz*dz>(2.25-pad)**2)return true
+ }
+ for(const [cx,cz,r] of screens)if((x-cx)**2+(z-cz)**2<(r+pad)**2)return true
+ const limit=openRooms(progress)
+ if(limit<12)for(const door of gates){
+  if(door.number<=limit)continue
+  const dx=Math.abs(x-door.x),dz=Math.abs(z-door.z)
+  if((door.vertical?dx:dz)<.23+pad&&(door.vertical?dz:dx)<door.gap+pad)return true
+ }
+ return false
 }
 function zoneAt(m,p){
  const col=Math.floor((p.x+22)/11),row=Math.floor((p.z+22)/11)
@@ -214,9 +252,9 @@ function padAt(m,p,radius=2){
 function linked(from,to){
  return to.number>0&&Math.abs(from.number-to.number)===1
 }
-function portalTrip(m,p,to,t,seat=0){
+function portalTrip(m,p,to,t,seat=0,progress=0){
  const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m][6].pads[to]
- if(!from||!pad||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
+ if(!from||!pad||Math.max(from.number,pad.number)>openRooms(progress)||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
  const angle=seat*Math.PI*2/5
  const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
  if(solid(m,x,z))return null
@@ -299,19 +337,20 @@ const closet={species:['Bunny','Panda','Cat','Bear','Duck','Sheep'],color:colors
 const basic=Object.fromEntries(Object.keys(closet).map(k=>[k,0]));
 function need(k,i){return ['hat','glasses','accessory','outfit'].includes(k)&&i>=3?i-1:1}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function solid(m,x,z,pad=.57){
+function solid(m,x,z,pad=.57,progress=8){
+ if(blocked(m,x,z,pad,progress))return true
  let [,,w,h,s,b]=maps[m];
  return Math.abs(x)>w-pad||Math.abs(z)>h-pad||b.some(([a,c,u,v])=>Math.abs(x-a)<u/2+pad&&Math.abs(z-c)<v/2+pad)||s.some(([,a,c])=>Math.hypot(x-a,z-c)<1.05+pad)
 }
-function clearLine(m,a,b,pad=.57){
+function clearLine(m,a,b,pad=.57,progress=8){
  let n=Math.max(1,Math.ceil(dist(a,b)*6));
- for(let i=1;i<=n;i++)if(solid(m,a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,pad))return false;
+ for(let i=1;i<=n;i++)if(solid(m,a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,pad,progress))return false;
  return true
 }
-function clearMove(m,a,b){
- if(clearLine(m,a,b,.555))return true
- if(clearLine(m,a,{x:b.x,z:a.z},.555)&&clearLine(m,{x:b.x,z:a.z},b,.555))return true
- if(clearLine(m,a,{x:a.x,z:b.z},.555)&&clearLine(m,{x:a.x,z:b.z},b,.555))return true
+function clearMove(m,a,b,progress){
+ if(clearLine(m,a,b,.555,progress))return true
+ if(clearLine(m,a,{x:b.x,z:a.z},.555,progress)&&clearLine(m,{x:b.x,z:a.z},b,.555,progress))return true
+ if(clearLine(m,a,{x:a.x,z:b.z},.555,progress)&&clearLine(m,{x:a.x,z:b.z},b,.555,progress))return true
  return false
 }
 const rooms=new Map(),members=new Map(),sessions=new Map(),now=Date.now
@@ -519,7 +558,7 @@ function game(r,u,b){
  }
  check(s.phase==='play'&&b.round===s.round,'Round changed')
  if(op==='portal'){
-  const trip=portalTrip(s.map,p,b.to,t,roster(r).sort().indexOf(u))
+  const trip=portalTrip(s.map,p,b.to,t,roster(r).sort().indexOf(u),s.progress)
   check(trip,'Stand on a ready portal and choose another room')
   Object.assign(p,trip)
   Object.assign(a,{moving:t,credit:.65,challenge:null})
@@ -529,7 +568,7 @@ function game(r,u,b){
  }
  if(op==='move'){
   const {x,z,yaw}=b,d=dist(p,b),budget=Math.min(2.6,a.credit+(t-a.moving)*.0056)
-  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!clearMove(s.map,p,b))return {correct:{x:p.x,z:p.z,yaw:p.yaw}}
+  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!accessible(s.map,b,s.progress)||!clearMove(s.map,p,b,s.progress))return {correct:{x:p.x,z:p.z,yaw:p.yaw}}
   const anim=d>.01?'walk':'idle'
   const changed=d>.004||Math.abs(yaw-p.yaw)>.02||p.anim!==anim
   a.moving=t;a.credit=Math.max(0,budget-d)
@@ -541,7 +580,7 @@ function game(r,u,b){
  }
  if(op==='begin'||op==='task'){
   const station=maps[s.map][4][i]
-  check(Number.isInteger(i)&&station&&zoneAt(s.map,p)===i&&!a.done.includes(i)&&dist(p,{x:station[1],z:station[2]})<3.2&&(!p.dead||crew(a)),'Move closer to an unfinished mission')
+  check(Number.isInteger(i)&&station&&accessible(s.map,p,s.progress)&&zoneAt(s.map,p)===i&&!a.done.includes(i)&&dist(p,{x:station[1],z:station[2]})<3.2&&(!p.dead||crew(a)),'Move closer to an unfinished mission')
   if(op==='begin'){
    const sequence=Array.from({length:5},()=>randomInt(4))
    a.challenge={i,t,sequence,round:s.round}
