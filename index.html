@@ -186,6 +186,22 @@ body.mobile .rankLine strong{grid-column:4}
  .choices .grow svg{display:none}
 }
 @media(prefers-reduced-motion:reduce){.card,button,.logo i,#stars *{animation:none!important;transition:none!important}}
+.portalButton{background:linear-gradient(#aefff6,#6be2f4);color:#303066;box-shadow:0 5px #3886bc,0 8px 18px #34277244}
+.portalTag{color:#abffff;background:#372766be;border:1px solid #a9f6ff90;font-size:14px;padding:5px 10px;border-radius:18px}
+#locationName{font-size:13px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.routeList{display:grid;gap:13px;padding:14px 14px 19px;background:#382b69;border-radius:24px}
+.routeList .destination{display:flex;justify-content:flex-start;text-align:left;gap:14px;padding:10px 14px;white-space:normal;line-height:1.2}
+.destination b{border-radius:14px;background:#453582;color:#adffff;min-width:44px;padding:9px;text-align:center}
+.destination small{display:block;color:inherit;font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.destination:focus-visible{outline:3px solid #ffe897;outline-offset:3px}
+.routeNote{text-align:center}
+@media(max-width:570px){#locationName{max-width:144px;font-size:12px}}
+@media(max-height:520px){
+ .routeList{gap:9px;padding:8px 9px 13px}
+ .routeList .destination{padding:5px 10px}
+ .overlay .card:has(.routeList){gap:7px;padding:10px 14px}
+ #locationName{font-size:12px;padding:5px 8px}
+}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -398,27 +414,145 @@ function voteTarget(living,votes){
  const [[top,count]=[],second]=[...tally].sort((a,b)=>b[1]-a[1])
  return top&&top!=='skip'&&count!==second?.[1]?top:null
 }
+// Perimeter rooms have walkable doors to their neighbours and to the inner hall.
+// The same geometry drives movement, sight, portal placement and both transports.
+const deckCells=[0,1,2,3,7,11,15,14,13,12,8,4]
+const hubId=12,portalCooldown=4000
+function buildDeck(name,accent,tasks,order,style){
+ const walls=[],doors=[],pads=[],spots=[],cells=Array(16).fill(hubId)
+ const size=11,half=22
+ for(let k=0;k<12;k++){
+  const cell=deckCells[k],i=order[k],col=cell%4,row=cell>>2
+  const cx=(col-1.5)*size,cz=(row-1.5)*size
+  const sx=Math.sign(cx),sz=Math.sign(cz)
+  cells[cell]=i
+  spots[i]=[tasks[i][0],cx-1.8*sx,cz-1.8*sz,tasks[i][1]]
+  pads[i]={id:i,number:(k+11)%12+1,name:tasks[i][0],cell,cx,cz,x:cx+2.35*sx,z:cz+2.35*sz,yaw:Math.atan2(-sx,-sz)}
+ }
+ pads.push({id:hubId,number:0,name:['Launch Hall','Grand Hall','Atrium','Promenade','Clock Plaza'][style],cell:-1,cx:0,cz:0,x:0,z:0,yaw:0})
+ function divider(x,z,vertical,length,open,offset=0){
+  const axis=(shift,len)=>walls.push(vertical?[x,z+shift,.42,len]:[x+shift,z,len,.42])
+  if(!open){axis(0,length);return}
+  const gap=1.85
+  const left=length/2+offset-gap,right=length/2-offset-gap
+  axis((left-length)/2,left);axis((length-right)/2,right)
+  doors.push([x+(vertical?0:offset),z+(vertical?offset:0),vertical,gap])
+ }
+ for(let i=1;i<=3;i++)for(let j=0;j<4;j++){
+  const rim=j===0||j===3
+  if(!rim&&i===2)continue
+  const line=i*size-half,mid=(j-1.5)*size
+  const offset=((i+j+style)%2?1:-1)*.65
+  divider(line,mid,true,size,!rim||i!==2||style%2===0,offset)
+  divider(mid,line,false,size,!rim||i!==2||style%2===1,-offset)
+ }
+ // Sheltered hub with four archways and an outer walkway.
+ for(const side of [-6,6]){
+  divider(side,0,true,12,true)
+  divider(0,side,false,12,true)
+ }
+ return [name,accent,half,half,spots,walls,{pads,cells,doors}]
+}
+function zoneAt(m,p){
+ const col=Math.floor((p.x+22)/11),row=Math.floor((p.z+22)/11)
+ if(col<0||col>3||row<0||row>3)return -1
+ const id=maps[m][6].cells[row*4+col]
+ return id===hubId&&Math.max(Math.abs(p.x),Math.abs(p.z))>6?13:id
+}
+function sameZone(m,a,b){
+ const zone=zoneAt(m,a)
+ return zone>=0&&zone===zoneAt(m,b)
+}
+function inSight(m,a,b,range){
+ const x=a.x-b.x,z=a.z-b.z
+ return x*x+z*z<=range*range&&sameZone(m,a,b)&&clearLine(m,a,b,0)
+}
+function padAt(m,p,radius=2){
+ const pad=maps[m][6].pads[zoneAt(m,p)]
+ return pad&&Math.hypot(pad.x-p.x,pad.z-p.z)<=radius?pad:null
+}
+function linked(from,to){
+ return to.number>0&&Math.abs(from.number-to.number)===1
+}
+function portalTrip(m,p,to,t,seat=0){
+ const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m][6].pads[to]
+ if(!from||!pad||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
+ const angle=seat*Math.PI*2/5
+ const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
+ if(solid(m,x,z))return null
+ return {x,z,yaw:Math.atan2(pad.cx-x,pad.cz-z),anim:'idle',mvAt:t,warpAt:t}
+}
 const maps=[
- ['Space Station','#72e9ff',16,14,[
- ['Reactor',0,-11,'Restart core'],['Medical',-12,-8,'Scan vitals'],['Security',12,-8,'Decrypt footage'],['Electrical',-12,9,'Route power'],['Oxygen Control',12,9,'Balance oxygen'],
- ["Airlock",-3,-6,"Seal hatch"],["Observatory",3,-6,"Align telescope"],["Docking Bay",-12,-4,"Secure clamps"],["Cargo Bay",12,4,"Index cargo"],["Thrusters",-3,11,"Balance thrust"],["Comms",3,11,"Tune beacon"],["Solar Array",8,-4,"Track sunlight"]],
- [[-6,-10,1,8],[6,-10,1,8],[-11,0,10,1],[11,0,10,1],[-5,10,1,8],[5,10,1,8],[0,7,4,1]]],
- ['Haunted Mansion','#fcb1da',15,15,[
- ['Library',-11,-11,'Sort volumes'],['Basement',-11,11,'Light candles'],['Bedrooms',11,-11,'Seal nightmares'],['Kitchen',11,11,'Mix potion'],['Secret Laboratory',0,-10,'Decode runes'],
- ["Attic",-2,-13,"Open trunk"],["Chapel",3,-8,"Tune chimes"],["Portrait Hall",-11,-6,"Restore portraits"],["Gallery",10,-6,"Match frames"],["Parlor",-11,2,"Wind clock"],["Dining Room",11,2,"Set table"],["Crypt",0,6,"Unlock tomb"]],
- [[-6,-11,1,8],[6,-11,1,8],[0,-5,6,1],[-12,-2,6,1],[12,-2,6,1],[-7,6,1,7],[7,6,1,7],[-12,5,6,1],[12,5,6,1],[0,10,6,2]]],
- ['Secret Laboratory','#66ffd2',18,12,[
- ['Chemical Lab',-14,-8,'Blend reagents'],['Specimen Room',-7,8,'Stabilize pods'],['Medical',0,-9,'Read pulse'],['Generator',14,-8,'Charge coils'],['Computer Lab',12,8,'Patch system'],
- ["Freezer",-14,-4,"Cool samples"],["Scanner",-7,-8,"Calibrate scanner"],["Air Filter",6,-8,"Flush vents"],["Centrifuge",14,-3,"Spin tubes"],["Greenhouse",-14,8,"Water sprouts"],["Incubator",-3,5,"Warm cultures"],["Microscope",6,8,"Focus lens"]],
- [[-10,-8,1,8],[9,-8,1,8],[-14,2,8,1],[14,2,8,1],[2,7,1,10],[-3,-5,1,4],[4,-5,1,4],[-10,6,1,4]]],
- ['Luxury Cruise Ship','#ffd36c',12,21,[
- ['Passenger Deck',-8,-8,'Check tickets'],['Kitchen',8,-8,'Plate dessert'],['Swimming Pool',-8,8,'Clean filter'],['Engine Room',0,18,'Prime turbines'],['Control Bridge',0,-18,'Plot course'],
- ["Radio Room",-7,-17,"Transmit signal"],["Radar",7,-17,"Scan horizon"],["Lifeboats",-8,-3,"Load supplies"],["Galley",8,-3,"Stock pantry"],["Laundry",-3,6,"Sort linens"],["Propeller",-7,17,"Clear intake"],["Water Pump",7,17,"Drain bilge"]],
- [[-8,-13,8,1],[8,-13,8,1],[-4,-7,1,6],[4,-7,1,6],[-8,13,8,1],[8,13,8,1],[3,7,8,6]]],
- ['Toy Factory','#ff9d79',19,14,[
- ['Production Floor',-15,-10,'Assemble toys'],['Packaging',0,-10,'Wrap gifts'],['Conveyor Room',15,-10,'Sync belt'],['Workshop',-15,10,'Tune robots'],['Control Centre',0,10,'Boot console'],['Storage',15,10,'Sort crates'],
- ["Paint Shop",-12,-5,"Mix colors"],["Mold Press",12,-5,"Shape blocks"],["Assembly",-4,-11,"Fit wheels"],["Quality Lab",4,-11,"Test springs"],["Stuffing",-12,5,"Fill plushies"],["Dispatch",12,5,"Scan parcels"]],
- [[-8,-10,2,8],[8,-10,2,8],[-8,10,2,8],[8,10,2,8],[-14,0,10,2],[14,0,10,2],[0,-6,7,1],[0,6,7,1]]]
+ buildDeck("Space Station","#72e9ff",[
+  ["Reactor","Restart core"],
+  ["Medical","Scan vitals"],
+  ["Security","Decrypt footage"],
+  ["Electrical","Route power"],
+  ["Oxygen Control","Balance oxygen"],
+  ["Airlock","Seal hatch"],
+  ["Observatory","Align telescope"],
+  ["Docking Bay","Secure clamps"],
+  ["Cargo Bay","Index cargo"],
+  ["Thrusters","Balance thrust"],
+  ["Comms","Tune beacon"],
+  ["Solar Array","Track sunlight"]
+ ],[1,5,0,6,2,11,8,4,10,9,3,7],0),
+ buildDeck("Haunted Mansion","#fcb1da",[
+  ["Library","Sort volumes"],
+  ["Basement","Light candles"],
+  ["Bedrooms","Seal nightmares"],
+  ["Kitchen","Mix potion"],
+  ["Secret Laboratory","Decode runes"],
+  ["Attic","Open trunk"],
+  ["Chapel","Tune chimes"],
+  ["Portrait Hall","Restore portraits"],
+  ["Gallery","Match frames"],
+  ["Parlor","Wind clock"],
+  ["Dining Room","Set table"],
+  ["Crypt","Unlock tomb"]
+ ],[0,5,4,6,2,8,10,3,11,1,9,7],1),
+ buildDeck("Secret Laboratory","#66ffd2",[
+  ["Chemical Lab","Blend reagents"],
+  ["Specimen Room","Stabilize pods"],
+  ["Medical","Read pulse"],
+  ["Generator","Charge coils"],
+  ["Computer Lab","Patch system"],
+  ["Freezer","Cool samples"],
+  ["Scanner","Calibrate scanner"],
+  ["Air Filter","Flush vents"],
+  ["Centrifuge","Spin tubes"],
+  ["Greenhouse","Water sprouts"],
+  ["Incubator","Warm cultures"],
+  ["Microscope","Focus lens"]
+ ],[6,2,7,3,8,4,11,10,1,9,5,0],2),
+ buildDeck("Luxury Cruise Ship","#ffd36c",[
+  ["Passenger Deck","Check tickets"],
+  ["Kitchen","Plate dessert"],
+  ["Swimming Pool","Clean filter"],
+  ["Engine Room","Prime turbines"],
+  ["Control Bridge","Plot course"],
+  ["Radio Room","Transmit signal"],
+  ["Radar","Scan horizon"],
+  ["Lifeboats","Load supplies"],
+  ["Galley","Stock pantry"],
+  ["Laundry","Sort linens"],
+  ["Propeller","Clear intake"],
+  ["Water Pump","Drain bilge"]
+ ],[0,5,4,6,1,8,11,3,10,9,2,7],3),
+ buildDeck("Toy Factory","#ff9d79",[
+  ["Production Floor","Assemble toys"],
+  ["Packaging","Wrap gifts"],
+  ["Conveyor Room","Sync belt"],
+  ["Workshop","Tune robots"],
+  ["Control Centre","Boot console"],
+  ["Storage","Sort crates"],
+  ["Paint Shop","Mix colors"],
+  ["Mold Press","Shape blocks"],
+  ["Assembly","Fit wheels"],
+  ["Quality Lab","Test springs"],
+  ["Stuffing","Fill plushies"],
+  ["Dispatch","Scan parcels"]
+ ],[0,8,1,9,2,7,11,5,4,3,10,6],4)
 ];
 const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
 const closet={species:['Bunny','Panda','Cat','Bear','Duck','Sheep'],color:colors,pattern:['Plain','Snow bib','Freckles','Blaze'],eyes:['Sparkle','Ocean','Starry','Happy'],face:['Smile','Cat smile','Wink joy','Playful'],hat:['None','Sprout','Cap','Crown','Halo'],glasses:['None','Round','Shades','Stardust'],accessory:['None','Scarf','Bow tie','Backpack','Headphones'],outfit:['Signature','Pink Hoodie','Sky Hoodie','Royal Cape','Star Hoodie']};
@@ -497,7 +631,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.3.1'
+const APP_VERSION='1.4.0'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -1592,7 +1726,65 @@ function station(g,m,i,x,z,accent){
   ball(obj,c,0,.82,0,.55);ring(obj,gold,0,.82,0,.83).rotation.x=1.1;ring(obj,cream,0,.82,0,.83).rotation.y=1.4
  }
  batch(obj);stations.push(obj)
- tag(name,()=>_lbl.set(x,3.4,z),obj)
+ tag(name,()=>_lbl.set(x,3.4,z),obj).zone=i
+}
+const portalLight='!#87fbff',portalRim='!#d1adff'
+function furnishDeck(g,m,trim,wall){
+ const {pads,doors}=maps[m][6]
+ const styles=[
+  ['#485384','#446491','#707cb3'],['#774256','#61384f','#985475'],
+  ['#478c92','#65a2ad','#447389'],['#bd8055','#ac6b47','#cc9062'],['#bd7092','#7589c6','#cc805f']
+ ][m]
+ for(const [x,z,vertical,gap] of doors){
+  const beam=(color,off,y,w,h,d)=>box(g,color,x+(vertical?0:off),y,z+(vertical?off:0),vertical?d:w,h,vertical?w:d)
+  for(const sign of [-1,1]){
+   beam(trim,sign*(gap+.08),2.26,.26,4.52,.65)
+   beam(portalLight,sign*(gap+.08),1.75,.105,2.4,.68)
+  }
+  beam(wall,0,4.48,gap*2+.48,1.04,.62)
+  beam(trim,0,3.98,gap*2+.48,.18,.7)
+  beam(portalLight,0,4.19,1.5,.1,.66)
+  beam(trim,0,.014,gap*2,.026,.56)
+  beam(portalLight,0,.038,gap*2,.025,.09)
+ }
+ for(const pad of pads){
+  const {cx,cz,x,z,id}=pad
+  const floorPaint=styles[id%3]
+  box(g,floorPaint,cx,.017,cz,10.85,.02,10.85)
+  for(const sign of [-1,1]){
+   box(g,trim,cx+4.92*sign,.035,cz,.10,.012,9.9)
+   box(g,trim,cx,.035,cz+4.92*sign,9.9,.012,.10)
+  }
+  if(id!==hubId){
+   // Floor inlays and perimeter fixtures are flush with the collision surfaces.
+   const [name,sx,sz]=maps[m][4][id]
+   cyl(g,trim,sx,.053,sz,2.03,.036)
+   if(name==='Swimming Pool'){
+    box(g,'#28aace',sx,.065,sz,5.2,.05,5.2,true)
+    for(const a of [-1,1])ring(g,a===1?pink:gold,sx+a*1.7,.14,sz+1.3,.51,true)
+   }
+   if(m===1){
+    box(g,'#a53157',cx,.051,cz,5.6,.012,8.6)
+    for(const a of [-1,1])box(g,gold,cx+a*2.64,.063,cz,.08,.01,8.4)
+   }
+  }
+  // A raised ceramic pad, twin light rings and a floating four-point star.
+  cyl(g,trim,x,.095,z,1.72,.13)
+  cyl(g,'#554093',x,.165,z,1.53,.038)
+  ring(g,portalLight,x,.20,z,1.49,true)
+  ring(g,portalRim,x,.195,z,1.05,true)
+  for(let j=0;j<8;j++){
+   const angle=j*Math.PI/4,dx=Math.sin(angle),dz=Math.cos(angle)
+   box(g,portalLight,x+1.86*dx,.09,z+1.86*dz,.22,.045,.24,true).rotation.y=angle
+   if(j%2===0)mesh(g,smallGeo,portalRim,x+1.28*dx,.52+j*.12,z+1.28*dz,.065,.13,.065)
+  }
+  if(id!==hubId){
+   for(const a of [-1,1])box(g,portalLight,x,1.15,z,.48,.48,.07,true).rotation.set(0,a*.78,.785)
+   ring(g,portalRim,x,1.14,z,.52).rotation.y=pad.yaw
+  }
+  const label=tag(pad.number?'Portal · '+pad.number:'Portal',()=>_lbl.set(x,1.97,z))
+  label.zone=id;label.el.classList.add('portalTag')
+ }
 }
 function buildMap(m){
  setLoadProgress(35,'Building '+maps[m][0]+'…')
@@ -1607,41 +1799,30 @@ function buildMap(m){
  box(g,floor,0,-.17,0,w*2,.34,h*2)
  for(let z=-h;z<=h;z+=m===3?1:2)box(g,trim,0,.003,z,w*2,.01,.027)
  if(m!==3)for(let x=-w;x<=w;x+=2)box(g,trim,x,.004,0,.025,.01,h*2)
- const height=[3.7,4.7,3.2,1.25,3][m]
+ const height=5
  for(let [x,z,u,v] of [[-w-.2,0,.4,h*2],[w+.2,0,.4,h*2],[0,-h-.2,w*2,.4],[0,h+.2,w*2,.4]]){
   box(g,wall,x,height/2,z,u,height,v);box(g,trim,x,height,z,u+.14,.17,v+.14)
   box(g,c,x,.23,z,u+.06,.085,v+.06)
  }
  for(let [x,z,u,v] of walls){
-  if(m===3&&u===8&&v===6){
-   box(g,'#31b3da',x,.15,z,u,.3,v);for(let j of [-1,1]){box(g,cream,x+j*u/2,.32,z,.3,.6,v);box(g,cream,x,.32,z+j*v/2,u,.6,.3)}
-   for(let j=0;j<3;j++)ring(g,j%2?pink:gold,x+j*1.83-2,.48,z+Math.sin(j),.66,true)
-   continue
-  }
-  let high=m===4?1.24:m===3?2.3:3.2
+  const high=height
   box(g,wall,x,high/2,z,u,high,v);box(g,trim,x,high,z,u+.1,.19,v+.1)
   box(g,c,x,high-.3,z,u+.05,.075,v+.05)
+  const wide=u>v,len=Math.max(u,v)
+  const stripe=(paint,offset,y,w,h,d)=>box(g,paint,x+(wide?offset:0),y,z+(wide?0:offset),wide?w:d,h,wide?d:w)
+  stripe(trim,0,.27,len,.52,.5)
+  stripe(trim,0,3.32,len,.12,.5)
   if(m===0||m===2){
-   box(g,trim,x,.18,z,u+.08,.34,v+.08)
-   for(let sign of [-1,1]){
-    let wide=u>v,px=x+(wide?0:sign*(u/2+.04)),pz=z+(wide?sign*(v/2+.04):0)
-    box(g,trim,px,1.55,pz,wide?u*.7:.08,1.65,wide?.08:v*.7,true)
-    for(let j of [-1,0,1]){
-     let a=wide?px+j*u*.19:px+sign*.06,b=wide?pz+sign*.06:pz+j*v*.19
-     box(g,m===0?'#23305c':'#5696a8',a,1.55,b,wide?u*.17:.08,1.23,wide?.08:v*.17,true)
-     box(g,c,a+(wide?0:sign*.05),1.13,b+(wide?sign*.05:0),wide?.43:.05,.06,wide?.05:.43)
-     if(m===0)for(let n=0;n<4;n++){
-      const offset=Math.sin(j*21+n*9)*.24
-      ball(g,'!#ecfaff',a+(wide?offset:sign*.056),1.7+.29*Math.sin(n*23+j),b+(wide?sign*.056:offset),.025+n*.004)
-     }
-    }
-   }
-  }
-  if(m===1){
-   for(let j=0;j<Math.max(u,v)-1;j++)for(let k=0;k<3;k++)box(g,[gold,'#cd6684','#70b1a4'][(j+k)%3],x+(u>v?j-u/2+1:0),.64+k*.94,z+(u>v?0:j-v/2+1),u>v?.71:1.12,.74,u>v?1.12:.71)
-  }else if(m===4){
-   for(let j=0;j<Math.max(u,v)-1;j++){let a=cyl(g,cream,x+(u>v?j-u/2+1:0),1.4,z+(u>v?0:j-v/2+1),.28,1.86);a.rotation[u>v?'x':'z']=Math.PI/2}
-   box(g,pink,x,2,z,1.3,1.2,1.3,true);box(g,gold,x,2,z,.24,1.23,1.35)
+   stripe(trim,0,1.97,len*.74,1.62,.46)
+   stripe(m===0?'#252956':'#447b97',0,1.97,len*.65,1.36,.48)
+   stripe(c,0,1.48,len*.4,.065,.5)
+  }else if(m===1){
+   for(let j=-1;j<=1;j++)stripe(j?gold:'#8c365f',j*len*.31,1.9,j?.11:len*.48,2.66,.48)
+  }else if(m===3){
+   for(const y of [1,2.75])stripe(cream,0,y,len,.14,.49)
+   stripe('#41629a',0,1.91,len,1.63,.46)
+  }else{
+   for(let j=-1;j<=1;j++)stripe([pink,gold,cream][j+1],j*len*.28,1.85,len*.23,1.35,.52)
   }
  }
  for(let sign of [-1,1])for(let z=-h+2;z<h;z+=4){
@@ -1667,28 +1848,7 @@ function buildMap(m){
  }
  if(m===1){for(let j of [-7,0,7]){cyl(g,gold,0,6,j,.06,3);ring(g,gold,0,4.6,j,1.1,true);for(let k=0;k<6;k++)ball(g,'!#ffd387',Math.sin(k*1.05),4.93,j+Math.cos(k*1.05),.13,.26,.13)}}
  if(m===2||m===4)for(let x=-15;x<=15;x+=6){const a=cyl(g,m===4?pink:trim,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
- for(const [name,x,z] of spots){
-  const paint=[['#385382','#6196c1'],['#7f304f','#e5ae62'],['#579791','#c9fff2'],['#8a5535','#ffe4b6'],['#ff9470','#fff5a2']][m]
-  box(g,paint[0],x,.016,z,5.6,.018,5.6,true)
-  for(let sign of [-1,1]){
-   box(g,paint[1],x+2.61*sign,.026,z,.07,.015,5.29)
-   box(g,paint[1],x,.026,z+2.61*sign,5.29,.015,.07)
-  }
- }
- if(m===0||m===2){
-  for(let sign of [-1,1]){
-   for(let i=0;i<10;i++){
-    const dx=sign*(3.7+i*.86)
-    box(g,c,dx,.021,-2.3,.47,.027,.09)
-    box(g,c,dx,.021,2.3,.47,.027,.09)
-   }
-  }
- }
- if(m===1){
-  box(g,'#90274e',0,.028,0,11,.017,3.7)
-  for(let sign of [-1,1])box(g,gold,0,.042,1.7*sign,11,.01,.08)
- }
- cyl(g,trim,0,.06,0,2.52,.09);ring(g,'!#ffde65',0,.13,0,2.38,true);cyl(g,pink,0,.14,0,.59,.14)
+ furnishDeck(g,m,trim,wall)
  spots.forEach(([,x,z],i)=>station(g,m,i,x,z,accent))
  batch(g)
  syncShadows()
@@ -1783,7 +1943,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 addEventListener('appinstalled',()=>{installEvent=null;if(modal==='settings')settings()})
 function info(){
  const ctl=isMobileUI()?'Use the left joystick to move and swipe the right side to look around. Tap glowing action buttons to interact.':'Move with WASD or Arrow keys. Drag to orbit, scroll to zoom. Press C to recenter, E to interact, R to report, M for meeting, and F for fullscreen.'
- dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by completing all tasks or voting out the imposter. Only living crew tasks are required. Ghosts can still finish missions for XP. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a meeting.</p><p><b>Imposter</b> can fake tasks, cut the lights and eliminate neighbors. Eliminate every opponent or survive 15 minutes to win. A voted-out Jester also earns a personal win at the end.</p><p>Any living player can call a vote from anywhere after cooldown, or report a fallen player immediately. Choose one living suspect or skip within 45 seconds. The most votes decide. Missing votes do not count. Ties and a winning skip eject nobody. Keep personal information out of chat.</p>')
+ dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by completing all tasks or voting out the imposter. Only living crew tasks are required. Ghosts can still finish missions for XP. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a meeting.</p><p><b>Imposter</b> can fake tasks, cut the lights and eliminate neighbors. Eliminate every opponent or survive 15 minutes to win. A voted-out Jester also earns a personal win at the end.</p><p>The blue portal in the central hall leads to Room 1. Each room links to the next or previous number. Walk through doors to return to the hall. Every role travels the same way. Only nearby bodies in your line of sight can be reported. Living players can still call a vote anywhere after cooldown. Choose one living suspect or skip within 45 seconds. The most votes decide. Missing votes do not count. Ties and a winning skip eject nobody. Keep personal information out of chat.</p>')
 }
 function selectMap(){
  const edit=!!room
@@ -1941,13 +2101,13 @@ async function play(forceUI=false){
   avatar=people[u];if(!forceUI){following.copy(avatar.position);recenter()}
   const mob=isMobileUI()
   syncBodyMode()
-  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill hidePhone">'+maps[s.map][0]+'</span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
+  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill" id="locationName"></span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>P</kbd> Portal</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
   if(mob){$('mission').style.pointerEvents='none';bindStick();bindCamPad()}
   if(!forceUI){
    me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
    if(s.event)toast(s.event)
    api('self').then(info=>{if(screen!=='play')return;me=info
-    if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. Walk to mint dots on the map.</small>'+btn('close','Let’s go','play','gold'),false,true)}
+    if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. Mint dots mark missions. Blue rings are portals for every role.</small>'+btn('close','Let’s go','play','gold'),false,true)}
    }).catch(e=>toast(e.message))
   }else{actionKey='';hudCache={}}
  }
@@ -1963,9 +2123,10 @@ async function play(forceUI=false){
   const q=s.players[v],a=people[v]
   if(!a)continue
   if(a.userData.label&&a.userData.label.el.textContent!==q.name)a.userData.label.el.textContent=q.name
-  a.visible=!q.dead||p.dead;a.userData.head.scale.setScalar(q.dead?.74:1)
+  if(v!==u)a.visible=(!q.dead||p.dead)&&inSight(s.map,avatar.position,q,14);a.userData.head.scale.setScalar(q.dead?.74:1)
   if(s.bodies?.[v]&&!bodies[v]){
    const {x,z}=s.bodies[v],bg=bodies[v]=group(actors,x,0,z)
+   bg.visible=inSight(s.map,avatar.position,s.bodies[v],14)
    const bModel=puff(bg,{...q.look,face:0},false);bModel.scale.setScalar(.66)
    bModel.rotation.x=Math.PI*.48;bModel.position.set(0,.22,-.32)
    if(bModel.children[0])bModel.children[0].visible=false
@@ -1974,12 +2135,7 @@ async function play(forceUI=false){
   }
   if(bodies[v]&&!s.bodies?.[v]){wipe(bodies[v]);actors.remove(bodies[v]);delete bodies[v]}
  }
- const progKey=s.progress+'/'+s.total
- if(hudCache.progKey!==progKey){
-  hudCache.progKey=progKey
-  $('progress').textContent='Missions · '+s.progress+' / '+s.total
-  $('bar').style.width=100*s.progress/Math.max(1,s.total)+'%'
- }
+
 }
 const left=t=>Math.max(0,Math.ceil((t-clock())/1000))
 let miniBg=null,miniBgMap=-1,hudCache={}
@@ -1989,13 +2145,68 @@ function getMiniBg(m){
  const c=miniBg.getContext('2d'),[,,w,h,,walls]=maps[m],scale=144/Math.max(w,h)
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,320,320);c.translate(160,160);c.scale(scale,scale)
  c.fillStyle='#ffffff20';c.fillRect(-w,-h,w*2,h*2)
+ for(const p of maps[m][6].pads){
+  c.fillStyle=p.id===hubId?'#9762ee66':'#939fee30'
+  c.fillRect(p.cx-5,p.cz-5,10,10)
+  if(p.number){
+   c.fillStyle='#fff';c.font='bold 3.5px sans-serif';c.textAlign='center';c.textBaseline='middle'
+   c.fillText(p.number,p.cx+2*Math.sign(p.cx),p.cz-2*Math.sign(p.cz))
+  }
+ }
  c.fillStyle='#bab2dd';for(let [x,z,a,b] of walls)c.fillRect(x-a/2,z-b/2,a,b)
  miniBgMap=m;return miniBg
+}
+function roomLabel(pad){
+ return !pad?'Passage':pad.number?pad.number+' · '+pad.name:pad.name
+}
+let warping=false
+function portalMenu(){
+ if(screen!=='play'||!avatar||!me||warping)return
+ const pad=padAt(s.map,avatar.position)
+ if(!pad)return toast('Step onto a glowing blue portal.')
+ const {pads}=maps[s.map][6]
+ const tiles=pads.filter(dest=>linked(pad,dest)).sort((a,b)=>a.number-b.number).map(({id,number,name})=>{
+  const direction=number<pad.number?'Previous room':'Next room'
+  return '<button class="destination" data-do="warp:'+id+'"><b>'+String(number).padStart(2,'0')+'</b><span><small>'+direction+'</small>'+esc(name)+'</span></button>'
+ }).join('')
+ dialog('portal','Portal','<div class="routeNote">From '+esc(roomLabel(pad))+'</div><div class="routeList">'+tiles+'</div><small class="routeNote">4s recharge · Walk back to the central hall</small>')
+ pop.querySelector('.destination')?.focus({preventScroll:true})
+}
+async function travel(to){
+ if(warping||modal!=='portal'||screen!=='play')return
+ const rid=room,epoch=round,who=user.uid
+ if(!portalTrip(s.map,avatar.position,to,clock()))throw Error('Portal unavailable. Step closer or wait for recharge.')
+ warping=true;releaseKeys()
+ try{
+  // Wait for the final walking packet before checking the departure point.
+  if(sending)await pendingMove
+  if(room!==rid||screen!=='play'||round!==epoch||modal!=='portal')return
+  const from=avatar.position
+  if(dist(from,lastSent)>.02)await sendMove(from,false,performance.now())
+  if(room!==rid||screen!=='play'||round!==epoch||modal!=='portal')return
+  const dest=await api('portal',{to,round:epoch})
+  if(room!==rid||screen!=='play'||round!==epoch||user?.uid!==who)return
+  avatar.position.set(dest.x,0,dest.z);avatar.rotation.y=dest.yaw
+  following.copy(avatar.position);recenter()
+  lastSent={x:dest.x,z:dest.z,yaw:dest.yaw}
+  moving=false;pendingStop=false;actionKey='';hudCache.miniKey=''
+  if(modal==='portal')close()
+  for(const l of labels){l.visAt=-Infinity;l.el.hidden=l.hid=true}
+  $('world').animate?.([{opacity:.55},{opacity:1}],{duration:220})
+  toast(roomLabel(maps[s.map][6].pads[to]))
+  lastHUD=-Infinity
+ }finally{warping=false}
 }
 function hud(){
  if(!avatar||!me||!$('actions')||!s?.players?.[user.uid])return
  const u=user.uid,p=s.players[u],at=avatar.position,nowC=clock(),seconds=left(s.started+900000),dark=s.dark>nowC&&me.role!=='Imposter'&&!p.dead
  const timeStr=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+ const count=me.done.length,goal=maps[s.map][4].length
+ if(hudCache.progKey!==count){
+  hudCache.progKey=count
+  $('progress').textContent='Missions · '+count+' / '+goal
+  $('bar').style.width=100*count/goal+'%'
+ }
  const roleStr=p.dead?'Ghost':me.role
  if(hudCache.time!==timeStr){$('time').textContent=timeStr;hudCache.time=timeStr}
  if(hudCache.role!==roleStr){$('role').textContent=roleStr;hudCache.role=roleStr}
@@ -2010,26 +2221,32 @@ function hud(){
   if(v===u)continue
   const q=s.players[v];if(q.dead)continue
   const dx=q.x-at.x,dz=q.z-at.z,d2=dx*dx+dz*dz
-  if(d2<targetD&&clearLine(s.map,at,q,0)){targetD=d2;target=v}
+  if(d2<targetD&&inSight(s.map,at,q,2.83)){targetD=d2;target=v}
  }
  const bMap=s.bodies
  if(bMap)for(const v in bMap){
   const q=bMap[v],dx=q.x-at.x,dz=q.z-at.z,d2=dx*dx+dz*dz
-  if(d2<bodyD&&clearLine(s.map,at,q,0)){bodyD=d2;body=v}
+  if(d2<bodyD&&inSight(s.map,at,q,2.94)){bodyD=d2;body=v}
  }
  const spots=maps[s.map][4],done=me.done
  let spotIdx=-1
  for(let j=0;j<spots.length;j++){
-  if(done.includes(j))continue
+  if(j!==zoneAt(s.map,at)||done.includes(j))continue
   const dx=spots[j][1]-at.x,dz=spots[j][2]-at.z
   if(dx*dx+dz*dz<3.1*3.1){spotIdx=j;break}
  }
  let aa=''
  const add=(id,label,k,c='primary',cool=0)=>aa+=btn(id,cool?label+' '+cool:label,k,c,cool?'disabled':'')
+ const zone=zoneAt(s.map,at),pad=padAt(s.map,at)
+ if(hudCache.zone!==zone){
+  $('locationName').textContent=roomLabel(maps[s.map][6].pads[zone])
+  hudCache.zone=zone
+ }
+ if(pad)add('portal','Portal','star','portalButton',left((p.warpAt||0)+portalCooldown))
  const cd=left(me.next)
  if(spotIdx>=0&&(!p.dead||good()))add('begin:'+spotIdx,good()?'Mission':'Fake task','star','gold')
  if(!p.dead){
-  const report=body||Object.keys(bMap||{})[0]
+  const report=body
   if(rtdbAlive(s).length>1){
    if(report)add('report:'+report,'Report body','bell','gold')
    else add('alarm','Call vote','bell','',left(s.alarm))
@@ -2051,7 +2268,10 @@ function hud(){
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,320,320);ctx.drawImage(getMiniBg(s.map),0,0)
  ctx.translate(160,160);ctx.scale(scale,scale)
  const point=(x,z,c,r)=>{ctx.beginPath();ctx.arc(x,z,r,0,tau);ctx.fillStyle=c;ctx.fill()}
- point(0,0,'#ff8aba',1)
+ for(const pad of maps[s.map][6].pads){
+  point(pad.x,pad.z,'#8febff',1.16)
+  point(pad.x,pad.z,'#543895',.61)
+ }
  for(let j=0;j<spots.length;j++)point(spots[j][1],spots[j][2],done.includes(j)?'#6a6b90':'#61ffcc',1.19)
  ctx.translate(at.x,at.z);ctx.rotate(-yaw);ctx.fillStyle='#ffdf6b';ctx.beginPath();ctx.moveTo(0,-2.1);ctx.lineTo(-1.25,1.32);ctx.lineTo(1.25,1.32);ctx.fill();point(0,0,'#fff',.73)
 }
@@ -2160,12 +2380,14 @@ canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;applyGfx()
 canvas.onwheel=e=>magnify(Math.sign(e.deltaY)*.55)
 const triggerBtn=sel=>{const b=document.querySelector(sel);if(b&&!b.disabled)b.click()}
 onkeydown=e=>{
+ if(modal==='portal'&&e.code==='Escape'&&!warping)return close()
  if(updateBlocked||e.repeat||modal||!$('logDrawer').hidden||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return
  keys.add(e.code)
  if(e.code==='KeyC')recenter()
  else if(e.code==='KeyF'&&document.fullscreenEnabled)document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})
  else if(screen==='play'){
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&avatar?.userData?.grounded&&!s?.players?.[user.uid]?.dead){avatar.userData.jumpV=5.4;avatar.userData.grounded=false}
+  else if(e.code==='KeyP')triggerBtn('#actions button[data-do=portal]')
   else if(e.code==='KeyE')triggerBtn('#actions button[data-do^="begin:"],#actions button[data-do^="protect:"],#actions button[data-do^="revive:"],#actions button[data-do^="kill:"]')
   else if(e.code==='KeyR')triggerBtn('#actions button[data-do^="report:"],#actions button[data-do=alarm]')
   else if(e.code==='KeyM')triggerBtn('#actions button[data-do=alarm],#actions button[data-do^="report:"]')
@@ -2193,11 +2415,12 @@ function camera(dt){
  if(cam.zoom!==targetZoom){cam.zoom=targetZoom;cam.updateProjectionMatrix()}
  avatar.visible=reach>1.27
 }
+let pendingMove
 function sendMove(pos,walk,t){
  moving=walk;pendingStop=false;lastWrite=t;sending=true
  const mark=round,rid=room,packet={x:+pos.x.toFixed(3),z:+pos.z.toFixed(3),yaw:+avatar.rotation.y.toFixed(3)}
  lastSent=packet;lastRtdbWriteAt=clock()
- api('move',packet).then(data=>{
+ return pendingMove=api('move',packet).then(data=>{
   if(data.correct&&room===rid&&mark===round&&screen==='play'){
    pos.set(data.correct.x,0,data.correct.z)
    lastSent={x:data.correct.x,z:data.correct.z,yaw:data.correct.yaw??avatar.rotation.y}
@@ -2207,7 +2430,7 @@ function sendMove(pos,walk,t){
 function motion(dt,t){
  const pos=avatar.position,m=s.map
  let dx=0,dz=0
- if(!modal){
+ if(!modal&&!warping){
   const h=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
   const v=stick.z+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
   const k=Math.max(1,Math.hypot(h,v)),cy=Math.cos(yaw),sy=Math.sin(yaw)
@@ -2223,7 +2446,7 @@ function motion(dt,t){
  }else if(moving)pendingStop=true
  const moveGap=rtdbDirect?125:90
  const movedDelta=dist(pos,lastSent)>.025||Math.abs(Math.atan2(Math.sin(avatar.rotation.y-(lastSent.yaw||0)),Math.cos(avatar.rotation.y-(lastSent.yaw||0))))>.035
- if(!sending&&((pendingStop&&t-lastWrite>60)||(t-lastWrite>moveGap&&(walk||moving||movedDelta)))){
+ if(!warping&&!sending&&((pendingStop&&t-lastWrite>60)||(t-lastWrite>moveGap&&(walk||moving||movedDelta)))){
   sendMove(pos,walk,t)
  }
  const posLerp=1-Math.exp(-dt*13),yawLerp=1-Math.exp(-dt*16),renderAt=t-105,headCut=opt.preset==='low'?14:20
@@ -2232,7 +2455,6 @@ function motion(dt,t){
   const a=people[v],p=s.players[v],self=v===uid
   if(!p)continue
   if(!self){
-   a.visible=(!p.dead||s.players[uid].dead)&&a.position.distanceToSquared(pos)<headCut*headCut
    const buf=remoteBuf.get(v)
    let tx=p.x,tz=p.z,ty=p.yaw
    if(buf&&buf.length>=2){
@@ -2252,6 +2474,10 @@ function motion(dt,t){
     a.rotation.y+=Math.atan2(Math.sin(ty-a.rotation.y),Math.cos(ty-a.rotation.y))*yawLerp
    }
   }
+  if(!self){
+   const range=s.dark>clock()&&me?.role!=='Imposter'&&!s.players[uid].dead?3.2:headCut
+   a.visible=(!p.dead||s.players[uid].dead)&&sameZone(m,pos,p)&&inSight(m,pos,a.position,range)
+  }
   if(!a.visible)continue
   const u=a.userData
   const movingHere=self?walk:p.anim==='walk'
@@ -2263,10 +2489,12 @@ function motion(dt,t){
   const animMode=p.dead?'dead':(self&&!u.grounded)?(u.jumpV>0?'jump':'fall'):movingHere?(u.runMix>.42?'run':'walk'):'idle'
   animatePuff(a,animMode,t,dt)
  }
+ const zone=zoneAt(m,pos),vision=s.dark>clock()&&me?.role!=='Imposter'&&!s.players[uid].dead?3.2:14
+ for(const v in bodies)bodies[v].visible=!!s.bodies?.[v]&&inSight(m,pos,s.bodies[v],vision)
  camera(dt);cam.updateMatrixWorld()
  for(let li=0;li<labels.length;li++){
   const l=labels[li]
-  if(l.src&&!l.src.visible){if(!l.hid){l.el.hidden=true;l.hid=true};continue}
+  if((l.zone!==undefined&&zone!==l.zone)||(l.src&&!l.src.visible)){if(!l.hid){l.el.hidden=true;l.hid=true};continue}
   const v=l.at()
   if(!v||v.distanceTo(cam.position)>=15){if(!l.hid){l.el.hidden=true;l.hid=true};continue}
   if(t-l.visAt>100){
@@ -2369,6 +2597,7 @@ function watch(id){
     if(v===uid)continue
     const q=s.players[v]
     let b=remoteBuf.get(v);if(!b){b=[];remoteBuf.set(v,b)}
+    if(b.length&&Math.hypot(q.x-b[b.length-1].x,q.z-b[b.length-1].z)>4.5)b.length=0
     const st=q.mvAt||0,last=b[b.length-1]
     if(!last||last.x!==q.x||last.z!==q.z||last.yaw!==q.yaw||last.rawMvAt!==st){
      b.push({t:rxNow,rawMvAt:st,x:q.x,z:q.z,yaw:q.yaw});if(b.length>6)b.shift()
@@ -2612,6 +2841,8 @@ async function act(id){
   case 'confirmLeave':return dialog('exit','Leave room?','<p>'+(s.phase==='lobby'?'You can join again while the room is open.':'Leaving a live game forfeits your rewards.')+'</p>'+btn('leave','Leave room','back','rose')+btn('cancel','Stay'))
   case 'cancel':if(s.phase==='meeting'){screen='';return meeting()}return close()
   case 'leave':return leave()
+  case 'portal':return portalMenu()
+  case 'warp':return travel(i)
   case 'begin':return mission(i)
   case 'wire':{
    if(!task||task.submitting)return
@@ -2648,7 +2879,7 @@ async function act(id){
 }
 document.addEventListener('click',async e=>{
  const el=e.target.closest('button[data-do]');if(!el||el.disabled)return
- const id=el.dataset.do,lock=/^(guest|google|map:|public|enter|start|ready|save|leave|vote:|kill:|revive:|protect:|alarm|report:|begin:|submit|dark)/.test(id)
+ const id=el.dataset.do,lock=/^(guest|google|map:|public|enter|start|ready|save|leave|vote:|warp:|kill:|revive:|protect:|alarm|report:|begin:|submit|dark)/.test(id)
  if(lock&&busy)return
  if(lock){busy=true;el.disabled=true}
  try{await act(id)}catch(e){if(e.name!=='AbortError')toast(e.message);else if(id!=='invite')toast('Connection timed out. Try again.')}
@@ -3127,7 +3358,7 @@ function processRtdbEvent(id,evId,ev){
    }
    if(ev.op==='alarm'||ev.op==='report'){
     const reported=ev.op==='report'?ev.target:''
-    if(ev.op==='report'?!Object.hasOwn(st.bodies||{},reported):t<(st.alarm||0))return await consume()
+    if(ev.op==='report'?(!Object.hasOwn(st.bodies||{},reported)||!inSight(st.map,actor,st.bodies[reported],3.5)):t<(st.alarm||0))return await consume()
     return await consume({},{phase:'meeting',caller:ev.u,reported,until:t+45000,dark:0,voted:null,bodies:null})
    }
    const own='secrets/'+ev.u,sec=await read(own)
@@ -3141,11 +3372,11 @@ function processRtdbEvent(id,evId,ev){
    const other='secrets/'+v,player='live/players/'+v,body='live/bodies/'+v
    if(ev.op==='revive'){
     const pos=st.bodies?.[v]
-    if(sec.role!=='Reviver'||sec.revived||!pos||dist(actor,pos)>3.4)return await consume()
+    if(sec.role!=='Reviver'||sec.revived||!pos||!inSight(st.map,actor,pos,3.4))return await consume()
     return await consume({[own+'/revived']:true,[own+'/next']:t+12000,[other+'/shield']:t+6000,
      [player+'/dead']:false,[player+'/x']:pos.x,[player+'/z']:pos.z,[body]:null})
    }
-   if(target.dead||dist(actor,target)>3.2||!clearLine(st.map,actor,target,0))return await consume()
+   if(target.dead||!inSight(st.map,actor,target,3.2))return await consume()
    if(ev.op==='protect'&&sec.role==='Doctor')return await consume({[other+'/shield']:t+16000,[own+'/next']:t+28000})
    if(ev.op!=='kill'||sec.role!=='Imposter')return await consume()
    const victim=await read(other)
@@ -3474,6 +3705,14 @@ async function rtdbApi(op,f={}){
   if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'play',updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'start'))
   return {time:Date.now()}
  }
+ if(op==='portal'){
+  if(st.phase!=='play'||f.round!==st.round)throw Error('Round changed')
+  const trip=portalTrip(st.map,st.players[uid],f.to,t,Object.keys(st.players).sort().indexOf(uid))
+  if(!trip)throw Error('Stand on a ready portal and choose another room')
+  await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{...trip,lastSeen:serverTimestamp()})
+  localChallenge=null
+  return trip
+ }
  if(op==='move'){
   const {x,z,yaw}=f
   if(![x,z,yaw].every(Number.isFinite)||Math.abs(x)>25||Math.abs(z)>25||Math.abs(yaw)>7)return {time:Date.now()}
@@ -3483,7 +3722,7 @@ async function rtdbApi(op,f={}){
  }
  if(op==='begin'){
   const station=maps[st.map][4][f.i]
-  if(st.phase!=='play'||!station||me?.done?.includes(f.i)||Math.hypot(st.players[uid].x-station[1],st.players[uid].z-station[2])>3.9)throw Error('Move closer to an unfinished mission')
+  if(st.phase!=='play'||!station||zoneAt(st.map,st.players[uid])!==f.i||me?.done?.includes(f.i)||Math.hypot(st.players[uid].x-station[1],st.players[uid].z-station[2])>3.9)throw Error('Move closer to an unfinished mission')
   const sequence=Array.from({length:5},()=>Math.floor(Math.random()*4))
   localChallenge={i:f.i,t:Date.now(),sequence,round:st.round}
   return {time:Date.now(),sequence}
@@ -3491,7 +3730,7 @@ async function rtdbApi(op,f={}){
  if(op==='task'){
   const c=localChallenge;localChallenge=null
   if(!c||c.i!==f.i||c.round!==st.round||Date.now()-c.t<1450||JSON.stringify(f.answer)!==JSON.stringify(c.sequence))throw Error('Retry the mission')
-  if(st.phase!=='play'||st.doneKeys?.[uid+'_'+f.i])throw Error('Mission already counted or round closed')
+  if(st.phase!=='play'||zoneAt(st.map,st.players[uid])!==f.i||st.doneKeys?.[uid+'_'+f.i])throw Error('Mission already counted or round closed')
   const nextDone=[...new Set([...(me?.done||[]),f.i])]
   const patch={['live/doneKeys/'+uid+'_'+f.i]:true,['secrets/'+uid+'/done']:nextDone}
   if(rtdbCrew(me.role)&&!st.players[uid].dead)patch['live/progress']=increment(1)

@@ -1,3 +1,11 @@
+# Puffy Panic 1.4.0 review
+
+Each of the five maps has 12 numbered mission rooms around a central hall. Follow the blue pads with P or tap Portal. The hall sends players to Room 1. Numbered rooms connect only to their immediate numerical neighbours, with no wraparound. Walk back through the doors to reach the hall. Each trip starts a four-second cooldown. Landing positions depend on roster order and work the same way for every role.
+
+During play, room boundaries and sight lines limit visibility of players, labels and bodies. Report and revive require proximity and a visible body. Anyone alive can call a vote after cooldown. People in the same room may witness a kill. Firebase clients still receive shared match state, so these visual limits do not hide information from modified clients.
+
+Run npm run build for mission reachability, portal routing, cooldowns, landing positions, sight lines and match rules. Use matching client versions for all players. The Firebase staging checks below remain required before promotion.
+
 # Puffy Panic 1.3.1 review
 
 Publish the compatible Realtime Database rules before promoting this client. Compare database.rules.json with the live rules first. The earlier six-task and 40-total limits can reject mission progress, results, or five-player starts. This version accepts up to 12 missions per crew member, 48 team missions and 120 XP. It keeps existing history and profile keys.

@@ -1,10 +1,10 @@
 {
-  "currentVersion": "1.3.1",
-  "latestVersion": "1.3.1",
-  "minSupportedVersion": "1.3.1",
+  "currentVersion": "1.4.0",
+  "latestVersion": "1.4.0",
+  "minSupportedVersion": "1.4.0",
   "mandatory": true,
-  "title": "Last Puff Standing",
+  "title": "Puff Portals",
   "description": "Install the latest Puffy Panic build before joining a room.",
-  "releaseNotes": "12 missions per map, votes from anywhere, and one-on-one final showdowns.",
+  "releaseNotes": "Explore 12 enclosed mission rooms and a central hub per map. All roles can travel between consecutive rooms. The hub leads to Room 1.",
   "updateUrl": "/"
 }

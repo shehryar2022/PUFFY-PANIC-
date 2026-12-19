@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.3.1',latestVersion:'1.3.1',minSupportedVersion:'1.3.1',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.4.0',latestVersion:'1.4.0',minSupportedVersion:'1.4.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -154,27 +154,145 @@ function voteTarget(living,votes){
  const [[top,count]=[],second]=[...tally].sort((a,b)=>b[1]-a[1])
  return top&&top!=='skip'&&count!==second?.[1]?top:null
 }
+// Perimeter rooms have walkable doors to their neighbours and to the inner hall.
+// The same geometry drives movement, sight, portal placement and both transports.
+const deckCells=[0,1,2,3,7,11,15,14,13,12,8,4]
+const hubId=12,portalCooldown=4000
+function buildDeck(name,accent,tasks,order,style){
+ const walls=[],doors=[],pads=[],spots=[],cells=Array(16).fill(hubId)
+ const size=11,half=22
+ for(let k=0;k<12;k++){
+  const cell=deckCells[k],i=order[k],col=cell%4,row=cell>>2
+  const cx=(col-1.5)*size,cz=(row-1.5)*size
+  const sx=Math.sign(cx),sz=Math.sign(cz)
+  cells[cell]=i
+  spots[i]=[tasks[i][0],cx-1.8*sx,cz-1.8*sz,tasks[i][1]]
+  pads[i]={id:i,number:(k+11)%12+1,name:tasks[i][0],cell,cx,cz,x:cx+2.35*sx,z:cz+2.35*sz,yaw:Math.atan2(-sx,-sz)}
+ }
+ pads.push({id:hubId,number:0,name:['Launch Hall','Grand Hall','Atrium','Promenade','Clock Plaza'][style],cell:-1,cx:0,cz:0,x:0,z:0,yaw:0})
+ function divider(x,z,vertical,length,open,offset=0){
+  const axis=(shift,len)=>walls.push(vertical?[x,z+shift,.42,len]:[x+shift,z,len,.42])
+  if(!open){axis(0,length);return}
+  const gap=1.85
+  const left=length/2+offset-gap,right=length/2-offset-gap
+  axis((left-length)/2,left);axis((length-right)/2,right)
+  doors.push([x+(vertical?0:offset),z+(vertical?offset:0),vertical,gap])
+ }
+ for(let i=1;i<=3;i++)for(let j=0;j<4;j++){
+  const rim=j===0||j===3
+  if(!rim&&i===2)continue
+  const line=i*size-half,mid=(j-1.5)*size
+  const offset=((i+j+style)%2?1:-1)*.65
+  divider(line,mid,true,size,!rim||i!==2||style%2===0,offset)
+  divider(mid,line,false,size,!rim||i!==2||style%2===1,-offset)
+ }
+ // Sheltered hub with four archways and an outer walkway.
+ for(const side of [-6,6]){
+  divider(side,0,true,12,true)
+  divider(0,side,false,12,true)
+ }
+ return [name,accent,half,half,spots,walls,{pads,cells,doors}]
+}
+function zoneAt(m,p){
+ const col=Math.floor((p.x+22)/11),row=Math.floor((p.z+22)/11)
+ if(col<0||col>3||row<0||row>3)return -1
+ const id=maps[m][6].cells[row*4+col]
+ return id===hubId&&Math.max(Math.abs(p.x),Math.abs(p.z))>6?13:id
+}
+function sameZone(m,a,b){
+ const zone=zoneAt(m,a)
+ return zone>=0&&zone===zoneAt(m,b)
+}
+function inSight(m,a,b,range){
+ const x=a.x-b.x,z=a.z-b.z
+ return x*x+z*z<=range*range&&sameZone(m,a,b)&&clearLine(m,a,b,0)
+}
+function padAt(m,p,radius=2){
+ const pad=maps[m][6].pads[zoneAt(m,p)]
+ return pad&&Math.hypot(pad.x-p.x,pad.z-p.z)<=radius?pad:null
+}
+function linked(from,to){
+ return to.number>0&&Math.abs(from.number-to.number)===1
+}
+function portalTrip(m,p,to,t,seat=0){
+ const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m][6].pads[to]
+ if(!from||!pad||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
+ const angle=seat*Math.PI*2/5
+ const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
+ if(solid(m,x,z))return null
+ return {x,z,yaw:Math.atan2(pad.cx-x,pad.cz-z),anim:'idle',mvAt:t,warpAt:t}
+}
 const maps=[
- ['Space Station','#72e9ff',16,14,[
- ['Reactor',0,-11,'Restart core'],['Medical',-12,-8,'Scan vitals'],['Security',12,-8,'Decrypt footage'],['Electrical',-12,9,'Route power'],['Oxygen Control',12,9,'Balance oxygen'],
- ["Airlock",-3,-6,"Seal hatch"],["Observatory",3,-6,"Align telescope"],["Docking Bay",-12,-4,"Secure clamps"],["Cargo Bay",12,4,"Index cargo"],["Thrusters",-3,11,"Balance thrust"],["Comms",3,11,"Tune beacon"],["Solar Array",8,-4,"Track sunlight"]],
- [[-6,-10,1,8],[6,-10,1,8],[-11,0,10,1],[11,0,10,1],[-5,10,1,8],[5,10,1,8],[0,7,4,1]]],
- ['Haunted Mansion','#fcb1da',15,15,[
- ['Library',-11,-11,'Sort volumes'],['Basement',-11,11,'Light candles'],['Bedrooms',11,-11,'Seal nightmares'],['Kitchen',11,11,'Mix potion'],['Secret Laboratory',0,-10,'Decode runes'],
- ["Attic",-2,-13,"Open trunk"],["Chapel",3,-8,"Tune chimes"],["Portrait Hall",-11,-6,"Restore portraits"],["Gallery",10,-6,"Match frames"],["Parlor",-11,2,"Wind clock"],["Dining Room",11,2,"Set table"],["Crypt",0,6,"Unlock tomb"]],
- [[-6,-11,1,8],[6,-11,1,8],[0,-5,6,1],[-12,-2,6,1],[12,-2,6,1],[-7,6,1,7],[7,6,1,7],[-12,5,6,1],[12,5,6,1],[0,10,6,2]]],
- ['Secret Laboratory','#66ffd2',18,12,[
- ['Chemical Lab',-14,-8,'Blend reagents'],['Specimen Room',-7,8,'Stabilize pods'],['Medical',0,-9,'Read pulse'],['Generator',14,-8,'Charge coils'],['Computer Lab',12,8,'Patch system'],
- ["Freezer",-14,-4,"Cool samples"],["Scanner",-7,-8,"Calibrate scanner"],["Air Filter",6,-8,"Flush vents"],["Centrifuge",14,-3,"Spin tubes"],["Greenhouse",-14,8,"Water sprouts"],["Incubator",-3,5,"Warm cultures"],["Microscope",6,8,"Focus lens"]],
- [[-10,-8,1,8],[9,-8,1,8],[-14,2,8,1],[14,2,8,1],[2,7,1,10],[-3,-5,1,4],[4,-5,1,4],[-10,6,1,4]]],
- ['Luxury Cruise Ship','#ffd36c',12,21,[
- ['Passenger Deck',-8,-8,'Check tickets'],['Kitchen',8,-8,'Plate dessert'],['Swimming Pool',-8,8,'Clean filter'],['Engine Room',0,18,'Prime turbines'],['Control Bridge',0,-18,'Plot course'],
- ["Radio Room",-7,-17,"Transmit signal"],["Radar",7,-17,"Scan horizon"],["Lifeboats",-8,-3,"Load supplies"],["Galley",8,-3,"Stock pantry"],["Laundry",-3,6,"Sort linens"],["Propeller",-7,17,"Clear intake"],["Water Pump",7,17,"Drain bilge"]],
- [[-8,-13,8,1],[8,-13,8,1],[-4,-7,1,6],[4,-7,1,6],[-8,13,8,1],[8,13,8,1],[3,7,8,6]]],
- ['Toy Factory','#ff9d79',19,14,[
- ['Production Floor',-15,-10,'Assemble toys'],['Packaging',0,-10,'Wrap gifts'],['Conveyor Room',15,-10,'Sync belt'],['Workshop',-15,10,'Tune robots'],['Control Centre',0,10,'Boot console'],['Storage',15,10,'Sort crates'],
- ["Paint Shop",-12,-5,"Mix colors"],["Mold Press",12,-5,"Shape blocks"],["Assembly",-4,-11,"Fit wheels"],["Quality Lab",4,-11,"Test springs"],["Stuffing",-12,5,"Fill plushies"],["Dispatch",12,5,"Scan parcels"]],
- [[-8,-10,2,8],[8,-10,2,8],[-8,10,2,8],[8,10,2,8],[-14,0,10,2],[14,0,10,2],[0,-6,7,1],[0,6,7,1]]]
+ buildDeck("Space Station","#72e9ff",[
+  ["Reactor","Restart core"],
+  ["Medical","Scan vitals"],
+  ["Security","Decrypt footage"],
+  ["Electrical","Route power"],
+  ["Oxygen Control","Balance oxygen"],
+  ["Airlock","Seal hatch"],
+  ["Observatory","Align telescope"],
+  ["Docking Bay","Secure clamps"],
+  ["Cargo Bay","Index cargo"],
+  ["Thrusters","Balance thrust"],
+  ["Comms","Tune beacon"],
+  ["Solar Array","Track sunlight"]
+ ],[1,5,0,6,2,11,8,4,10,9,3,7],0),
+ buildDeck("Haunted Mansion","#fcb1da",[
+  ["Library","Sort volumes"],
+  ["Basement","Light candles"],
+  ["Bedrooms","Seal nightmares"],
+  ["Kitchen","Mix potion"],
+  ["Secret Laboratory","Decode runes"],
+  ["Attic","Open trunk"],
+  ["Chapel","Tune chimes"],
+  ["Portrait Hall","Restore portraits"],
+  ["Gallery","Match frames"],
+  ["Parlor","Wind clock"],
+  ["Dining Room","Set table"],
+  ["Crypt","Unlock tomb"]
+ ],[0,5,4,6,2,8,10,3,11,1,9,7],1),
+ buildDeck("Secret Laboratory","#66ffd2",[
+  ["Chemical Lab","Blend reagents"],
+  ["Specimen Room","Stabilize pods"],
+  ["Medical","Read pulse"],
+  ["Generator","Charge coils"],
+  ["Computer Lab","Patch system"],
+  ["Freezer","Cool samples"],
+  ["Scanner","Calibrate scanner"],
+  ["Air Filter","Flush vents"],
+  ["Centrifuge","Spin tubes"],
+  ["Greenhouse","Water sprouts"],
+  ["Incubator","Warm cultures"],
+  ["Microscope","Focus lens"]
+ ],[6,2,7,3,8,4,11,10,1,9,5,0],2),
+ buildDeck("Luxury Cruise Ship","#ffd36c",[
+  ["Passenger Deck","Check tickets"],
+  ["Kitchen","Plate dessert"],
+  ["Swimming Pool","Clean filter"],
+  ["Engine Room","Prime turbines"],
+  ["Control Bridge","Plot course"],
+  ["Radio Room","Transmit signal"],
+  ["Radar","Scan horizon"],
+  ["Lifeboats","Load supplies"],
+  ["Galley","Stock pantry"],
+  ["Laundry","Sort linens"],
+  ["Propeller","Clear intake"],
+  ["Water Pump","Drain bilge"]
+ ],[0,5,4,6,1,8,11,3,10,9,2,7],3),
+ buildDeck("Toy Factory","#ff9d79",[
+  ["Production Floor","Assemble toys"],
+  ["Packaging","Wrap gifts"],
+  ["Conveyor Room","Sync belt"],
+  ["Workshop","Tune robots"],
+  ["Control Centre","Boot console"],
+  ["Storage","Sort crates"],
+  ["Paint Shop","Mix colors"],
+  ["Mold Press","Shape blocks"],
+  ["Assembly","Fit wheels"],
+  ["Quality Lab","Test springs"],
+  ["Stuffing","Fill plushies"],
+  ["Dispatch","Scan parcels"]
+ ],[0,8,1,9,2,7,11,5,4,3,10,6],4)
 ];
 const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
 const closet={species:['Bunny','Panda','Cat','Bear','Duck','Sheep'],color:colors,pattern:['Plain','Snow bib','Freckles','Blaze'],eyes:['Sparkle','Ocean','Starry','Happy'],face:['Smile','Cat smile','Wink joy','Playful'],hat:['None','Sprout','Cap','Crown','Halo'],glasses:['None','Round','Shades','Stardust'],accessory:['None','Scarf','Bow tie','Backpack','Headphones'],outfit:['Signature','Pink Hoodie','Sky Hoodie','Royal Cape','Star Hoodie']};
@@ -372,7 +490,7 @@ function resolve(r){
 }
 function game(r,u,b){
  const s=r.s,a=r.a[u],p=s.players[u],t=now(),{op,target,i}=b
- const near=(q,d)=>q&&dist(p,q)<=d&&clearLine(s.map,p,q,0)
+ const near=(q,d)=>q&&inSight(s.map,p,q,d)
  if(op==='self')return secret(r,u)
  if(s.phase==='lobby'){
   if(op!=='start'){check(t-(a.edit||0)>300,'Slow down');a.edit=t}
@@ -400,6 +518,15 @@ function game(r,u,b){
   publish(r);return
  }
  check(s.phase==='play'&&b.round===s.round,'Round changed')
+ if(op==='portal'){
+  const trip=portalTrip(s.map,p,b.to,t,roster(r).sort().indexOf(u))
+  check(trip,'Stand on a ready portal and choose another room')
+  Object.assign(p,trip)
+  Object.assign(a,{moving:t,credit:.65,challenge:null})
+  r.dirty?.delete(u)
+  publish(r)
+  return trip
+ }
  if(op==='move'){
   const {x,z,yaw}=b,d=dist(p,b),budget=Math.min(2.6,a.credit+(t-a.moving)*.0056)
   if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!clearMove(s.map,p,b))return {correct:{x:p.x,z:p.z,yaw:p.yaw}}
@@ -414,7 +541,7 @@ function game(r,u,b){
  }
  if(op==='begin'||op==='task'){
   const station=maps[s.map][4][i]
-  check(Number.isInteger(i)&&station&&!a.done.includes(i)&&dist(p,{x:station[1],z:station[2]})<3.2&&(!p.dead||crew(a)),'Move closer to an unfinished mission')
+  check(Number.isInteger(i)&&station&&zoneAt(s.map,p)===i&&!a.done.includes(i)&&dist(p,{x:station[1],z:station[2]})<3.2&&(!p.dead||crew(a)),'Move closer to an unfinished mission')
   if(op==='begin'){
    const sequence=Array.from({length:5},()=>randomInt(4))
    a.challenge={i,t,sequence,round:s.round}
@@ -427,7 +554,7 @@ function game(r,u,b){
  }else{
   check(!p.dead)
   if(op==='report'){
-   check(Object.hasOwn(s.bodies,target)&&alive(r).length>1)
+   check(Object.hasOwn(s.bodies,target)&&near(s.bodies[target],3.5)&&alive(r).length>1)
    meet(r,u,target)
   }else if(op==='alarm'){
    check(alive(r).length>1&&t>=s.alarm,'Wait for the report cooldown')

@@ -121,8 +121,8 @@ test('both engines keep 1v1 going and end on final kill, ejection or completed t
 })
 
 test('direct host commits one child-level write per action and preserves rejected events',async()=>{
- const players={a:{x:0,z:0},b:{x:1,z:1},c:{x:12,z:7}}
- const s={host:'a',phase:'play',round:1,players,alarm:10,total:24,progress:0}
+ const players={a:{x:0,z:0},b:{x:1,z:1},c:{x:2,z:1}}
+ const s={map:0,host:'a',phase:'play',round:1,players,alarm:10,total:24,progress:0}
  const state={live:s,votes:{a:'b'},chat:{msg:'Hello'},'secrets/a':{role:'Imposter',next:0},'secrets/b':{role:'Citizen',shield:0}}
  const writes=[],errors=[]
  const c={rt:{},room:'id',user:{uid:'a'},s,updateBlocked:false,clock:()=>50000,
@@ -138,7 +138,7 @@ test('direct host commits one child-level write per action and preserves rejecte
    writes.push(patch)
   },
   toast:()=>{},rtdbDiag:(op,path,error)=>errors.push([op,path,error.message])}
- vm.runInNewContext(section('async function commitMeeting','async function resolveRtdbMeeting')+section('const eventExpired','async function rtdbHousekeep'),c)
+ vm.runInNewContext(section('function voteTarget','const colors=')+section('async function commitMeeting','async function resolveRtdbMeeting')+section('const eventExpired','async function rtdbHousekeep'),c)
  const send=(id,op,u,target)=>c.processRtdbEvent('id',id,{op,u,target,round:1,ts:50000})
  await Promise.all([send('one','kill','a','b'),send('one','kill','a','b')])
  assert.equal(writes.length,1)
@@ -159,4 +159,60 @@ test('direct host commits one child-level write per action and preserves rejecte
  assert.equal(errors.length,1)
  assert.match(errors[0][1],/meeting/)
  assert.equal(errors[0][2],'PERMISSION_DENIED')
+})
+
+function deckContext(){
+ const c={}
+ vm.runInNewContext(section('function voteTarget','const colors=')+section('const mapNav=',"import * as T")+';this.maps=maps',c)
+ return c
+}
+test('portals only reach adjacent rooms with distinct landings and a shared cooldown',()=>{
+ const c=deckContext()
+ for(const [m,map] of c.maps.entries()){
+  const {pads}=map[6]
+  assert.equal(pads.length,13)
+  assert.deepEqual([...pads.map(p=>p.number)].sort((a,b)=>a-b),Array.from({length:13},(_,i)=>i))
+  for(const source of pads){
+   assert.equal(c.padAt(m,source).id,source.id)
+   assert.equal(c.portalTrip(m,source,source.id,5000),null)
+   for(const pad of pads){
+    if(!pad.number||Math.abs(pad.number-source.number)!==1){
+     assert.equal(c.portalTrip(m,source,pad.id,5000),null)
+     continue
+    }
+    if(source.number)assert.equal(Math.hypot(pad.cx-source.cx,pad.cz-source.cz),11)
+    const slots=new Set()
+    for(let seat=0;seat<5;seat++){
+     const trip=c.portalTrip(m,source,pad.id,5000,seat)
+     assert(trip)
+     slots.add([trip.x,trip.z].join())
+     assert.equal(c.zoneAt(m,trip),pad.id)
+     assert.equal(c.padAt(m,trip).id,pad.id)
+     assert.equal(c.solid(m,trip.x,trip.z),false)
+     const next=source.number?source:pads.find(p=>p.number===2)
+     assert.equal(c.portalTrip(m,trip,next.id,8999),null)
+     assert(c.portalTrip(m,trip,next.id,9000))
+    }
+    assert.equal(slots.size,5)
+   }
+  }
+  assert.equal(c.portalTrip(m,{x:3,z:3},0,5000),null)
+  assert.equal(c.portalTrip(m,pads[0],99,5000),null)
+ }
+})
+test('walls and even open door thresholds prevent cross-room sightings',()=>{
+ const c=deckContext()
+ for(const [m,map] of c.maps.entries()){
+  for(const [x,z,vertical] of map[6].doors){
+   const dx=vertical?1:0,dz=vertical?0:1
+   const a={x:x-dx,z:z-dz},b={x:x+dx,z:z+dz}
+   assert(c.clearLine(m,a,b,.57))
+   assert(!c.inSight(m,a,b,4))
+   assert(c.inSight(m,a,{x:x-1.25*dx,z:z-1.25*dz},4))
+  }
+  for(const [x,z,w,d] of map[5]){
+   const dx=w<d?1:0,dz=w<d?0:1
+   assert(!c.inSight(m,{x:x-dx,z:z-dz},{x:x+dx,z:z+dz},4))
+  }
+ }
 })
