@@ -358,11 +358,12 @@ function clearLine(m,a,b,pad=.57){
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 let initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence
-let getDatabase,ref,onValue,onDisconnect,set,remove,serverTimestamp
+let getDatabase,ref,get,update,onValue,onChildAdded,onDisconnect,set,remove,push,runTransaction,serverTimestamp,rtQuery,orderByChild,limitToLast
 let getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs
 const $=s=>document.getElementById(s),ui=$('ui'),pop=$('pop'),canvas=$('world'),tau=Math.PI*2,clock=()=>Date.now()+offset
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-let auth,db,rt,user,profile,room='',s,me,offset=0,screen='',draft,tab='species',online={},stopRoom=[],stopProfile,modal='',actionKey='',task,toastTimer
+let auth,db,rt,user,profile,legacyProfile=null,rtdbDirect=false,room='',s,me,offset=0,screen='',draft,tab='species',online={},stopRoom=[],stopProfile,modal='',actionKey='',task,toastTimer
+let localChallenge=null,lastChatAt=0,savedMatchIds=new Set(),rtdbEventsSeen=new Set(),rtdbHostBusy=false,rtdbRoomChat=[],rtdbLastClean=0
 const hasTouch=navigator.maxTouchPoints>0,coarsePtr=matchMedia('(pointer:coarse)').matches,finePtr=matchMedia('(pointer:fine)').matches
 const gfxPresets={
  low:{shadow:'off',res:.72,aa:false,particles:'low',lighting:'basic',post:'off',fps:30},
@@ -491,7 +492,7 @@ function renderConnBar(){
  el.className=connState==='connecting'?'connecting':''
  if(connState==='outdated'){el.innerHTML='<span>Update required · v'+esc(versionState.minSupportedVersion)+'</span><button data-do="doUpdate" class="gold">Update</button>';return}
  if(connState==='online'&&optionalUpdate){el.innerHTML='<span>Update v'+esc(versionState.latestVersion)+' available</span><button data-do="doUpdate" class="primary">Update</button>';return}
- if(connState==='unconfigured'){el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span><button data-do="server" class="primary">Set server</button>';return}
+ if(connState==='unconfigured'){el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span>'+((rtdbDirect||serverCfg?.mode==='firebase-direct')?'<button data-do="logs" class="primary">Details</button>':'<button data-do="server" class="primary">Set server</button>');return}
  el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span>'+(connState==='connecting'?'':'<button data-do="retryConn" class="primary">Retry</button>')
 }
 function showUpdateScreen(failedMsg=''){
@@ -1017,7 +1018,9 @@ function settings(){
  const isFull=!!document.fullscreenElement
  const isStandalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)
- dialog('settings','Settings','<label>Camera sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1" value="'+opt.sensitivity+'"></label>'+btn('gfx','Graphics · '+opt.preset.toUpperCase(),'star')+btn('sound','Sound · '+(opt.sound?'On':'Off'),opt.sound?'sound':'mute')+btn('logs','Error logs'+(errLogs.length?' ('+errLogs.length+')':''),'flag')+btn('server','Server address · '+(connState==='online'?'Online':'Offline'),'people')+btn('checkUpd',(optionalUpdate?'Update available · v'+esc(versionState.latestVersion):'Version v'+esc(APP_VERSION)+' · Check updates'),'star')+(document.fullscreenEnabled?btn('full',isFull?'Exit fullscreen':'Fullscreen','full'):'')+(user&&profile?btn('rename','Player name · '+esc(profile.displayName),'edit'):'')+(!isStandalone&&installEvent?btn('install','Install game','plus'):!isStandalone&&isIOS?btn('iosInstall','Install on iOS','plus'):'')+(room?btn('confirmLeave','Leave room','back','rose'):user?'<p class="small">'+esc(profile?.accountType||'Signed in')+' account</p>'+btn('logout','Sign out','back','rose'):''))
+ const connLabel=rtdbDirect?'Firebase RTDB · '+(connState==='online'?'Connected':connState==='unconfigured'?'Setup needed':'Offline'):'Server address · '+(connState==='online'?'Online':'Offline')
+ const connBtn=rtdbDirect?btn('logs',connLabel,'people'):btn('server',connLabel,'people')
+ dialog('settings','Settings','<label>Camera sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1" value="'+opt.sensitivity+'"></label>'+btn('gfx','Graphics · '+opt.preset.toUpperCase(),'star')+btn('sound','Sound · '+(opt.sound?'On':'Off'),opt.sound?'sound':'mute')+btn('logs','Error logs'+(errLogs.length?' ('+errLogs.length+')':''),'flag')+connBtn+btn('checkUpd',(optionalUpdate?'Update available · v'+esc(versionState.latestVersion):'Version v'+esc(APP_VERSION)+' · Check updates'),'star')+(document.fullscreenEnabled?btn('full',isFull?'Exit fullscreen':'Fullscreen','full'):'')+(user&&profile?btn('rename','Player name · '+esc(profile.displayName),'edit'):'')+(!isStandalone&&installEvent?btn('install','Install game','plus'):!isStandalone&&isIOS?btn('iosInstall','Install on iOS','plus'):'')+(room?btn('confirmLeave','Leave room','back','rose'):user?'<p class="small">'+esc(profile?.accountType||'Signed in')+' account</p>'+btn('logout','Sign out','back','rose'):''))
  $('sens').oninput=e=>{opt.sensitivity=Number(e.target.value);remember()}
 }
 function remember(){try{localStorage.ppOptions=JSON.stringify(opt)}catch{}}
@@ -1044,8 +1047,18 @@ async function stats(){
  dialog('stats','My collection','<div class="tile"><h3>Level '+p.level+' · '+p.xp+' XP</h3><div class="track"><div style="width:'+p.xp%100+'%"></div></div></div><div class="wrap">'+[['Matches',p.totalMatches],['Wins',p.wins],['Losses',p.losses],['Imposter wins',p.imposterWins],['Crew wins',p.goodTeamWins],['Tasks',p.tasksCompleted]].map(([k,v])=>'<div class="tile grow">'+k+'<h3>'+v+'</h3></div>').join('')+'</div><p>'+icon('shirt')+' '+Object.values(p.cosmetics).flat().length+' items unlocked</p><p>'+icon('trophy')+' '+(p.achievements.map(esc).join(' · ')||'Play a match to earn badges')+'</p><h3>Match history</h3><div id="history">Loading…</div>')
  async function loadHistory(){
   try{
-   let q=await getDocs(query(collection(db,'ppPlayers',user.uid,'history'),orderBy('at','desc'),limit(10)))
-   if($('history'))$('history').innerHTML=q.docs.map(d=>{let h=d.data();return '<p>'+(maps[h.map]?.[0]||'Map')+' · '+esc(h.role)+' · '+(h.won?'Win':'Loss')+' · +'+h.xp+' XP</p>'}).join('')||'No matches yet'
+   let rows=[]
+   if(rtdbDirect){
+    const hs=await get(rtQuery(ref(rt,'ppProfiles/'+user.uid+'/history'),orderByChild('at'),limitToLast(10)))
+    if(hs.exists())rows=Object.values(hs.val()||{}).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,10)
+    if(!rows.length&&db&&!db.local){
+     try{const fq=await getDocs(query(collection(db,'ppPlayers',user.uid,'history'),orderBy('at','desc'),limit(10)));rows=fq.docs.map(d=>d.data())}catch{}
+    }
+   }else{
+    let q=await getDocs(query(collection(db,'ppPlayers',user.uid,'history'),orderBy('at','desc'),limit(10)))
+    rows=q.docs.map(d=>d.data())
+   }
+   if($('history'))$('history').innerHTML=rows.map(h=>'<p>'+(maps[h.map]?.[0]||'Map')+' · '+esc(h.role)+' · '+(h.won?'Win':'Loss')+' · +'+h.xp+' XP</p>').join('')||'No matches yet'
   }catch{if($('history'))$('history').textContent='Could not load match history'}
  }
  loadHistory()
@@ -1071,7 +1084,8 @@ function meeting(){
  }
  if(!$('votes'))return
  $('votes').innerHTML=us.filter(v=>!s.players[v].dead).map(v=>btn('vote:'+v,person(s.players[v]),s.voted?.[v]?'check':'','',p.dead||voted?'disabled':'')).join('')+(p.dead?'':voted?'<small>Vote recorded</small>':btn('vote:skip','Skip','','primary'))
- $('messages').innerHTML=(s.chat||[]).map(({u,msg})=>'<p><b>'+esc(s.players[u]?.name||'Player')+'</b> · '+esc(msg)+'</p>').join('')||'Discussion is open.'
+ const chatRows=Array.isArray(s.chat)?s.chat:s.chat?Object.values(s.chat).sort((a,b)=>(a.ts||0)-(b.ts||0)):rtdbRoomChat
+ $('messages').innerHTML=(chatRows||[]).map(({u,msg})=>'<p><b>'+esc(s.players[u]?.name||'Player')+'</b> · '+esc(msg)+'</p>').join('')||'Discussion is open.'
  $('messages').scrollTop=1e6
 }
 function end(){
@@ -1330,7 +1344,8 @@ function motion(dt,t){
   if(!solid(m,pos.x,z))pos.z=z
   pendingStop=false
  }else if(moving)pendingStop=true
- if(!sending&&((pendingStop&&t-lastWrite>50)||(t-lastWrite>90&&(walk||moving||dist(pos,lastSent)>.02)))){
+ const moveGap=rtdbDirect?125:90
+ if(!sending&&((pendingStop&&t-lastWrite>60)||(t-lastWrite>moveGap&&(walk||moving||dist(pos,lastSent)>.02)))){
   sendMove(pos,walk,t)
  }
  const posLerp=1-Math.exp(-dt*13),yawLerp=1-Math.exp(-dt*16),renderAt=clock()-105
@@ -1403,6 +1418,7 @@ function frame(t){
 async function api(op,fields={}){
  if(updateBlocked)throw Error('Update required to continue playing.')
  if(!user)throw Error('Sign in first')
+ if(rtdbDirect)return rtdbApi(op,fields)
  const token=await user.getIdToken(),start=Date.now()
  const res=await safeFetch(apiBase+'/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({op,room,round,...fields}),signal:AbortSignal.timeout(12000)})
  const data=await res.json()
@@ -1411,7 +1427,7 @@ async function api(op,fields={}){
  return data
 }
 function detach(){
- stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};remoteBuf.clear();releaseKeys();close();$('labels').hidden=false
+ stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};remoteBuf.clear();rtdbEventsSeen.clear();rtdbRoomChat=[];localChallenge=null;releaseKeys();close();$('labels').hidden=false
 }
 function watch(id){
  detach();room=id;const path='ppLive/'+id,uid=user.uid
@@ -1421,6 +1437,7 @@ function watch(id){
   if(room!==id)return
   s=snap.val()
   if(!s?.players?.[uid])return expired()
+  if(rtdbDirect&&rtdbRoomChat.length)s.chat=rtdbRoomChat
   if(s.phase==='play'){
    const nowT=clock()
    for(const [v,q] of Object.entries(s.players)){
@@ -1433,21 +1450,64 @@ function watch(id){
    }
   }
   if(s.phase==='lobby')lobby()
-  else if(s.phase==='play')play().catch(e=>toast(e.message))
+  else if(s.phase==='play'){
+   play().catch(e=>toast(e.message))
+   if(rtdbDirect&&s.host===uid&&s.total>0&&s.progress>=s.total)rtdbFinishMatch(id,s,'Crew','All missions complete').catch(()=>{})
+  }
   else if(s.phase==='meeting')meeting()
-  else if(s.phase==='end')end()
+  else if(s.phase==='end'){
+   end()
+   if(rtdbDirect&&s.awards?.[uid]!==undefined&&!savedMatchIds.has(id))saveRtdbMatchResult(id,s).catch(e=>logErr('error','firebase','Could not save match result: '+e.message,{component:'rtdb'}))
+  }
  },expired))
  stopRoom.push(onValue(ref(rt,path+'/online'),snap=>{online=snap.val()||{};if(s?.phase==='lobby')lobby()},()=>{}))
+ if(rtdbDirect){
+  stopRoom.push(onValue(ref(rt,path+'/secrets/'+uid),snap=>{
+   if(room!==id||!snap.exists())return
+   const d=snap.val()
+   me={...d,done:Array.isArray(d.done)?d.done:d.done?Object.values(d.done):[]}
+  },()=>{}))
+  stopRoom.push(onValue(rtQuery(ref(rt,path+'/chat'),orderByChild('ts'),limitToLast(36)),snap=>{
+   if(room!==id)return
+   rtdbRoomChat=snap.exists()?Object.values(snap.val()||{}).sort((a,b)=>(a.ts||0)-(b.ts||0)):[]
+   if(s){s.chat=rtdbRoomChat;if(s.phase==='meeting')meeting()}
+  },()=>{}))
+  stopRoom.push(onChildAdded(ref(rt,path+'/events'),snap=>{
+   if(room!==id||!s||s.host!==uid)return
+   processRtdbEvent(id,snap.key,snap.val()).catch(e=>logErr('warning','multiplayer','Event sync skipped: '+e.message,{component:'rtdbHost'}))
+  },()=>{}))
+  stopRoom.push(onValue(ref(rt,path+'/live/voted'),snap=>{
+   if(room!==id||!s||s.host!==uid||s.phase!=='meeting')return
+   const live=Object.keys(s.players||{}).filter(v=>!s.players[v].dead)
+   const vd=snap.val()||{}
+   if(live.length&&live.every(v=>vd[v]))resolveRtdbMeeting(id).catch(()=>{})
+  },()=>{}))
+ }
  stopRoom.push(onValue(ref(rt,'.info/connected'),async snap=>{
-  if(snap.val())try{await onDisconnect(presence).remove();if(room===id)await set(presence,true)}catch{}
+  if(snap.val()){
+   try{
+    await onDisconnect(presence).remove()
+    if(rtdbDirect){
+     await onDisconnect(ref(rt,path+'/live/players/'+uid+'/connected')).set(false)
+     await onDisconnect(ref(rt,path+'/live/players/'+uid+'/lastSeen')).set(serverTimestamp())
+    }
+    if(room===id){
+     await set(presence,true)
+     if(rtdbDirect)await update(ref(rt,path+'/live/players/'+uid),{connected:true,lastSeen:serverTimestamp()}).catch(()=>{})
+    }
+   }catch{}
+  }
  }))
  const keepAlive=async()=>{
-  try{await api('ping');if(screen==='play'&&!me)me=await api('self')}
-  catch(e){if(room!==id)return;if(['Room expired','Sign in again'].includes(e.message))expired();else toast('Reconnecting…')}
+  try{
+   await api('ping')
+   if(screen==='play'&&!me)me=await api('self')
+   if(rtdbDirect&&s)await rtdbHousekeep(id)
+  }catch(e){if(room!==id)return;if(['Room expired','Sign in again'].includes(e.message))expired();else toast('Reconnecting…')}
  }
  const onVis=()=>{if(!document.hidden&&room===id)keepAlive()}
  document.addEventListener('visibilitychange',onVis)
- let timer=setInterval(keepAlive,5500)
+ let timer=setInterval(keepAlive,rtdbDirect?6000:5500)
  stopRoom.push(()=>{clearInterval(timer);document.removeEventListener('visibilitychange',onVis);remove(presence).catch(()=>{})})
 }
 async function leave(){
@@ -1468,9 +1528,10 @@ async function act(id){
   case 'google':case 'guest':
    if(updateBlocked)return showUpdateScreen()
    if(!auth||!rt){
+    if(rtdbDirect||serverCfg?.mode==='firebase-direct')throw Error('Add your public firebaseConfig (apiKey, messagingSenderId, appId) to server-config.json first.')
     if(connState==='unconfigured'){serverDialog();throw Error('Set your authority server HTTPS URL first.')}
     connectServer(true)
-    throw Error('Multiplayer authority server (server.cjs) is not reachable. Check the connection status below or set Server address in Settings.')
+    throw Error('Multiplayer service is not reachable. Check the connection status below.')
    }
    if(user)return signed(user)
    return (op==='google'?signInWithPopup(auth,new GoogleAuthProvider()):signInAnonymously(auth)).catch(e=>{logErr('error','auth',(op==='google'?'Google':'Guest')+' sign-in failed: '+(e?.code||e?.message),{component:'auth',stack:e?.stack});throw e})
@@ -1568,24 +1629,41 @@ document.addEventListener('click',async e=>{
  finally{if(lock){busy=false;el.disabled=false}}
 })
 async function signed(u){
- stopProfile?.();detach();user=u;profile=null
+ stopProfile?.();detach();user=u;profile=null;legacyProfile=null
  if(!u){if(screen!=='login')title('login');return}
  try{
   const result=await api('login')
   if(user!==u)return
-  stopProfile=onSnapshot(doc(db,'ppPlayers',u.uid),snap=>{
-   if(user!==u||!snap.exists())return
-   let first=!profile;profile=snap.data()
-   if(first){
-    if(result.room)watch(result.room)
-    else{
-     title('home')
-     const code=new URLSearchParams(location.search).get('join')
-     if(code){history.replaceState({},'','/');joinDialog(code)}
-     else if(profile.nameSet===false)nameDialog(true)
-    }
-   }else if(screen==='home'&&!modal&&!room)title('home')
-  },e=>{logErr('error','firebase','Cannot read profile: '+(e?.code||e?.message),{component:'firestore'});toast('Cannot read profile. Check Firestore rules.')})
+  if(rtdbDirect){
+   stopProfile=onValue(ref(rt,'ppProfiles/'+u.uid),snap=>{
+    if(user!==u||!snap.exists())return
+    const raw=snap.val(),first=!profile
+    profile=enrichProfile(raw)
+    if(first){
+     if(result.room)watch(result.room)
+     else{
+      title('home')
+      const code=new URLSearchParams(location.search).get('join')
+      if(code){history.replaceState({},'','/');joinDialog(code)}
+      else if(profile.nameSet===false)nameDialog(true)
+     }
+    }else if(screen==='home'&&!modal&&!room)title('home')
+   },e=>{logErr('error','firebase','Cannot read RTDB profile: '+(e?.code||e?.message),{component:'rtdb'});toast('Cannot read profile. Check Realtime Database rules.')})
+  }else{
+   stopProfile=onSnapshot(doc(db,'ppPlayers',u.uid),snap=>{
+    if(user!==u||!snap.exists())return
+    let first=!profile;profile=snap.data()
+    if(first){
+     if(result.room)watch(result.room)
+     else{
+      title('home')
+      const code=new URLSearchParams(location.search).get('join')
+      if(code){history.replaceState({},'','/');joinDialog(code)}
+      else if(profile.nameSet===false)nameDialog(true)
+     }
+    }else if(screen==='home'&&!modal&&!room)title('home')
+   },e=>{logErr('error','firebase','Cannot read profile: '+(e?.code||e?.message),{component:'firestore'});toast('Cannot read profile. Check Firestore rules.')})
+  }
  }catch(e){logErr('error','server','Login sync failed: '+e.message,{component:'signed'});dialog('retry','Connection paused','<p>'+esc(e.message)+'</p>'+btn('reconnect','Reconnect','play','primary')+btn('logout','Sign out','back'),false,true)}
 }
 for(let i=0;i<50;i++){
@@ -1713,7 +1791,456 @@ function setupLocalAdapter(){
  serverTimestamp=()=>Date.now()
  auth={local:true};db={local:true};rt={local:true}
 }
-async function ensureFirebaseClient(cfg,dbUrl){
+const rtdbUnlocks=lvl=>Object.fromEntries(Object.entries(closet).map(([k,v])=>[k,v.map((_,i)=>i).filter(i=>need(k,i)<=lvl)]))
+const rtdbCrew=r=>!['Imposter','Jester'].includes(r)
+const rtdbClean=s=>String(s||'').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim()
+const rtdbCheckName=raw=>{
+ const name=rtdbClean(raw).replace(/\s+/g,' ')
+ if(name.length<3)throw Error('Name must be at least 3 characters')
+ if(name.length>16)throw Error('Name must be 16 characters or fewer')
+ if(!/^[A-Za-z0-9 ]+$/.test(name))throw Error('Use letters, numbers, and spaces only')
+ return name
+}
+const rtdbProviderOf=u=>u?.isAnonymous?'anonymous':'google.com'
+const rtdbCode=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')
+const rtdbUuid=()=>crypto?.randomUUID?crypto.randomUUID():'r_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10)
+const rtdbRoster=obj=>Object.keys(obj?.players||{})
+const rtdbAlive=obj=>rtdbRoster(obj).filter(u=>!obj.players[u].dead)
+const rtdbActive=obj=>rtdbRoster(obj).filter(u=>obj.players[u].connected!==false)
+function enrichProfile(raw){
+ const merged={...raw}
+ if(legacyProfile){
+  merged.xp=Math.max(Number(raw.xp)||0,Number(legacyProfile.xp)||0)
+  merged.level=Math.max(Number(raw.level)||1,Number(legacyProfile.level)||1,1+Math.floor(merged.xp/100))
+  merged.totalMatches=Math.max(Number(raw.totalMatches)||0,Number(legacyProfile.totalMatches)||0)
+  merged.wins=Math.max(Number(raw.wins)||0,Number(legacyProfile.wins)||0)
+  merged.losses=Math.max(Number(raw.losses)||0,Number(legacyProfile.losses)||0)
+  merged.imposterWins=Math.max(Number(raw.imposterWins)||0,Number(legacyProfile.imposterWins)||0)
+  merged.goodTeamWins=Math.max(Number(raw.goodTeamWins)||0,Number(legacyProfile.goodTeamWins)||0)
+  merged.tasksCompleted=Math.max(Number(raw.tasksCompleted)||0,Number(legacyProfile.tasksCompleted)||0)
+  if(!raw.nameSet&&legacyProfile.displayName)merged.displayName=legacyProfile.displayName
+  merged.achievements=[...new Set([...(Array.isArray(legacyProfile.achievements)?legacyProfile.achievements:[]),...(Array.isArray(raw.achievements)?raw.achievements:[])])]
+ }
+ merged.cosmetics=rtdbUnlocks(merged.level||1)
+ merged.achievements=Array.isArray(merged.achievements)?merged.achievements:[]
+ return merged
+}
+function rtdbSpawn(list,i,total){
+ const t=i*2*Math.PI/Math.max(1,total)
+ return {x:+((1.35*Math.sin(t)).toFixed(3)),z:+((1.35*Math.cos(t)).toFixed(3)),yaw:+(t.toFixed(3)),anim:'idle',mvAt:clock()}
+}
+async function rtdbFinishMatch(id,st,winner,reason){
+ if(st.phase==='end')return
+ const us=rtdbRoster(st),roles={},awards={}
+ await Promise.all(us.map(async v=>{
+  try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())roles[v]=sec.val().role||'Citizen'}catch{}
+ }))
+ for(const v of us){
+  const r=roles[v]||'Citizen'
+  const won=!st.players[v].dead||(winner==='Crew'&&rtdbCrew(r))?(winner==='Crew'?rtdbCrew(r):r===winner):false
+  awards[v]=20+(won?40:0)
+ }
+ await update(ref(rt,'ppLive/'+id+'/live'),{phase:'end',winner,reason,ended:serverTimestamp(),roles,awards,saved:true})
+ await remove(ref(rt,'ppPublic/'+id)).catch(()=>{})
+ if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'end',updatedAt:serverTimestamp()}).catch(()=>{})
+}
+async function rtdbVictory(id,st){
+ if(!st||!['play','meeting'].includes(st.phase))return false
+ const alive=rtdbAlive(st)
+ const roles={}
+ await Promise.all(alive.map(async v=>{
+  try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())roles[v]=sec.val().role}catch{}
+ }))
+ const imps=alive.filter(v=>roles[v]==='Imposter')
+ if(alive.length&&!imps.length){await rtdbFinishMatch(id,st,'Crew','Imposter removed');return true}
+ if(st.total>0&&st.progress>=st.total){await rtdbFinishMatch(id,st,'Crew','All missions complete');return true}
+ if(alive.length<=2){await rtdbFinishMatch(id,st,'Imposter','Imposter reached parity');return true}
+ return false
+}
+async function saveRtdbMatchResult(id,st){
+ if(!user||!profile||savedMatchIds.has(id))return
+ savedMatchIds.add(id)
+ const uid=user.uid,role=st.roles?.[uid]||me?.role||'Citizen'
+ const won=st.winner==='Crew'?rtdbCrew(role):role===st.winner
+ const tasks=rtdbCrew(role)?(Array.isArray(me?.done)?me.done.length:0):0
+ const xp=Math.min(90,20+tasks*5+(won?40:0))
+ const histSnap=await get(ref(rt,'ppProfiles/'+uid+'/history/'+id))
+ if(histSnap.exists())return
+ const pSnap=await get(ref(rt,'ppProfiles/'+uid))
+ if(!pSnap.exists())return
+ const cur=pSnap.val(),newXp=(Number(cur.xp)||0)+xp,newLvl=1+Math.floor(newXp/100)
+ const achs=[...new Set([...(Array.isArray(cur.achievements)?cur.achievements:[]),'First flight',...(won?['Winner']:[]),...(tasks>=5?['All systems go']:[])])]
+ await update(ref(rt,'ppProfiles/'+uid),{
+  lastMatchId:id,xp:newXp,level:newLvl,
+  totalMatches:(Number(cur.totalMatches)||0)+1,
+  wins:(Number(cur.wins)||0)+Number(won),
+  losses:(Number(cur.losses)||0)+Number(!won),
+  imposterWins:(Number(cur.imposterWins)||0)+Number(won&&st.winner==='Imposter'),
+  goodTeamWins:(Number(cur.goodTeamWins)||0)+Number(won&&st.winner==='Crew'),
+  tasksCompleted:(Number(cur.tasksCompleted)||0)+tasks,
+  achievements:achs,
+  ['history/'+id]:{at:Date.now(),role,map:st.map||0,won,winner:st.winner||'Crew',xp,tasks}
+ })
+}
+async function resolveRtdbMeeting(id){
+ if(rtdbHostBusy)return;rtdbHostBusy=true
+ try{
+  const phaseRes=await runTransaction(ref(rt,'ppLive/'+id+'/live/phase'),cur=>cur==='meeting'?'play':undefined)
+  if(!phaseRes.committed)return
+  const [liveSnap,votesSnap]=await Promise.all([get(ref(rt,'ppLive/'+id+'/live')),get(ref(rt,'ppLive/'+id+'/votes'))])
+  if(!liveSnap.exists())return
+  const st=liveSnap.val(),votes=votesSnap.val()||{},live=rtdbAlive(st)
+  const tally=new Map()
+  for(const v of live){const t=votes[v]||'skip';tally.set(t,(tally.get(t)||0)+1)}
+  const entries=[...tally.entries()].sort((a,b)=>b[1]-a[1])
+  const [top,count]=entries[0]||['skip',0],second=entries[1]
+  const eject=top!=='skip'&&count!==second?.[1]&&live.includes(top)
+  const patch={phase:'play',round:(Number(st.round)||1)+1,alarm:clock()+20000,voted:null,event:eject?st.players[top].name+' was voted out':'No one was voted out',eventAt:clock()}
+  const roster=rtdbRoster(st)
+  roster.forEach((v,i)=>{
+   Object.assign(patch,{['players/'+v+'/x']:rtdbSpawn(roster,i,roster.length).x,['players/'+v+'/z']:rtdbSpawn(roster,i,roster.length).z,['players/'+v+'/yaw']:rtdbSpawn(roster,i,roster.length).yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/mvAt']:clock()})
+  })
+  if(eject)patch['players/'+top+'/dead']=true
+  await update(ref(rt,'ppLive/'+id+'/live'),patch)
+  await remove(ref(rt,'ppLive/'+id+'/votes')).catch(()=>{})
+  await remove(ref(rt,'ppLive/'+id+'/chat')).catch(()=>{})
+  if(eject){
+   const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+top))
+   if(sec.exists()&&sec.val().role==='Jester'){await rtdbFinishMatch(id,{...st,...patch},'Jester','Voted out');return}
+  }
+  const nextSnap=await get(ref(rt,'ppLive/'+id+'/live'))
+  if(nextSnap.exists())await rtdbVictory(id,nextSnap.val())
+ }finally{rtdbHostBusy=false}
+}
+async function processRtdbEvent(id,evId,ev){
+ if(!ev||!evId||rtdbEventsSeen.has(evId))return
+ rtdbEventsSeen.add(evId)
+ const procRef=ref(rt,'ppLive/'+id+'/live/processed/'+evId)
+ const lock=await runTransaction(procRef,cur=>cur?undefined:true)
+ if(!lock.committed)return
+ try{
+  const liveSnap=await get(ref(rt,'ppLive/'+id+'/live'))
+  if(!liveSnap.exists())return
+  const st=liveSnap.val()
+  if(st.phase!=='play'||ev.round!==st.round)return
+  const actor=st.players?.[ev.u],actorSecSnap=await get(ref(rt,'ppLive/'+id+'/secrets/'+ev.u))
+  if(!actor||actor.dead||!actorSecSnap.exists())return
+  const aSec=actorSecSnap.val(),t=clock(),patch={}
+  if(ev.op==='alarm'){
+   if(!aSec.calls||Math.hypot(actor.x,actor.z)>3.2||t<(st.alarm||0))return
+   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{calls:0})
+   await update(ref(rt,'ppLive/'+id+'/live'),{phase:'meeting',caller:ev.u,reported:'',until:t+45000,dark:0,voted:null,bodies:null})
+   await remove(ref(rt,'ppLive/'+id+'/votes')).catch(()=>{})
+   await remove(ref(rt,'ppLive/'+id+'/chat')).catch(()=>{})
+   return
+  }
+  if(ev.op==='report'){
+   const body=st.bodies?.[ev.target]
+   if(!body||dist(actor,body)>3.8)return
+   await update(ref(rt,'ppLive/'+id+'/live'),{phase:'meeting',caller:ev.u,reported:ev.target,until:t+45000,dark:0,voted:null,bodies:null})
+   await remove(ref(rt,'ppLive/'+id+'/votes')).catch(()=>{})
+   await remove(ref(rt,'ppLive/'+id+'/chat')).catch(()=>{})
+   return
+  }
+  if(ev.op==='dark'){
+   if(aSec.role!=='Imposter'||t<(aSec.sabotage||0))return
+   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{sabotage:t+40000})
+   await update(ref(rt,'ppLive/'+id+'/live'),{dark:t+12000})
+   return
+  }
+  const target=st.players?.[ev.target]
+  if(!target||ev.target===ev.u||t<(aSec.next||0))return
+  const tSecSnap=await get(ref(rt,'ppLive/'+id+'/secrets/'+ev.target))
+  const tSec=tSecSnap.exists()?tSecSnap.val():{shield:0}
+  if(ev.op==='revive'){
+   const body=st.bodies?.[ev.target]
+   if(aSec.role!=='Reviver'||aSec.revived||!body||dist(actor,body)>3.4)return
+   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{revived:true,next:t+12000})
+   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.target),{shield:t+6000})
+   patch['players/'+ev.target+'/dead']=false;patch['players/'+ev.target+'/x']=body.x;patch['players/'+ev.target+'/z']=body.z;patch['bodies/'+ev.target]=null
+   await update(ref(rt,'ppLive/'+id+'/live'),patch);return
+  }
+  if(target.dead||dist(actor,target)>3.2)return
+  if(ev.op==='protect'&&aSec.role==='Doctor'){
+   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.target),{shield:t+16000})
+   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{next:t+28000})
+   return
+  }
+  if(ev.op==='kill'&&aSec.role==='Imposter'){
+   await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.u),{next:t+23000})
+   if((tSec.shield||0)>t){await update(ref(rt,'ppLive/'+id+'/secrets/'+ev.target),{shield:0});return}
+   patch['players/'+ev.target+'/dead']=true;patch['bodies/'+ev.target]={x:target.x,z:target.z}
+   await update(ref(rt,'ppLive/'+id+'/live'),patch)
+   const nextSnap=await get(ref(rt,'ppLive/'+id+'/live'))
+   if(nextSnap.exists())await rtdbVictory(id,nextSnap.val())
+  }
+ }finally{
+  remove(ref(rt,'ppLive/'+id+'/events/'+evId)).catch(()=>{})
+ }
+}
+async function rtdbHousekeep(id){
+ if(!s||!user)return
+ const uid=user.uid,t=clock()
+ if(t-rtdbLastClean<4000)return;rtdbLastClean=t
+ const hostAlive=s.players?.[s.host]&&s.players[s.host].connected!==false&&(t-(s.players[s.host].lastSeen||t)<18000)
+ if(!hostAlive){
+  const cand=rtdbRoster(s).filter(v=>s.players[v].connected!==false&&(t-(s.players[v].lastSeen||t)<18000)).sort()[0]
+  if(cand===uid){
+   await runTransaction(ref(rt,'ppLive/'+id+'/live/host'),cur=>cur===s.host?uid:undefined).catch(()=>{})
+  }
+ }
+ if(s.host!==uid)return
+ for(const v of rtdbRoster(s)){
+  if(v===uid)continue
+  const p=s.players[v],age=t-(p.lastSeen||t)
+  if(age>55000&&!p.dead&&s.phase!=='end'){
+   if(s.phase==='lobby'){
+    await remove(ref(rt,'ppLive/'+id+'/live/players/'+v)).catch(()=>{})
+    if(s.code)await update(ref(rt,'ppCodes/'+s.code),{count:Math.max(0,rtdbRoster(s).length-1),updatedAt:serverTimestamp()}).catch(()=>{})
+   }else{
+    await update(ref(rt,'ppLive/'+id+'/live/players/'+v),{dead:true,connected:false}).catch(()=>{})
+    await rtdbVictory(id,s)
+   }
+  }else if(age>18000&&p.connected!==false){
+   await update(ref(rt,'ppLive/'+id+'/live/players/'+v),{connected:false}).catch(()=>{})
+  }
+ }
+ if(s.phase==='meeting'&&t>=(s.until||0))await resolveRtdbMeeting(id)
+ if(s.phase==='play'&&t-(s.started||t)>=900000)await rtdbFinishMatch(id,s,'Imposter','Time ran out')
+ if((s.phase==='end'&&t-(s.ended||t)>150000)||(s.phase==='lobby'&&t-(s.started||s.createdAt||t)>1800000)){
+  if(s.public)await remove(ref(rt,'ppPublic/'+id)).catch(()=>{})
+  if(s.code)await remove(ref(rt,'ppCodes/'+s.code)).catch(()=>{})
+ }
+}
+async function rtdbCreateRoom(pub,mapIdx){
+ const uid=user.uid,provider=rtdbProviderOf(user),roomId=rtdbUuid()
+ let code=''
+ for(let tries=0;tries<8;tries++){
+  const cand=rtdbCode()
+  const ok=await runTransaction(ref(rt,'ppCodes/'+cand),cur=>cur?undefined:{roomId,public:pub,phase:'lobby',count:1,map:mapIdx,createdAt:Date.now(),updatedAt:Date.now()})
+  if(ok.committed){code=cand;break}
+ }
+ if(!code)throw Error('Could not allocate room code. Try again.')
+ const pObj={name:profile.displayName,look:profile.equippedItems,ready:false,connected:true,dead:false,x:0,z:0,yaw:0,anim:'idle',mvAt:Date.now(),lastSeen:serverTimestamp()}
+ await update(ref(rt,'ppLive/'+roomId),{
+  ['access/'+uid]:provider,
+  live:{code,phase:'lobby',public:pub,map:mapIdx,jester:false,host:uid,round:0,total:0,progress:0,createdAt:serverTimestamp(),players:{[uid]:pObj}}
+ })
+ await set(ref(rt,'ppLive/'+roomId+'/online/'+uid),true).catch(()=>{})
+ if(pub)await set(ref(rt,'ppPublic/'+roomId),{roomId,code,phase:'lobby',count:1,map:mapIdx,updatedAt:serverTimestamp()}).catch(()=>{})
+ await set(ref(rt,'ppUserRoom/'+uid),roomId)
+ return roomId
+}
+async function rtdbJoinRoom(roomId,code,expectPublic){
+ const uid=user.uid,provider=rtdbProviderOf(user)
+ await set(ref(rt,'ppLive/'+roomId+'/access/'+uid),provider)
+ const liveSnap=await get(ref(rt,'ppLive/'+roomId+'/live'))
+ const cur=liveSnap.exists()?liveSnap.val():null
+ if(!cur||cur.phase!=='lobby'||Boolean(cur.public)!==Boolean(expectPublic)||(!cur.players?.[uid]&&Object.keys(cur.players||{}).length>=5)){
+  await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
+  throw Error(expectPublic?'Lobby is full or started':'Private room unavailable')
+ }
+ const pObj={name:profile.displayName,look:profile.equippedItems,ready:false,connected:true,dead:false,x:0,z:0,yaw:0,anim:'idle',mvAt:Date.now(),lastSeen:serverTimestamp()}
+ await set(ref(rt,'ppLive/'+roomId+'/live/players/'+uid),pObj)
+ const afterSnap=await get(ref(rt,'ppLive/'+roomId+'/live/players'))
+ const players=afterSnap.val()||{},roster=Object.keys(players)
+ if(roster.length>5&&!cur.players?.[uid]){
+  await remove(ref(rt,'ppLive/'+roomId+'/live/players/'+uid)).catch(()=>{})
+  await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
+  throw Error('Room is full')
+ }
+ const cnt=roster.length
+ if(code)await update(ref(rt,'ppCodes/'+code),{count:cnt,updatedAt:serverTimestamp()}).catch(()=>{})
+ if(expectPublic)await update(ref(rt,'ppPublic/'+roomId),{count:cnt,updatedAt:serverTimestamp()}).catch(()=>{})
+ await set(ref(rt,'ppUserRoom/'+uid),roomId)
+ return roomId
+}
+async function rtdbApi(op,f={}){
+ const uid=user.uid,provider=rtdbProviderOf(user),t=clock()
+ if(op==='login'){
+  const pRef=ref(rt,'ppProfiles/'+uid),snap=await get(pRef)
+  if(snap.exists()){
+   const p=snap.val()
+   if(p.provider!==provider)throw Error('Account type mismatch. Sign out and use a separate account.')
+   await update(pRef,{lastLoginAt:serverTimestamp()})
+  }else{
+   const guest=provider==='anonymous'
+   const fresh={uid,provider,accountType:guest?'Guest':'Google',displayName:guest?'Puff '+(1000+Math.floor(Math.random()*9000)):rtdbClean(user.displayName).slice(0,16)||'Cloud friend',nameSet:false,createdAt:serverTimestamp(),lastLoginAt:serverTimestamp(),lastMatchId:'',xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:Math.floor(Math.random()*colors.length),species:Math.floor(Math.random()*5)}}
+   await set(pRef,fresh)
+  }
+  if(db&&!db.local){
+   try{const fsSnap=await new Promise((res,rej)=>{const unsub=onSnapshot(doc(db,'ppPlayers',uid),d=>{unsub();res(d)},e=>{unsub();rej(e)})});if(fsSnap.exists())legacyProfile=fsSnap.data()}catch{}
+  }
+  let rejoin=null
+  try{
+   const ur=await get(ref(rt,'ppUserRoom/'+uid))
+   if(ur.exists()){
+    const rid=ur.val(),ls=await get(ref(rt,'ppLive/'+rid+'/live/players/'+uid))
+    if(ls.exists())rejoin=rid
+    else await remove(ref(rt,'ppUserRoom/'+uid)).catch(()=>{})
+   }
+  }catch{}
+  return {time:Date.now(),room:rejoin}
+ }
+ if(op==='rename'){
+  const displayName=rtdbCheckName(f.name)
+  await update(ref(rt,'ppProfiles/'+uid),{displayName,nameSet:true})
+  if(room&&s?.players?.[uid])await update(ref(rt,'ppLive/'+room+'/live/players/'+uid),{name:displayName})
+  return {time:Date.now(),displayName}
+ }
+ if(op==='save'){
+  if(room)throw Error('Leave the room first')
+  for(const k of Object.keys(closet)){
+   if(!Number.isInteger(f.look?.[k])||need(k,f.look[k])>(profile?.level||1))throw Error('Item locked')
+  }
+  await update(ref(rt,'ppProfiles/'+uid),{equippedItems:f.look})
+  return {time:Date.now()}
+ }
+ if(op==='create'){
+  if(!maps[f.i])throw Error('Invalid map')
+  return {time:Date.now(),room:await rtdbCreateRoom(false,f.i)}
+ }
+ if(op==='join'){
+  const code=String(f.code||'').trim().toUpperCase()
+  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code))throw Error('Enter a six-character code')
+  const cSnap=await get(ref(rt,'ppCodes/'+code))
+  if(!cSnap.exists())throw Error('Private room unavailable')
+  const c=cSnap.val()
+  if(c.public||c.phase!=='lobby'||(Date.now()-(c.updatedAt||0)>1800000))throw Error('Private room unavailable')
+  return {time:Date.now(),room:await rtdbJoinRoom(c.roomId,code,false)}
+ }
+ if(op==='public'){
+  const ps=await get(rtQuery(ref(rt,'ppPublic'),orderByChild('updatedAt'),limitToLast(20)))
+  if(ps.exists()){
+   const list=Object.values(ps.val()||{}).filter(x=>x.phase==='lobby'&&x.count<5&&(Date.now()-(x.updatedAt||0)<1800000))
+   for(const cand of list){
+    try{return {time:Date.now(),room:await rtdbJoinRoom(cand.roomId,cand.code,true)}}catch{}
+   }
+  }
+  return {time:Date.now(),room:await rtdbCreateRoom(true,Math.floor(Math.random()*maps.length))}
+ }
+ if(!room||!s)throw Error('Room expired')
+ if(op==='ping'){
+  await update(ref(rt,'ppLive/'+room+'/live/players/'+uid),{lastSeen:serverTimestamp(),connected:true})
+  return {time:Date.now()}
+ }
+ if(op==='leave'){
+  const rid=room,st=s
+  await remove(ref(rt,'ppUserRoom/'+uid)).catch(()=>{})
+  await remove(ref(rt,'ppLive/'+rid+'/online/'+uid)).catch(()=>{})
+  if(st.phase==='lobby'){
+   const rest=rtdbRoster(st).filter(v=>v!==uid)
+   if(!rest.length){
+    await remove(ref(rt,'ppLive/'+rid+'/live')).catch(()=>{})
+    if(st.public)await remove(ref(rt,'ppPublic/'+rid)).catch(()=>{})
+    if(st.code)await remove(ref(rt,'ppCodes/'+st.code)).catch(()=>{})
+   }else{
+    const patch={['players/'+uid]:null};if(st.host===uid)patch.host=rest[0]
+    await update(ref(rt,'ppLive/'+rid+'/live'),patch).catch(()=>{})
+    if(st.public)await update(ref(rt,'ppPublic/'+rid),{count:rest.length,updatedAt:serverTimestamp()}).catch(()=>{})
+    if(st.code)await update(ref(rt,'ppCodes/'+st.code),{count:rest.length,updatedAt:serverTimestamp()}).catch(()=>{})
+   }
+   await remove(ref(rt,'ppLive/'+rid+'/access/'+uid)).catch(()=>{})
+  }else if(st.phase!=='end'){
+   await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{dead:true,connected:false}).catch(()=>{})
+   if(st.host===uid){
+    const nextHost=rtdbRoster(st).find(v=>v!==uid&&st.players[v].connected!==false)||rtdbRoster(st).find(v=>v!==uid)
+    if(nextHost)await update(ref(rt,'ppLive/'+rid+'/live'),{host:nextHost}).catch(()=>{})
+   }
+  }
+  return {time:Date.now()}
+ }
+ if(op==='self'){
+  const sec=await get(ref(rt,'ppLive/'+room+'/secrets/'+uid))
+  if(!sec.exists())throw Error('Role not ready yet')
+  const d=sec.val();return {time:Date.now(),...d,done:Array.isArray(d.done)?d.done:d.done?Object.values(d.done):[]}
+ }
+ if(op==='ready'){
+  if(s.phase!=='lobby')throw Error('Match already started')
+  await update(ref(rt,'ppLive/'+room+'/live/players/'+uid),{ready:!s.players[uid].ready})
+  return {time:Date.now()}
+ }
+ if(op==='config'){
+  if(s.host!==uid||s.phase!=='lobby')throw Error('Only the host can do that')
+  const patch={map:f.i,jester:Boolean(f.jester)}
+  for(const v of rtdbRoster(s))patch['players/'+v+'/ready']=false
+  await update(ref(rt,'ppLive/'+room+'/live'),patch)
+  if(s.public)await update(ref(rt,'ppPublic/'+room),{map:f.i,updatedAt:serverTimestamp()}).catch(()=>{})
+  if(s.code)await update(ref(rt,'ppCodes/'+s.code),{map:f.i,updatedAt:serverTimestamp()}).catch(()=>{})
+  return {time:Date.now()}
+ }
+ if(op==='start'){
+  if(s.host!==uid||s.phase!=='lobby')throw Error('Only the host can start')
+  const us=rtdbRoster(s)
+  if(us.length<3||us.length>5||!us.every(v=>s.players[v].ready&&s.players[v].connected!==false))throw Error('Everyone must be ready • 3–5 players')
+  const pool=['Imposter','Doctor','Citizen','Reviver',s.jester?'Jester':'Citizen'].slice(0,us.length)
+  let total=0
+  const patch={phase:'play',round:1,progress:0,started:t,bodies:null,voted:null,doneKeys:null,processed:null,dark:0,event:'',alarm:t+12000}
+  await Promise.all(us.map(async(v,idx)=>{
+   const role=pool.splice(Math.floor(Math.random()*pool.length),1)[0]
+   if(rtdbCrew(role))total+=maps[s.map][4].length
+   const sp=rtdbSpawn(us,idx,us.length)
+   Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/dead']:false,['players/'+v+'/mvAt']:sp.mvAt})
+   await set(ref(rt,'ppLive/'+room+'/secrets/'+v),{role,done:[],next:t+12000,sabotage:t+15000,calls:1,revived:false,shield:0})
+  }))
+  patch.total=total
+  await update(ref(rt,'ppLive/'+room+'/live'),patch)
+  if(s.public)await remove(ref(rt,'ppPublic/'+room)).catch(()=>{})
+  if(s.code)await update(ref(rt,'ppCodes/'+s.code),{phase:'play',updatedAt:serverTimestamp()}).catch(()=>{})
+  return {time:Date.now()}
+ }
+ if(op==='move'){
+  const {x,z,yaw}=f
+  if(![x,z,yaw].every(Number.isFinite)||Math.abs(x)>25||Math.abs(z)>25||Math.abs(yaw)>7)return {time:Date.now()}
+  const anim=dist(s.players[uid]||{x,z},{x,z})>.01?'walk':'idle'
+  await update(ref(rt,'ppLive/'+room+'/live/players/'+uid),{x,z,yaw,anim,mvAt:Date.now(),lastSeen:serverTimestamp()})
+  return {time:Date.now()}
+ }
+ if(op==='begin'){
+  const st=maps[s.map][4][f.i]
+  if(!st||me?.done?.includes(f.i))throw Error('Move closer to an unfinished mission')
+  const sequence=Array.from({length:5},()=>Math.floor(Math.random()*4))
+  localChallenge={i:f.i,t:Date.now(),sequence,round:s.round}
+  return {time:Date.now(),sequence}
+ }
+ if(op==='task'){
+  const c=localChallenge;localChallenge=null
+  if(!c||c.i!==f.i||c.round!==s.round||Date.now()-c.t<1450||JSON.stringify(f.answer)!==JSON.stringify(c.sequence))throw Error('Retry the mission')
+  const key=uid+'_'+f.i
+  const dk=await runTransaction(ref(rt,'ppLive/'+room+'/live/doneKeys/'+key),cur=>cur?undefined:true)
+  if(!dk.committed)throw Error('Mission already counted')
+  const nextDone=[...new Set([...(me?.done||[]),f.i])]
+  await update(ref(rt,'ppLive/'+room+'/secrets/'+uid),{done:nextDone})
+  if(rtdbCrew(me?.role)){
+   const pr=await runTransaction(ref(rt,'ppLive/'+room+'/live/progress'),cur=>(Number(cur)||0)+1)
+   const val=pr.snapshot.val()||0
+   if(s.total>0&&val>=s.total&&s.host===uid)await rtdbFinishMatch(room,{...s,progress:val},'Crew','All missions complete')
+  }
+  return {time:Date.now(),...me,done:nextDone}
+ }
+ if(op==='chat'){
+  if(s.phase!=='meeting'||s.players[uid].dead)throw Error('Chat is closed')
+  const msg=rtdbClean(f.msg)
+  if(!msg||msg.length>150||Date.now()-lastChatAt<800)throw Error('Check message length or slow down')
+  lastChatAt=Date.now()
+  await push(ref(rt,'ppLive/'+room+'/chat'),{u:uid,msg,ts:serverTimestamp()})
+  return {time:Date.now()}
+ }
+ if(op==='vote'){
+  if(s.phase!=='meeting'||s.players[uid].dead||s.voted?.[uid])throw Error('Invalid vote')
+  if(f.target!=='skip'&&!rtdbAlive(s).includes(f.target))throw Error('Invalid vote')
+  await set(ref(rt,'ppLive/'+room+'/votes/'+uid),f.target)
+  await set(ref(rt,'ppLive/'+room+'/live/voted/'+uid),true)
+  return {time:Date.now()}
+ }
+ if(['kill','protect','revive','report','alarm','dark'].includes(op)){
+  if(s.phase!=='play'||s.players[uid].dead)throw Error('Action unavailable')
+  await push(ref(rt,'ppLive/'+room+'/events'),{u:uid,op,target:f.target||'',round:s.round,ts:serverTimestamp()})
+  return {time:Date.now(),...me}
+ }
+ throw Error('Action unavailable')
+}
+async function ensureFirebaseClient(cfg,dbUrl,directMode=false){
  if(!cfg?.apiKey||!dbUrl)return false
  if(auth&&!auth.local)return true
  const [fApp,fAuth,fDb,fFs]=await Promise.all([
@@ -1724,10 +2251,11 @@ async function ensureFirebaseClient(cfg,dbUrl){
  ])
  ;({initializeApp}=fApp)
  ;({getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}=fAuth)
- ;({getDatabase,ref,onValue,onDisconnect,set,remove,serverTimestamp}=fDb)
+ ;({getDatabase,ref,get,update,onValue,onChildAdded,onDisconnect,set,remove,push,runTransaction,serverTimestamp,query:rtQuery,orderByChild,limitToLast}=fDb)
  ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
- const app=initializeApp(cfg)
+ const app=initializeApp({...cfg,databaseURL:dbUrl})
  auth=getAuth(app);rt=getDatabase(app,dbUrl);db=getFirestore(app)
+ rtdbDirect=Boolean(directMode)
  await setPersistence(auth,browserLocalPersistence)
  onAuthStateChanged(auth,signed)
  return true
@@ -1742,10 +2270,6 @@ async function discoverServerConfig(signal){
    if(!apiBase&&serverCfg?.authorityServerUrl){
     const n=normalizeServerUrl(serverCfg.authorityServerUrl)
     if(n.ok&&n.url){apiBase=n.url;apiBaseSource='server-config.json'}
-    else logErr('error','server','Invalid authorityServerUrl in server-config.json: '+n.error,{url:'/server-config.json',component:'discover'})
-   }
-   if(serverCfg?.firebaseConfig?.apiKey&&serverCfg?.firebaseDatabaseUrl){
-    ensureFirebaseClient(serverCfg.firebaseConfig,serverCfg.firebaseDatabaseUrl).catch(e=>logErr('error','firebase','Firebase init failed: '+(e?.code||e?.message),{component:'firebase'}))
    }
   }
  }catch(e){
@@ -1756,7 +2280,7 @@ async function discoverServerConfig(signal){
 }
 async function connectServer(manual=false){
  if(location.protocol==='file:'){
-  connState='unconfigured';connMsg='Open through server.cjs to play online.';renderConnBar()
+  connState='unconfigured';connMsg='Open over HTTPS or localhost to play online.';renderConnBar()
   logErr('error','server',connMsg,{component:'connectServer'});return
  }
  if(!manual){
@@ -1773,17 +2297,43 @@ async function connectServer(manual=false){
  const timer=setTimeout(()=>ac.abort(),8000)
  initRunning=true
  lastConnTryAt=Date.now()
- connState='connecting';connMsg='Connecting to multiplayer server…';renderConnBar()
+ connState='connecting';connMsg='Connecting to multiplayer…';renderConnBar()
  let failedStatus=0
  try{
   if(!apiBase)await discoverServerConfig(ac.signal)
   if(ac.signal.aborted)return
+  if(!apiBase&&serverCfg?.mode==='firebase-direct'){
+   const fc=serverCfg.firebaseConfig||{}
+   const dbUrl=fc.databaseURL||serverCfg.firebaseDatabaseUrl||''
+   runtimeMode='firebase';runtimeTransport='firebase-rtdb'
+   if(!fc.apiKey||!fc.appId||!dbUrl){
+    connState='unconfigured'
+    connMsg='Add public firebaseConfig (apiKey, messagingSenderId, appId) to server-config.json.'
+    renderConnBar()
+    logErr('warning','firebase','Firebase Realtime Database mode is ready, but public web firebaseConfig fields (apiKey, messagingSenderId, appId) are still empty in server-config.json. No external server is required.',{url:'/server-config.json',component:'connectServer'})
+    if(manual)toast('Add public firebaseConfig to server-config.json')
+    return
+   }
+   await ensureFirebaseClient(fc,dbUrl,true)
+   onValue(ref(rt,'.info/connected'),snap=>{
+    if(snap.val()){
+     connState='online';connMsg='Connected (Firebase Realtime Database)';renderConnBar()
+     resolveErrs(x=>x.category==='server'||x.category==='network'||x.component==='connectServer')
+    }else if(connState==='online'){
+     connState='offline';connMsg='Reconnecting to Firebase…';renderConnBar()
+    }
+   })
+   retryAttempt=0;retriesPaused=false;connState='online';connMsg='Connected (Firebase Realtime Database)';renderConnBar()
+   resolveErrs(x=>(x.category==='server'||x.category==='network')&&(x.component==='connectServer'||(x.url||'').includes('/runtime')))
+   if(manual)toast('Connected to Firebase Realtime Database')
+   checkVersion(false)
+   return
+  }
   if(!apiBase&&(serverCfg?.selfHosted===false||isStaticHost)){
-   connState='unconfigured';runtimeMode='';runtimeTransport=''
-   connMsg='Authority server URL not configured for this static host.'
+   connState='unconfigured';runtimeMode='';runtimeTransport='firebase-rtdb'
+   connMsg='Configure Firebase web config in server-config.json to play online.'
    renderConnBar()
-   logErr('warning','server','Static frontend host detected with no authorityServerUrl configured. Deploy server.cjs to a free persistent Node.js host and set authorityServerUrl in server-config.json, Settings → Server address, or ?server=https://<host>.',{url:'/server-config.json',component:'connectServer'})
-   if(manual)toast('Set your authority server HTTPS URL in Settings')
+   logErr('warning','firebase','Static host detected without Firebase web config in server-config.json.',{url:'/server-config.json',component:'connectServer'})
    return
   }
   const rtUrl=(apiBase||'')+'/runtime'
@@ -1792,7 +2342,7 @@ async function connectServer(manual=false){
   failedStatus=rtRes.status
   const rtType=rtRes.headers.get('content-type')||''
   if(!rtRes.ok||!rtType.includes('application/json')){
-   throw Object.assign(Error('Multiplayer authority server (server.cjs) is not reachable'+(apiBase?' at '+apiBase:' at this host')+' (HTTP '+rtRes.status+').'),{status:rtRes.status})
+   throw Object.assign(Error('Multiplayer service is not reachable'+(apiBase?' at '+apiBase:' at this host')+' (HTTP '+rtRes.status+').'),{status:rtRes.status})
   }
   const runtime=await rtRes.json()
   if(runtime.minSupportedVersion&&cmpVer(APP_VERSION,runtime.minSupportedVersion)<0){
@@ -1803,14 +2353,14 @@ async function connectServer(manual=false){
   runtimeMode=runtime.mode||'local'
   runtimeTransport=runtime.transport||(runtimeMode==='firebase'?'firebase-rtdb+http':'sse+http')
   if(runtime.mode==='firebase'&&runtime.firebaseConfig?.apiKey&&runtime.databaseURL){
-   await ensureFirebaseClient(runtime.firebaseConfig,runtime.databaseURL)
+   await ensureFirebaseClient(runtime.firebaseConfig,runtime.databaseURL,false)
   }else if(!auth){
    setupLocalAdapter()
    onAuthStateChanged(auth,signed)
   }
   retryAttempt=0;retriesPaused=false;connState='online';connMsg='Connected ('+runtimeMode+' · '+runtimeTransport+')';renderConnBar()
   resolveErrs(x=>(x.category==='server'||x.category==='network')&&(x.component==='connectServer'||(x.url||'').includes('/runtime')))
-  if(manual)toast('Connected to multiplayer server')
+  if(manual)toast('Connected to multiplayer')
   checkVersion(false)
  }catch(e){
   if(ac!==connAbort)return
@@ -1820,7 +2370,7 @@ async function connectServer(manual=false){
   retryAttempt++
   const exhausted=retryAttempt>=MAX_AUTO_RETRIES
   connState='offline'
-  connMsg=exhausted?'Server unreachable (paused after '+retryAttempt+' tries)':'Server unreachable (retry '+retryAttempt+'/'+MAX_AUTO_RETRIES+')'
+  connMsg=exhausted?'Service unreachable (paused after '+retryAttempt+' tries)':'Service unreachable (retry '+retryAttempt+'/'+MAX_AUTO_RETRIES+')'
   renderConnBar()
   logErr('error','server',msg,{status:status||undefined,url:(apiBase||'')+'/runtime',component:'connectServer'})
   if(manual||retryAttempt===1)toast('Online service unavailable · '+msg)
