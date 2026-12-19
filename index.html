@@ -247,6 +247,129 @@ body.mobile .rankLine strong{grid-column:4}
  #locationName{font-size:12px;padding:5px 8px}
  #missionList{display:none}
 }
+/* 10-player meeting grid, voter attribution & cinematic 3D ejection HUD */
+.meetPlayers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.meetCard{padding:7px 10px;border-radius:18px;grid-template-columns:44px minmax(0,1fr) auto;gap:8px}
+.meetAva{width:42px;height:42px;border-radius:13px}
+.voterChips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.vChip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border-radius:10px;background:#ece4ff;color:#413077;border:1px solid #d7caf8}
+.vChip .dot{width:10px;height:10px;border-width:1px}
+.didNotVote{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 10px;border-radius:14px;background:#f5f0ff;border:1px dashed #d3c4f5;font-size:12px;color:#5a4b8c}
+.overlay.ejecting{background:linear-gradient(180deg,rgba(15,10,36,.72) 0%,rgba(15,10,36,.10) 42%,rgba(15,10,36,.88) 100%);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.overlay.ejecting #meetWrap{max-height:46dvh!important;width:min(95vw,920px)!important;margin-top:auto}
+.ejectVerdict{width:min(92vw,680px);text-align:center;padding:12px 20px;border-radius:26px;background:rgba(28,18,62,.86);border:2px solid rgba(255,255,255,.32);color:#fff;box-shadow:0 16px 40px rgba(8,4,24,.55);animation:appear .35s ease-out}
+.ejectTitle{font:700 clamp(22px,4vw,34px)/1.05 Bubble,system-ui;letter-spacing:.8px;color:#ffe677;text-shadow:0 3px 0 #532c7a}
+.ejectSub{font-size:15px;margin-top:4px;color:#f3ebff}
+@media(max-width:740px){.meetPlayers{grid-template-columns:1fr}.overlay.ejecting #meetWrap{max-height:50dvh!important}}
+
+/* Cinematic 3D spinning role cards reveal */
+#roleStage{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 42%,#31206cf0,#110a29fa 72%);display:grid;place-items:center;padding:18px;color:#fff;overflow:hidden}
+.roleWrap{width:min(96vw,780px);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.roleKicker{font:700 13px/1.2 N,system-ui;letter-spacing:2.4px;text-transform:uppercase;color:#c9bcff;opacity:.92}
+.roleHeadline{font:700 clamp(26px,4.5vw,42px)/1.05 Bubble,system-ui;text-shadow:0 4px 18px rgba(0,0,0,.45)}
+.roleScene{position:relative;width:min(88vw,560px);height:268px;perspective:1300px;display:grid;place-items:center}
+.roleOrbit{position:relative;width:146px;height:212px;transform-style:preserve-3d;transition:transform 2.2s cubic-bezier(.16,.88,.24,1)}
+.orbitCard{position:absolute;inset:0;border-radius:22px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(155deg,#2a1d59,#170f38);border:2px solid var(--rc,#a892ff);box-shadow:0 10px 26px rgba(0,0,0,.48),0 0 22px color-mix(in srgb,var(--rc,#a892ff) 40%,transparent);backface-visibility:hidden;pointer-events:none}
+.orbitCard svg{width:42px;height:42px;color:var(--rc,#fff)}
+.orbitCard b{font:700 17px/1 Bubble,system-ui;color:#fff}
+.orbitCard small{font-size:11px;color:#d6ccff;opacity:.85}
+.heroFlip{position:relative;width:210px;height:264px;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.2,.9,.24,1.08)}
+.heroFlip.flipped{transform:rotateY(180deg)}
+.heroFace{position:absolute;inset:0;border-radius:28px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;border:3px solid rgba(255,255,255,.5);box-shadow:0 20px 54px rgba(0,0,0,.58)}
+.heroBack{background:radial-gradient(circle at 30% 25%,#5538b8,#21134b);color:#fff}
+.heroBack .qMark{font:700 72px/1 Bubble,system-ui;color:#ffe677;text-shadow:0 5px 0 #4d2d8e}
+.heroFront{transform:rotateY(180deg);background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--rc,#7ef4d4) 38%,#2b1c5f),#140d30);border-color:var(--rc,#8df7db);box-shadow:0 0 42px color-mix(in srgb,var(--rc,#8df7db) 55%,transparent),0 20px 50px rgba(0,0,0,.6)}
+.heroFront svg{width:64px;height:64px;color:var(--rc,#fff)}
+.heroTeam{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff}
+.roleIntelCard{width:min(92vw,540px);background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.24);border-radius:22px;padding:12px 16px;display:grid;gap:8px;backdrop-filter:blur(8px);animation:appear .3s ease-out}
+.roleAllyRow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.roleAllyChip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:rgba(255,95,138,.24);border:1px solid #ff8ab0;font-size:13px}
+.roleCountPill{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:20px;background:rgba(255,230,119,.2);border:1.5px solid #ffe677;color:#ffe677;font:700 18px/1 Bubble,system-ui}
+
+/* Role HUD intel & new map-themed mini-games (kind 6 & 7) */
+#intelBox{background:#251d49e0;border:2px solid #9df7de99;border-radius:18px;padding:7px 10px;color:#fff;width:min(248px,46vw);display:grid;gap:4px;pointer-events:auto;font-size:12px;box-shadow:0 6px 16px #28175450}
+#intelBox[hidden]{display:none!important}
+.rolePillAlly{background:#ffdbe8!important;border-color:#ff8cb5!important;color:#851b43!important}
+.label.allyTag{background:#a62350e6;border:1.5px solid #ffadc9}
+.mapThemeTag{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.7px;text-transform:uppercase;padding:3px 10px;border-radius:12px;background:#37286d;color:#fff;width:fit-content}
+.waveList{display:grid;gap:10px}
+.waveRow{display:grid;gap:5px;background:#f4efff;border:1px solid #e1d6fa;border-radius:16px;padding:9px 11px}
+.waveTrack{position:relative;height:26px;border-radius:12px;background:#261c4b;overflow:hidden;border:2px solid #c7b8f2}
+.waveBand{position:absolute;top:0;bottom:0;background:rgba(44,224,173,.42);border-left:2px solid #48ffca;border-right:2px solid #48ffca}
+.waveNeedle{position:absolute;top:2px;bottom:2px;width:6px;border-radius:4px;background:#ffe46b;box-shadow:0 0 8px #ffe46b;transform:translateX(-50%)}
+.pipeBoard{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 0}
+.pipeIO{font:700 12px Bubble,system-ui;padding:6px 8px;border-radius:12px;background:#271e4c;color:#7df7ff;letter-spacing:.5px}
+.pipeGrid{display:grid;grid-template-columns:repeat(3,68px);gap:6px;padding:8px;background:#271e4c;border-radius:18px;border:2px solid #8a73dc}
+.pipeTile{width:68px;height:68px;min-height:68px;padding:4px;border-radius:14px;background:#3a2d6b;box-shadow:0 3px #1b1338;border:2px solid #59479a}
+.pipeTile.flow{background:#284d7a;border-color:#5ef7d7;box-shadow:0 0 14px #5ef7d755}
+.pipeTile svg{width:54px;height:54px;transition:transform .16s ease}
+@media(max-width:420px){.pipeGrid{grid-template-columns:repeat(3,56px)}.pipeTile{width:56px;height:56px;min-height:56px}.pipeTile svg{width:44px;height:44px}}
+
+/* v1.7.0 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+.dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
+.dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
+.dashBrand img{width:44px;height:44px;border-radius:14px;box-shadow:0 4px 12px rgba(72,49,138,.22);flex:none}
+.dashBrand b{font:700 22px/1 Bubble,system-ui;color:#4a3586;display:block}
+.dashBrand small{font-size:11px;color:#7366a3;letter-spacing:.3px}
+.navBtn{width:100%;justify-content:flex-start;min-height:46px;padding:10px 14px;border-radius:18px;background:rgba(255,255,255,.6);border:1.5px solid rgba(255,255,255,.9);box-shadow:0 2px 6px rgba(72,49,138,.08);font-size:15px;color:#46377d}
+.navBtn:hover{background:#fff}
+.navBtn.active{color:#fff;background:linear-gradient(135deg,#9372ff,#744ce0);border-color:rgba(255,255,255,.65);box-shadow:0 4px #5233a8,0 8px 18px rgba(72,49,138,.28)}
+.dashSideFoot{margin-top:auto;padding-top:10px;border-top:2px solid rgba(117,83,222,.12);display:grid;gap:8px}
+.dashMain{display:flex;flex-direction:column;gap:16px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 4px 20px;scrollbar-width:thin}
+.dashTop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:linear-gradient(160deg,rgba(255,255,255,.84),rgba(246,240,255,.74));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:2.5px solid rgba(255,255,255,.95);border-radius:26px;padding:12px 18px;box-shadow:inset 0 2px #fff,0 5px #d4c8f6,0 12px 26px rgba(58,32,101,.14)}
+.glassCard{background:linear-gradient(162deg,rgba(255,255,255,.92),rgba(247,242,255,.86));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:3px solid rgba(255,255,255,.96);border-radius:28px;padding:clamp(16px,2.3vw,26px);box-shadow:inset 0 2px #fff,0 6px #d2c6f6,0 18px 40px rgba(52,28,96,.15)}
+.dashHeroGrid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:stretch}
+.ctaGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.heroCta{width:100%;min-height:152px;padding:22px;border-radius:28px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;gap:12px;border:3px solid rgba(255,255,255,.9)}
+.heroCta svg{width:34px;height:34px}
+.heroCtaTitle{font:700 clamp(22px,2.4vw,30px)/1.02 Bubble,system-ui;display:block}
+.heroCtaSub{font-size:13.5px;opacity:.9;line-height:1.35;font-weight:700}
+.heroCta.createCta{background:linear-gradient(145deg,#fff39a,#ffcb52);color:#462a68;box-shadow:0 7px #e5983e,0 16px 30px rgba(105,65,148,.22)}
+.heroCta.serversCta{background:linear-gradient(145deg,#9979ff,#7249dd);color:#fff;box-shadow:0 7px #5031a6,0 16px 30px rgba(72,49,138,.28)}
+.profileHero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.avaPortrait{width:88px;height:88px;border-radius:26px;background:radial-gradient(circle at 30% 25%,#fff,#dfd4ff);border:3px solid #fff;box-shadow:0 8px 20px rgba(72,49,138,.2);object-fit:cover;flex:none}
+.xpTrack{height:11px;background:#e3daf8;border-radius:999px;overflow:hidden;border:1px solid #fff}
+.xpTrack>div{height:100%;background:linear-gradient(90deg,#3ad9b2,#8363ff);transition:width .25s ease}
+.kpiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:12px;font-variant-numeric:tabular-nums}
+.kpiTile{background:rgba(255,255,255,.78);border:2px solid #fff;border-radius:22px;padding:13px 14px;box-shadow:0 3px 0 #dcd1fa;display:grid;gap:4px}
+.kpiTile small{font-size:12px;color:#6c5fa0}
+.kpiTile b{font:700 24px/1.05 Bubble,system-ui;color:#4a3586}
+.quickLinksGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.quickTileBtn{min-height:66px;justify-content:flex-start;text-align:left;padding:13px 16px;border-radius:22px;background:rgba(255,255,255,.88);border:2px solid #fff;box-shadow:0 4px #d7cbf6}
+.visRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.visCard{padding:16px;border-radius:22px;text-align:left;display:grid;gap:6px;justify-items:start;min-height:112px;border:2.5px solid #fff}
+.visCard.active{background:linear-gradient(155deg,#9372ff,#754de0);color:#fff;box-shadow:0 5px #5233a8}
+.visCard.active small{color:#efe9ff}
+.stepper{display:inline-flex;align-items:center;gap:12px;background:#f4efff;border:2px solid #e4dbfc;border-radius:20px;padding:6px 10px;font-variant-numeric:tabular-nums}
+.stepper b{min-width:68px;text-align:center;font:700 18px Bubble,system-ui}
+.mapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.srvTools{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr auto;gap:10px;align-items:center}
+.srvGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:14px}
+.srvCard{background:rgba(255,255,255,.88);border:2.5px solid #fff;border-radius:24px;padding:16px;box-shadow:0 4px #d8ccf7,0 10px 22px rgba(58,32,101,.1);display:grid;gap:11px;font-variant-numeric:tabular-nums}
+.srvCode{font:700 14px Bubble,system-ui;letter-spacing:1.4px;color:#6c4ad4;background:#efe9ff;padding:4px 10px;border-radius:12px}
+.privWrap{max-width:560px;width:100%;margin:0 auto}
+.codeInput{text-transform:uppercase;letter-spacing:5px;text-align:center;font:700 26px/1.2 Bubble,system-ui;padding:14px}
+.statBars{display:grid;gap:10px}
+.statBarRow{display:grid;gap:5px;font-variant-numeric:tabular-nums}
+.statBarTrack{height:12px;background:#e8e0fc;border-radius:999px;overflow:hidden}
+.statBarFill{height:100%;background:linear-gradient(90deg,#ff80ae,#8665f7)}
+.histRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 14px;border-radius:18px;background:rgba(255,255,255,.78);border:1.5px solid #e6dcff;font-size:14px}
+.histOutcome{padding:3px 9px;border-radius:10px;font-size:12px;font-weight:800}
+.histOutcome.win{background:#d4faee;color:#126e55}.histOutcome.loss{background:#ffe1ec;color:#992852}
+.tagNote{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:12px;background:#efe9ff;color:#543bb8;font-size:12px}
+.tagNote.warn{background:#ffe9c7;color:#844b08}.tagNote.mint{background:#d8faef;color:#116f56}
+.kickBtn{padding:5px 10px;min-height:30px;font-size:12px;border-radius:12px;box-shadow:0 2px #d96093}
+.dashMobileNav{display:none}
+@media(max-width:920px){
+ .dashShell{grid-template-columns:1fr;padding-bottom:calc(74px + max(8px,env(safe-area-inset-bottom)))}
+ .dashSide{display:none}
+ .dashHeroGrid,.ctaGrid,.srvTools,.visRow{grid-template-columns:1fr}
+ .dashMobileNav{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:8;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:7px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(244,238,255,.9));backdrop-filter:blur(16px);border:2.5px solid #fff;box-shadow:0 8px 28px rgba(42,22,82,.24);pointer-events:auto}
+ .mNavBtn{flex-direction:column;gap:2px;padding:6px 4px;min-height:48px;border-radius:16px;font-size:11px;box-shadow:none;background:transparent}
+ .mNavBtn svg{width:19px;height:19px}
+ .mNavBtn.active{color:#fff;background:linear-gradient(135deg,#9372ff,#744ce0);box-shadow:0 3px #5233a8}
+}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -449,25 +572,42 @@ self.addEventListener('fetch',e=>{
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module">
-const MATCH_DURATION_MS=600000
-const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=6000
-const MISSIONS_PER_PLAYER=4,portalCooldown=4000,hubId=0
+const MATCH_DURATION_MS=600000,REVEAL_MS=10000
+const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
+const MISSIONS_PER_PLAYER=4,MAX_PLAYERS=10,MIN_PLAYERS=3,portalCooldown=4000,hubId=0
+const imposterCount=n=>n>=8?3:n>=6?2:1
+function dealRoles(n,jesterEnabled,randFn){
+ const impN=imposterCount(n),roles=Array.from({length:impN},()=>'Imposter')
+ const hasJester=Boolean(jesterEnabled&&n>=4&&randFn(10)<4)
+ if(hasJester)roles.push('Jester')
+ const specials=['Doctor','Detective','Bodyguard','Reviver','Hacker']
+ for(let i=specials.length-1;i>0;i--){const j=randFn(i+1);[specials[i],specials[j]]=[specials[j],specials[i]]}
+ const goodSlots=n-roles.length
+ const minSpec=goodSlots>=6?3:goodSlots>=4?2:goodSlots>=2?1:0
+ const maxSpec=Math.min(specials.length,goodSlots>=6?4:goodSlots>=4?3:goodSlots>=3?2:goodSlots>=2?1:0)
+ const specN=minSpec+(maxSpec>minSpec?randFn(maxSpec-minSpec+1):0)
+ for(let i=0;i<specN;i++)roles.push(specials[i])
+ while(roles.length<n)roles.push('Citizen')
+ for(let i=roles.length-1;i>0;i--){const j=randFn(i+1);[roles[i],roles[j]]=[roles[j],roles[i]]}
+ return roles
+}
 // Strict voting: eligible living players vote once for one OTHER living player (no self-votes, no skip).
 function voteTarget(living,votes){
- const counts={}
+ const counts={},votesByVoter={},didNotVote=[]
  let totalVotes=0
  for(const uid of living){
   const target=votes?.[uid]
   if(target&&target!==uid&&living.includes(target)){
    counts[target]=(counts[target]||0)+1
+   votesByVoter[uid]=target
    totalVotes++
-  }
+  }else didNotVote.push(uid)
  }
- if(!totalVotes)return {outcome:'no_votes',ejected:null,counts,totalVotes:0}
+ if(!totalVotes)return {outcome:'no_votes',ejected:null,counts,votesByVoter,didNotVote,totalVotes:0}
  const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1])
  const [top,topCount]=ranked[0],secondCount=ranked[1]?.[1]||0
- if(topCount===secondCount)return {outcome:'tie',ejected:null,counts,totalVotes}
- return {outcome:'ejected',ejected:top,counts,totalVotes}
+ if(topCount===secondCount)return {outcome:'tie',ejected:null,counts,votesByVoter,didNotVote,totalVotes}
+ return {outcome:'ejected',ejected:top,counts,votesByVoter,didNotVote,totalVotes}
 }
 function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,links,voids=[]}){
  const walls=[],doors=[],pads=[]
@@ -523,10 +663,12 @@ function linked(from,to){
 function portalTrip(m,p,to,t,seat=0){
  const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m]?.[6]?.pads?.find(q=>q.id===to)
  if(!from||!pad||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
- const angle=seat*Math.PI*2/5
- const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
- if(solid(m,x,z))return null
- return {x:+(x.toFixed(3)),z:+(z.toFixed(3)),yaw:+(Math.atan2(pad.cx-x,pad.cz-z).toFixed(3)),anim:'idle',mvAt:t,warpAt:t}
+ for(let k=0;k<MAX_PLAYERS;k++){
+  const angle=((seat+k)%MAX_PLAYERS)*Math.PI*2/MAX_PLAYERS
+  const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
+  if(!solid(m,x,z))return {x:+(x.toFixed(3)),z:+(z.toFixed(3)),yaw:+(Math.atan2(pad.cx-x,pad.cz-z).toFixed(3)),anim:'idle',mvAt:t,warpAt:t}
+ }
+ return {x:+(pad.x.toFixed(3)),z:+(pad.z.toFixed(3)),yaw:+pad.yaw.toFixed(3),anim:'idle',mvAt:t,warpAt:t}
 }
 const maps=[
  // 0: Space Station — Asymmetric cross-wing orbital deck (52 x 44) with ring maintenance spines
@@ -603,7 +745,27 @@ const maps=[
    ['Medical',23.4,-8.2,'Synthesize Antidote',1,-1,9,'Dial centrifuge settings and stabilize vial temperature'],
    ['Solar Array',23.4,4.8,'Purge Solar Dust',5,-1,10,'Clear charged panels rapidly and vent collector array'],
    ['Cargo Bay',-.8,19.6,'Manifest Cargo Crates',4,-1,11,'Match freight seals and confirm manifest cipher'],
-   ['Airlock & Docking',22.5,19.2,'Seal Outer Clamps',1,-1,12,'Tune hydraulic clamp gauges and hold pressure seal']
+   ['Airlock & Docking',22.5,19.2,'Seal Outer Clamps',1,-1,12,'Tune hydraulic clamp gauges and hold pressure seal'],
+   ['Reactor',-11.2,-20.2,'Harmonic Plasma Sync',6,-1,1,'Align three harmonic reactor waves inside green bands'],
+   ['Thrusters',-23.8,-20.4,'Route Coolant Pipes',7,-1,2,'Rotate coolant manifold tiles into an unbroken loop'],
+   ['Botany Lab',9.6,-20.4,'Synchronize Hydro Mist',6,-1,3,'Lock spore chamber frequencies across three channels'],
+   ['Oxygen Control',16.2,-20.4,'Connect O2 Ductwork',7,-1,4,'Rotate oxygen conduit joints from scrubber to deck'],
+   ['Observatory',-17.8,-3.8,'Sweep Pulsar Band',6,-1,5,'Lock telescope receivers onto three pulsar windows'],
+   ['Comms',-15.8,-.2,'Patch Orbital Uplink',7,-1,6,'Rotate microwave waveguide joints to antenna dish'],
+   ['Electrical',-18.8,8.8,'Sync Auxiliary Inverter',6,-1,7,'Match phase-lock frequencies across backup inverters'],
+   ['Security',-13.8,19.8,'Lock Vault Override',7,-1,8,'Align armored power bus conduits to security mainframe'],
+   ['Medical',15.8,-1.2,'Sync Biometric Scanner',6,-1,9,'Align pulse wave monitors to clear quarantine check'],
+   ['Medical',23.4,0.2,'Deliver Med Kit',3,22,9,'Seal med pack here, then carry it to Botany Lab'],
+   ['Solar Array',15.8,10.8,'Route Photovoltaic Bus',7,-1,10,'Connect solar collector lines into main station grid'],
+   ['Solar Array',23.4,11.0,'Balance Wing Panels',1,-1,10,'Adjust solar azimuth dials and lock tracking brakes'],
+   ['Cargo Bay',-9.8,19.8,'Verify Manifest Beacon',0,-1,11,'Enter freight docking sequence and unlock hoist'],
+   ['Cargo Bay',1.8,15.2,'Stack Zero-G Crates',5,-1,11,'Tap drifting magnetic latches before cargo drifts'],
+   ['Airlock & Docking',10.6,15.2,'Pressurize Docking Ring',6,-1,12,'Synchronize outer seal pressure gauges cleanly'],
+   ['Airlock & Docking',10.6,20.2,'Wire Airlock Interlock',2,-1,12,'Connect hatch interlock wires and arm docking relays'],
+   ['North Concourse',-.2,-8.2,'Route Spine Power',7,-1,100,'Rotate concourse conduit joints between core wings'],
+   ['South Concourse',8.2,8.2,'Clean Corridor Filters',5,-1,101,'Purge dust vents rapidly along south deck spine'],
+   ['West Spine',-8.2,1.2,'Calibrate Bulkhead Valves',1,-1,102,'Balance spine airlock dials and hold bulkhead lock'],
+   ['East Spine',7.6,1.2,'Deliver Telemetry Core',3,24,103,'Pull telemetry chip here, carry it to Observatory']
   ]
  }),
 
@@ -683,7 +845,27 @@ const maps=[
    ['Basement',-7.8,23.4,'Deliver Boiler Key',3,1,10,'Forge iron key here, then carry it to Kitchen'],
    ['Crypt',-.8,23.2,'Unlock Marble Tomb',2,-1,11,'Route sarcophagus runes and toggle lock plates'],
    ['Study & Manor',14.5,23.4,'Inspect Occult Ledger',4,-1,12,'Match inked sigils and record witness note'],
-   ['Study & Manor',21.4,17.8,'Seal Attic Vent',1,-1,12,'Dial brass damper vents and hold vacuum lock']
+   ['Study & Manor',21.4,17.8,'Seal Attic Vent',1,-1,12,'Dial brass damper vents and hold vacuum lock'],
+   ['Kitchen',-18.8,-24.4,'Channel Hearth Chimney',7,-1,1,'Rotate iron flue dampers into an unbroken draft'],
+   ['Dining Hall',-2.2,-24.4,'Sync Crystal Chimes',6,-1,2,'Match three spectral glass tones inside target bands'],
+   ['Chapel',12.8,-20.8,'Channel Bell Rope',7,-1,3,'Align stone belfry conduits from altar to spire'],
+   ['Chapel',10.2,-17.2,'Transcribe Choir Hymn',0,-1,3,'Repeat bell chord order and latch oak pew lock'],
+   ['Library',-22.4,-4.8,'Align Brass Astrolabe',6,-1,4,'Synchronize three celestial brass rings in rhythm'],
+   ['Parlor',-10.8,-5.4,'Connect Bell-Pull Wires',7,-1,5,'Route servant call conduits behind parlor wainscoting'],
+   ['Gallery',15.6,-8.8,'Sync Spectral Lantern',6,-1,6,'Tune three stained-glass prism bands to clear fog'],
+   ['Portrait Hall',15.6,5.2,'Patch Frame Hinges',7,-1,7,'Rotate gilded frame locks to silence creaking canvas'],
+   ['Attic Stairs',-11.2,8.4,'Dust Cobweb Rafters',5,-1,8,'Clear spectral silk clusters cleanly along stairwell'],
+   ['Secret Passage',-22.2,2.8,'Slide Bookcase Latch',6,-1,9,'Align three counterweight frequencies inside hidden wall'],
+   ['Basement',-15.4,23.8,'Deliver Coal Bucket',3,25,10,'Load enchanted embers here, deliver to Parlor'],
+   ['Crypt',7.2,16.8,'Seal Catacomb Niche',6,-1,11,'Match three echoing crypt chimes to seal tomb'],
+   ['Crypt',8.8,23.4,'Trace Bone Sigils',4,-1,11,'Match carved crest pairs and seal iron gate'],
+   ['Study & Manor',12.8,16.8,'Route Inked Cipher',7,-1,12,'Rotate brass desk gears into an unbroken seal'],
+   ['North Foyer',7.2,-9.2,'Polish Foyer Mirror',5,-1,100,'Clear ghostly handprints swiftly across foyer glass'],
+   ['West Hallway',-13.8,4.8,'Balance Sconce Flame',1,-1,101,'Dial gas sconce valves and hold steady candlelight'],
+   ['East Hallway',8.6,-4.2,'Wire Bellboard Relay',2,-1,102,'Patch butler bell wires and toggle hallway switches'],
+   ['South Gallery',4.2,8.8,'Deliver Wax Letter',3,18,103,'Stamp wax letter here, carry it to Study & Manor'],
+   ['South-East Hall',8.8,10.2,'Sync Manor Pendulum',6,-1,104,'Match corridor chime waves inside three target rings'],
+   ['West Foyer',-12.2,-12.2,'Reset Coat Rack Ward',0,-1,105,'Repeat guardian rune sequence near foyer door']
   ]
  }),
 
@@ -758,7 +940,27 @@ const maps=[
    ['Incubator Vault',11.0,17.6,'Deliver Serum Flask',3,7,11,'Synthesize serum here, carry it to Medical Lab'],
    ['Generator Core',24.2,17.6,'Charge Plasma Coils',2,-1,12,'Wire phase conduits and balance reactor breakers'],
    ['Generator Core',16.8,17.6,'Vent Arc Overload',5,-1,12,'Tap arc surges rapidly and discharge capacitor'],
-   ['Computer Lab',10.6,-12.4,'Verify Firewall Key',0,-1,3,'Enter encryption tone sequence to arm security door']
+   ['Computer Lab',10.6,-12.4,'Verify Firewall Key',0,-1,3,'Enter encryption tone sequence to arm security door'],
+   ['Chemical Lab',-21.2,-12.2,'Route Glass Pipettes',7,-1,1,'Rotate condenser tubing into an unbroken reagent loop'],
+   ['Microscope Bay',-11.2,-12.2,'Sync Laser Interferometer',6,-1,2,'Align three laser wavelengths inside calibration bands'],
+   ['Computer Lab',2.6,-12.2,'Route Fiber Backplane',7,-1,3,'Rotate optical fiber switches between server racks'],
+   ['Bio-Greenhouse',21.2,-12.2,'Sync UV Canopy Pulse',6,-1,4,'Lock grow-light frequencies across three spectrum zones'],
+   ['Scanner Room',-19.2,3.0,'Align MRI Harmonics',6,-1,5,'Match magnetic resonance waves inside green bands'],
+   ['Centrifuge Bay',-11.4,3.0,'Route Vacuum Manifold',7,-1,6,'Connect centrifuge suction manifolds and seal chamber'],
+   ['Medical Lab',7.6,3.0,'Deliver Blood Vial',3,20,7,'Label plasma sample here, bring to Chemical Lab'],
+   ['Air Filter',15.6,3.0,'Sync Ion Scrubber',6,-1,8,'Tune electrostatic filter frequencies cleanly'],
+   ['Freezer Vault',-15.6,11.8,'Clear Frost Coils',5,-1,9,'Tap ice crystals swiftly before cryo lock freezes'],
+   ['Freezer Vault',-25.2,12.2,'Route Liquid Nitrogen',7,-1,9,'Rotate insulated cryo pipes into storage manifold'],
+   ['Specimen Chamber',-11.4,11.8,'Balance Bio Pressure',1,-1,10,'Tune containment pressure sliders and hold seal'],
+   ['Incubator Vault',2.2,11.8,'Sync Warmth Pulse',6,-1,11,'Match incubator thermal waves inside three bands'],
+   ['Incubator Vault',11.8,11.8,'Check Embryo Culture',4,-1,11,'Pair bio-sample dishes and enter growth log code'],
+   ['Generator Core',21.2,11.8,'Deliver Fusion Cell',3,26,12,'Charge core cell here, bring to Scanner Room'],
+   ['North Research Spine',.2,-7.6,'Scrub Overhead Sensors',5,-1,100,'Clear dust spores quickly along research spine'],
+   ['North Research Spine',-14.2,-7.6,'Wire Corridor Locks',2,-1,100,'Connect bulkhead security wires and balance relays'],
+   ['South Containment Spine',.2,7.4,'Seal Hatch Telemetry',0,-1,101,'Repeat containment code along south corridor'],
+   ['South Containment Spine',13.6,7.4,'Route Coolant Bypass',7,-1,101,'Rotate corridor coolant pipes toward Generator Core'],
+   ['West Airlock Hall',-24.2,5.6,'Test Airlock Seals',1,-1,102,'Calibrate outer pressure gauges and lock vestibule'],
+   ['East Reactor Hall',24.2,5.6,'Sync Radiation Monitor',6,-1,103,'Align dosimeter wavelengths across three bands']
   ]
  }),
 
@@ -836,7 +1038,27 @@ const maps=[
    ['Engine Room',27.2,-14.8,'Prime Steam Turbines',0,-1,10,'Repeat pressure sequence and engage drive shaft'],
    ['Engine Room',27.2,-5.2,'Vent Boiler Steam',5,-1,10,'Tap red steam valves rapidly and flush manifold'],
    ['Water Pump',27.4,3.0,'Drain Bilge Tank',1,-1,11,'Tune pump flow sliders and hold valve seal'],
-   ['Propeller Deck',27.2,14.8,'Clear Intake Grate',5,-1,12,'Clear kelp clogs quickly and restart stern prop']
+   ['Propeller Deck',27.2,14.8,'Clear Intake Grate',5,-1,12,'Clear kelp clogs quickly and restart stern prop'],
+   ['Control Bridge',-21.2,-3.2,'Sync Gyro Stabilizers',6,-1,1,'Align three ship roll gyro waves within safe arcs'],
+   ['Control Bridge',-21.2,3.2,'Route Helm Hydraulics',7,-1,1,'Rotate rudder hydraulic conduits from bridge to stern'],
+   ['Radar Deck',-16.2,-12.8,'Sync Doppler Sweep',6,-1,2,'Match three coastal radar pulse frequencies'],
+   ['Radio Room',-16.2,12.8,'Log Morse Dispatch',0,-1,3,'Repeat marine distress tone sequence into radio'],
+   ['VIP Cabins',-11.8,-7.8,'Route Suite Plumbing',7,-1,4,'Rotate hot water supply pipes across VIP deck'],
+   ['Lounge',-8.8,7.8,'Sync Stage Spotlights',6,-1,5,'Tune three dimmer waves for the ballroom show'],
+   ['Swimming Pool',3.2,-7.8,'Route Pool Circulation',7,-1,6,'Rotate deck filter conduits from skimmer to pump'],
+   ['Dining Hall',3.2,7.8,'Deliver Gala Menu',3,20,7,'Print dinner menu here, deliver to Control Bridge'],
+   ['Galley Kitchen',11.8,-7.6,'Route Dishwater Line',7,-1,8,'Connect copper galley steam lines cleanly'],
+   ['Galley Kitchen',17.8,-7.6,'Sync Oven Thermals',6,-1,8,'Lock convection oven waves across three bake zones'],
+   ['Lifeboats',11.8,7.2,'Inventory Rations',4,-1,9,'Pair emergency ration seals and confirm locker ID'],
+   ['Engine Room',22.4,-7.4,'Sync Piston Timing',6,-1,10,'Align three marine diesel cylinder timings'],
+   ['Engine Room',22.4,-14.8,'Route Fuel Manifold',7,-1,10,'Rotate bunker fuel valves to starboard turbine'],
+   ['Water Pump',22.4,-0.2,'Route Ballast Pipes',7,-1,11,'Rotate starboard ballast conduits and balance trim'],
+   ['Water Pump',22.4,6.2,'Wire Pump Relays',2,-1,11,'Patch bilge switch wires and toggle pump breakers'],
+   ['Propeller Deck',22.4,9.8,'Balance Shaft Bearing',1,-1,12,'Tune stern bearing oil gauges and hold seal'],
+   ['Propeller Deck',22.4,15.8,'Deliver Drive Bolt',3,31,12,'Inspect drive bolt here, carry to Engine Room'],
+   ['Fore Deck',-9.8,0.2,'Check Bow Mooring',0,-1,100,'Repeat deck winch whistle order and lock capstan'],
+   ['Aft Deck',10.6,0.2,'Wash Aft Promenade',5,-1,101,'Clear sea spray puddles swiftly along aft walkway'],
+   ['Aft Deck',16.8,0.2,'Align Sun Loungers',4,-1,101,'Pair umbrella tags and confirm promenade count']
   ]
  }),
 
@@ -910,7 +1132,27 @@ const maps=[
    ['Quality Lab',-22.2,13.4,'Inspect Stitch Seams',5,-1,9,'Tap loose threads cleanly before inspection ends'],
    ['Production Floor',-22.2,-12.5,'Assemble Toy Heads',0,-1,10,'Repeat assembly signal and snap plush head on'],
    ['Production Floor',-22.2,-2.5,'Deliver Plush Core',3,5,10,'Stamp toy heart here, bring it to Stuffing Bay'],
-   ['North Conveyor Line',4.2,-11,'Sync North Belt Drive',1,-1,100,'Match conveyor motor speeds and engage clutch']
+   ['North Conveyor Line',4.2,-11,'Sync North Belt Drive',1,-1,100,'Match conveyor motor speeds and engage clutch'],
+   ['Control Centre',-17.2,-17.8,'Sync Robot Telemetry',6,-1,1,'Align three automation signals across conveyor bays'],
+   ['Paint Shop',-2.8,-17.8,'Route Paint Tubes',7,-1,2,'Rotate pastel pigment pipes from vat to sprayers'],
+   ['Paint Shop',2.2,-17.8,'Match Enamel Sheen',6,-1,2,'Synchronize three drying lamp frequency bands'],
+   ['Mold Press',17.2,-17.8,'Route Steam Press Line',7,-1,3,'Connect cast-iron steam conduits to mold cavity'],
+   ['Workshop',17.4,-5.4,'Sync Music Box Reed',6,-1,4,'Match three music-box chime bands cleanly'],
+   ['Workshop',17.4,-13.6,'Oil Winding Gears',5,-1,4,'Tap squeaky brass gears swiftly to lubricate axle'],
+   ['Stuffing Bay',17.4,1.6,'Route Fluff Chutes',7,-1,5,'Rotate overhead cotton blower chutes to hoppers'],
+   ['Stuffing Bay',17.4,9.4,'Check Voice Boxes',0,-1,5,'Repeat squeaker chime order before sealing plush'],
+   ['Dispatch Dock',19.2,23.2,'Deliver Toy Manifest',3,20,6,'Seal manifest clipboard here, deliver to Control Centre'],
+   ['Dispatch Dock',15.6,15.6,'Route Loading Ramp',7,-1,6,'Align hydraulic dock lift pipes into locked flow'],
+   ['Packaging Room',8.2,17.4,'Sync Shrink Tunnel',6,-1,7,'Lock three heat-shrink belt waves inside green zone'],
+   ['Storage Warehouse',-6.4,17.4,'Pair Plush Stock',4,-1,8,'Match boxed plushie tags and log shelf inventory'],
+   ['Storage Warehouse',-4.2,22.8,'Wire Forklift Charger',2,-1,8,'Connect charger leads and toggle warehouse breakers'],
+   ['Quality Lab',-17.8,5.2,'Sync Squeaker Pitch',6,-1,9,'Align acoustic test waves inside three toy pitch bands'],
+   ['Quality Lab',-17.8,12.2,'Stress-Test Button Eyes',1,-1,9,'Dial pull-gauge sliders and hold safety check'],
+   ['Production Floor',-17.8,-8.8,'Route Sewing Power',7,-1,10,'Rotate floor conduit elbows to stitcher station'],
+   ['Production Floor',-17.8,1.2,'Clear Jammed Gears',5,-1,10,'Tap snagged ribbon scraps rapidly off main spool'],
+   ['North Conveyor Line',-8.8,-7.8,'Align Diverter Gate',0,-1,100,'Repeat gate switch order along north assembly belt'],
+   ['East Conveyor Line',7.6,4.2,'Sync East Belt Rollers',6,-1,101,'Lock three roller speed waves along east line'],
+   ['South Conveyor Line',-5.2,7.6,'Route South Pneumatic',7,-1,102,'Rotate air-tube junctions along south conveyor belt']
   ]
  })
 ]
@@ -976,35 +1218,42 @@ function buildChallenge(m,i,stage=0,randFn=n=>Math.floor(Math.random()*n)){
  if(!spot)return null
  const kind=spot[4]
  if(kind===3){
-  if(stage===0){
-   const seq=Array.from({length:4},()=>randFn(4))
-   return {i,kind,stage:0,seq,minMs:1800}
-  }
   const seq=Array.from({length:4},()=>randFn(4))
-  return {i,kind,stage:1,seq,minMs:1800}
+  return {i,kind,m,stage:stage===1?1:0,seq,minMs:1600}
  }
  if(kind===0){
   const seq=Array.from({length:5},()=>randFn(4))
   const locks=Array.from({length:3},()=>1+randFn(3))
-  return {i,kind,stage:0,seq,locks,minMs:2400}
+  return {i,kind,m,stage:0,seq,locks,minMs:2200}
  }
  if(kind===1){
   const seq=Array.from({length:4},()=>randFn(4))
-  return {i,kind,stage:0,seq,holdMs:1800,minMs:2400}
+  return {i,kind,m,stage:0,seq,holdMs:1600,minMs:2200}
  }
  if(kind===2){
   const seq=Array.from({length:4},()=>randFn(4))
   const relay=[1,0,1,0,1,0,1,0,1]
-  return {i,kind,stage:0,seq,relay,minMs:2400}
+  return {i,kind,m,stage:0,seq,relay,minMs:2200}
  }
  if(kind===4){
   const syms=[0,0,1,1,2,2,3,3]
   for(let k=syms.length-1;k>0;k--){const j=randFn(k+1);[syms[k],syms[j]]=[syms[j],syms[k]]}
   const seq=Array.from({length:4},()=>randFn(4))
-  return {i,kind,stage:0,syms,seq,minMs:2400}
+  return {i,kind,m,stage:0,syms,seq,minMs:2200}
+ }
+ if(kind===6){
+  const seq=Array.from({length:3},()=>randFn(4))
+  const bands=seq.map(v=>18+v*18)
+  return {i,kind,m,stage:0,seq,bands,minMs:2200}
+ }
+ if(kind===7){
+  const seq=Array.from({length:4},()=>randFn(4))
+  const layout=[['straight',1],['straight',1],['bend',2],['bend',1],['straight',1],['bend',3],['bend',0],['straight',1],['straight',1]]
+  const rot=layout.map(([,sol])=>(sol+1+randFn(3))%4)
+  return {i,kind,m,stage:0,seq,layout,rot,minMs:2200}
  }
  const seq=Array.from({length:6},()=>randFn(6))
- return {i,kind,stage:0,seq,holdMs:1600,minMs:2400}
+ return {i,kind,m,stage:0,seq,holdMs:1400,minMs:2200}
 }
 function verifyChallengeAnswer(challenge,answer){
  if(!challenge||!answer||typeof answer!=='object')return false
@@ -1014,6 +1263,8 @@ function verifyChallengeAnswer(challenge,answer){
  if(challenge.kind===2)return answer.relayDone===true
  if(challenge.kind===3)return true
  if(challenge.kind===4)return answer.pairsDone===true
+ if(challenge.kind===6)return answer.syncDone===true
+ if(challenge.kind===7)return answer.pathDone===true
  return answer.purged===true
 }
 import * as T from 'three'
@@ -1062,7 +1313,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.5.0'
+const APP_VERSION='1.7.0'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -1101,7 +1352,7 @@ let apiBase='',apiBaseSource='same-origin',serverCfg=null,serverCfgLoaded=false,
  }
 }catch{}})()
 const nativeFetch=window.fetch.bind(window)
-const redact=v=>String(v??'').replace(/Bearer\s+[A-Za-z0-9._-]+/gi,'Bearer [REDACTED]').replace(/(token|password|secret|apiKey|credential|authorization)=[^&\s"']+/gi,'$1=[REDACTED]').replace(/AIza[0-9A-Za-z_-]{20,}/g,'[REDACTED_KEY]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[REDACTED_EMAIL]').replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,'[REDACTED_JWT]').slice(0,1500)
+const redact=v=>String(v??'').replace(/Bearer\s+[A-Za-z0-9._-]+/gi,'Bearer [REDACTED]').replace(/(token|password|passkey|passHash|passSalt|proof|secret|apiKey|credential|authorization)=[^&\s"']+/gi,'$1=[REDACTED]').replace(/AIza[0-9A-Za-z_-]{20,}/g,'[REDACTED_KEY]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[REDACTED_EMAIL]').replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,'[REDACTED_JWT]').slice(0,1500)
 const safeUrl=raw=>{try{const u=new URL(raw,location.href);['token','key','apiKey','auth','secret','password'].forEach(k=>{if(u.searchParams.has(k))u.searchParams.set(k,'[REDACTED]')});return u.origin===location.origin?u.pathname+u.search:u.origin+u.pathname+u.search}catch{return redact(raw)}}
 let errLogs=[],srvLogs=[],srvLogMsg='',selectedLogId='',logTab='frontend',logFilterSev='all',logFilterCat='all',logSearch='',unreadErr=0
 try{const saved=JSON.parse(localStorage.ppErrLogs||'[]');if(Array.isArray(saved))errLogs=saved.slice(0,80)}catch{}
@@ -1350,6 +1601,7 @@ function beep(f=550){
 const motifs={
  travel:[[330,660,990],.075,'sine','#8effff'],
  unlock:[[523,659,784,1047],.105,'triangle','#ffdf74'],
+ reveal:[[392,523,659,784,1047],.11,'triangle','#ffe677'],
  mission:[[660,880,1320],.085,'sine','#63ffcb'],
  meeting:[[587,440,587],.15,'triangle','#ffc69b'],
  blackout:[[310,175,87],.11,'triangle','#a399ff'],
@@ -1357,8 +1609,12 @@ const motifs={
  puff:[[240,113,65],.056,'triangle','#ff96be'],
  revive:[[392,494,587,784],.1,'sine','#8dfad8'],
  shield:[[784,988],.09,'sine','#86e9ff'],
+ blocked:[[523,659,988],.09,'triangle','#7df7ff'],
+ inspect:[[587,740,880],.08,'sine','#90e0ff'],
+ guard:[[440,587,880],.09,'triangle','#ffc96b'],
+ hack:[[330,554,880,1108],.07,'sine','#72ffe1'],
  vote:[[494,659],.08,'sine','#9bf0ff'],
- eject:[[392,311,233],.14,'triangle','#ff96be'],
+ eject:[[392,311,233,175],.13,'triangle','#ff96be'],
  win:[[523,659,784,1047,1318],.125,'triangle','#ffd667'],
  loss:[[440,392,294],.17,'sine','#c1afff']
 }
@@ -1429,6 +1685,8 @@ const paths={
  check:'M4 12l5 5L21 5',bell:'M3 17q3-2 3-8a6 6 0 1 1 12 0q0 6 3 8z M10 20q2 2 4 0',
  ship:'M2 14l10-4 10 4-4 6H6zM6 12V6h12v6M9 6V3h6v3',flask:'M8 3h8m-6 0v7l-7 9q0 2 2 2h14q2 0 2-2l-7-9V3M7 14h10',
  factory:'M3 21V10l7 4v-4l6 4V4h4l1 17z',moon:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z',focus:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ shield:'M12 3l7 3v6q0 6-7 9-7-3-7-9V6z',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+ terminal:'M4 6h16v12H4zM8 10l3 2-3 2m5 0h3',knife:'M14 4l6 6-9 9-6-6zm-4 10-4 4',jester:'M4 18l3-9 5 4 5-4 3 9zM5 18h14',
  edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',flag:'M5 21V4h13l-2.5 4.5L18 13H5'
 }
 function icon(k){return k&&paths[k]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>':''}
@@ -2082,8 +2340,8 @@ function animatePuff(a,mode,t,dt,speedNorm=0){
  earL.rotation.x=br*.05;earR.rotation.x=-br*.05
  tail.rotation.y=Math.sin(s*3.2)*.18
 }
-let preview,heroAngle=0,heroZoom=1,cast=[],people={},bodies={},stations=[],labels=[],ambient=[],conveyors=[],oceanWaves=null,deliveryBeacon=null,worldMap=-1,following=v3(),yaw=0,pitch=.52,zoom=6.3,avatar,round=0
-let deckDark=false,lastResCue=''
+let preview,heroAngle=0,heroZoom=1,cast=[],people={},bodies={},stations=[],labels=[],ambient=[],conveyors=[],spinners=[],oceanWaves=null,deliveryBeacon=null,ejectRig=null,worldMap=-1,following=v3(),yaw=0,pitch=.52,zoom=6.3,avatar,round=0
+let deckDark=false,lastResCue='',ejectKey=''
 const avatarCache=new Map()
 let avatarRt=null,avatarCam=null,avatarScene=null
 function renderPuffAvatar(look,dead=false){
@@ -2130,8 +2388,8 @@ function renderPuffAvatar(look,dead=false){
  }
 }
 function resetWorld(){
- deckDark=false;lastResCue='';lastMeetView=''
- wipe(actors);wipe(decor);$('labels').replaceChildren();people={};bodies={};cast=[];stations=[];labels=[];ambient=[];conveyors=[];oceanWaves=null;deliveryBeacon=null;avatar=null;worldMap=-1
+ deckDark=false;lastResCue='';lastMeetView='';ejectKey=''
+ wipe(actors);wipe(decor);$('labels').replaceChildren();people={};bodies={};cast=[];stations=[];labels=[];ambient=[];conveyors=[];spinners=[];oceanWaves=null;deliveryBeacon=null;ejectRig=null;avatar=null;worldMap=-1
  syncAmbience(-1)
  scene.background=null;scene.fog=null;cam.clearViewOffset();$('stars').hidden=false;$('shade').style.opacity=0
 }
@@ -2180,7 +2438,7 @@ function applyGfx(){
  }
  for(let i=0;i<ambient.length;i++)ambient[i].visible=opt.particles==='low'?i<2:opt.particles==='medium'?i<5:true
  const qKey=opt.preset+'|'+opt.particles
- if(worldMap<0&&screen&&lastTitleQuality&&lastTitleQuality!==qKey)titleScene()
+ if(worldMap<0&&['login','closet','lobby'].includes(screen)&&lastTitleQuality&&lastTitleQuality!==qKey)titleScene()
  lastTitleQuality=qKey
  syncShadows()
  syncBodyMode()
@@ -2194,10 +2452,10 @@ function resize(){
  const mob=isMobileUI()
  syncBodyMode()
  if(mob!==lastMob){lastMob=mob;if(screen==='play'&&avatar&&s)play(true)}
- if(worldMap<0)framePreview()
+ if(worldMap<0&&['login','closet','lobby'].includes(screen))framePreview()
 }
 function framePreview(){
- const portrait=phone(),front=['login','home'].includes(screen),x=portrait?.5:front?.715:.25,y=portrait?(front?.555:.252):.52
+ const portrait=phone(),front=screen==='login',x=portrait?.5:front?.715:.25,y=portrait?(front?.555:.252):.52
  cam.position.set(0,1.7,9);cam.lookAt(0,0,0)
  const maxDesktop=screen==='login'?1.04:1.16,aspectMul=screen==='login'?.62:.68
  const scale=portrait?(front?.51:.58):Math.min(maxDesktop,cam.aspect*aspectMul)
@@ -2260,10 +2518,22 @@ function station(g,m,i,x,z,accent){
  ring(g,c,x,.07,z,1.88,true)
  const obj=group(g,x,1.3,z),spot=maps[m][4][i],name=spot[0],kind=spot[4]
  if(kind===3){
-  // 2-stage Delivery parcel pedestal
   box(obj,gold,0,.58,0,1.15,.95,1.15,true)
   box(obj,cream,0,1.12,0,.78,.28,.78,true)
   ring(obj,'!#ffdf68',0,1.35,0,.56,true)
+ }else if(kind===6){
+  // Harmonic Frequency Console
+  box(obj,frame,0,.54,0,1.28,.86,.56,true)
+  for(let j=-1;j<=1;j++){
+   box(obj,cream,j*.34,.58,.3,.18,.52,.06)
+   ball(obj,'!#5ef7d7',j*.34,.58+.18*j,.35,.1)
+  }
+  ring(obj,c,0,1.18,0,.44).rotation.x=.7
+ }else if(kind===7){
+  // Conduit Manifold Rig
+  cyl(obj,c,0,.62,0,.22,.98);ring(obj,gold,0,.62,0,.58,true)
+  const arm=box(obj,cream,0,.84,0,1.18,.18,.18,true);arm.rotation.z=.45
+  for(const sgn of [-1,1])cyl(obj,pink,sgn*.55,.55,0,.18,.56)
  }else if(/Library|Archive|Storage|Cabins|Manifest|Cards|Check/.test(name+' '+spot[3])){
   for(let j=0;j<5;j++)box(obj,[pink,cream,gold,'#77b8ed'][j%4],0,.14+j*.24,0,1.22,.21,.74,true).rotation.y=j*.3
  }else if(/Medical|Antidote|Vital/.test(name+' '+spot[3])){
@@ -2451,13 +2721,37 @@ function buildMap(m){
    for(let j=-1;j<=1;j++)stripe([pink,gold,cream][j+1],j*len*.28,1.85,len*.23,1.35,.52)
   }
  }
- // Ceiling rafters & map lighting fixtures
- if(m===0)for(let j=-12;j<=12;j+=6){
-  for(const sign of [-1,1])box(g,trim,sign*(w-.5),3.29,j,1,6.5,1).rotation.z=sign*.21
-  box(g,trim,0,6.4,j,2*w,.5,1);box(g,c,0,6.1,j,9,.08,.22)
+ // Ceiling rafters, animated landmarks & map-unique architectural atmosphere
+ if(m===0){
+  for(let j=-12;j<=12;j+=6){
+   for(const sign of [-1,1])box(g,trim,sign*(w-.5),3.29,j,1,6.5,1).rotation.z=sign*.21
+   box(g,trim,0,6.4,j,2*w,.5,1);box(g,c,0,6.1,j,9,.08,.22)
+  }
+  // Orbital hologram ring + exterior star beacons
+  const holo=group(actors,0,4.6,0);ring(holo,c,0,0,0,2.2,true).rotation.x=Math.PI/2;ring(holo,'!#ffdf68',0,0,0,1.45,true);spinners.push({mesh:holo,ry:.7,rx:.25})
+  for(let k=0;k<12;k++){const a=k*tau/12;ball(g,'!#d7f6ff',Math.sin(a)*(w+7),3.5+(k%3)*2.2,Math.cos(a)*(h+7),.26)}
  }
- if(m===1)for(const j of [-7,0,7]){cyl(g,gold,0,6,j,.06,3);ring(g,gold,0,4.6,j,1.1,true);for(let k=0;k<6;k++)ball(g,'!#ffd387',Math.sin(k*1.05),4.93,j+Math.cos(k*1.05),.13,.26,.13)}
- if(m===2||m===4)for(let x=-15;x<=15;x+=6){const a=cyl(g,m===4?pink:trim,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
+ if(m===1){
+  for(const j of [-7,0,7]){cyl(g,gold,0,6,j,.06,3);ring(g,gold,0,4.6,j,1.1,true);for(let k=0;k<6;k++)ball(g,'!#ffd387',Math.sin(k*1.05),4.93,j+Math.cos(k*1.05),.13,.26,.13)}
+  // Floating manor spirit wisps around Grand Hall eaves
+  for(let k=0;k<4;k++){const wp=group(actors,Math.sin(k*1.57)*5.2,3.4,Math.cos(k*1.57)*5.2);ball(wp,'!#fcb1da',0,0,0,.2);ring(wp,'!#fff4ff',0,0,0,.32);spinners.push({mesh:wp,ry:1.1,bob:.22,baseY:3.4+k*.2})}
+ }
+ if(m===2){
+  for(let x=-15;x<=15;x+=6){const a=cyl(g,trim,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
+  // Atrium cryo scanner ring
+  const scan=group(actors,0,4.2,0);ring(scan,'!#66ffd2',0,0,0,2.4,true).rotation.x=Math.PI/2;spinners.push({mesh:scan,ry:-.9,bob:.16,baseY:4.2})
+ }
+ if(m===3){
+  // Funnel smokestack & rotating bridge radar dome
+  cyl(g,'#d84c6f',14,5.4,0,1.7,3.4);cyl(g,'#241d3c',14,7.2,0,1.78,.7)
+  const rad=group(actors,-19,6.2,-14.5);box(rad,cream,0,0,0,2.6,.22,.45,true);cyl(rad,gold,0,-.3,0,.18,.6);spinners.push({mesh:rad,ry:1.6})
+ }
+ if(m===4){
+  for(let x=-15;x<=15;x+=6){const a=cyl(g,pink,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
+  // Giant spinning pastel clock-gear centerpiece above Clock Plaza
+  const gear=group(actors,0,5.2,0);ring(gear,gold,0,0,0,2.1,true);for(let k=0;k<8;k++){const a=k*Math.PI/4;box(gear,pink,Math.sin(a)*2.25,Math.cos(a)*2.25,0,.34,.55,.28).rotation.z=-a}
+  spinners.push({mesh:gear,rz:.65})
+ }
  furnishDeck(g,m,trim,wall)
  spots.forEach(([,x,z],i)=>station(g,m,i,x,z,accent))
  deliveryBeacon=group(actors,0,0,0)
@@ -2474,6 +2768,31 @@ function buildMap(m){
  syncAmbience(m)
  setLoadProgress(100)
 }
+function setupEjectionStage(vr){
+ const key=[s?.round,vr?.outcome,vr?.ejected,vr?.wasImposter].join('|')
+ if(ejectKey===key)return
+ ejectKey=key
+ if(ejectRig){wipe(ejectRig);actors.remove(ejectRig);ejectRig=null}
+ if(!s)return
+ const root=ejectRig=group(actors,0,46,0)
+ const voidBg=['#0b0d2a','#251038','#0b2734','#173d68','#301948'][s.map]??'#120c2c'
+ scene.background=new T.Color(voidBg)
+ scene.fog=null
+ $('shade').style.opacity=0
+ for(let i=0;i<28;i++){
+  const a=i*2.399,r=3.2+(i%5)*1.4
+  ball(root,['!#ffffff','!#ffe677','!#8ef7ff','!#ff9ec4'][i%4],Math.sin(a)*r,(i%7-3)*1.1,-4-(i%4)*2,.08+(i%3)*.04)
+ }
+ if(vr?.ejected&&s.players?.[vr.ejected]){
+  const target=puff(root,s.players[vr.ejected].look,true)
+  target.scale.setScalar(1.05)
+  root.userData.puff=target
+ }else{
+  const gate=ring(root,'!#8ef7ff',0,0,-1.5,1.45,true)
+  root.userData.gate=gate
+ }
+ root.userData.started=performance.now()
+}
 const google='<svg viewBox="0 0 24 24"><path fill="#4285f4" d="M22.6 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.94a5.1 5.1 0 0 1-2.22 3.35v2.77h3.6c2.1-1.94 3.28-4.8 3.28-8.13z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.73C12 20 7.3 18.27 5.96 14.1H2.25v2.85A11 11 0 0 0 12 23z"/><path fill="#fbbc05" d="M5.96 14.1a6.67 6.67 0 0 1 0-4.2V7H2.25a11 11 0 0 0 0 10z"/><path fill="#ea4335" d="M12 5.35c1.62 0 3.08.56 4.22 1.65l3.18-3.19A11 11 0 0 0 2.25 7l3.71 2.9A6.4 6.4 0 0 1 12 5.35z"/></svg>'
 const logo='<div class="logo" aria-label="Puffy Panic">'+['PUFFY','PANIC'].map(w=>'<span>'+[...w].map(l=>'<i>'+l+'</i>').join('')+'</span>').join('')+'</div>'
 const topbar=left=>'<div class="top">'+left+'<div class="row">'+circle('help','help','How to play')+circle('sound',opt.sound?'sound':'mute','Sound')+circle('settings','gear','Settings')+'</div></div>'
@@ -2483,12 +2802,448 @@ function dialog(kind,title,body,wide=false,locked=false){
  modal=kind;releaseKeys()
  pop.innerHTML='<div class="overlay"><div role="dialog" aria-label="'+esc(title)+'" class="card col '+(wide?'wide':'')+'"><div class="between"><h2>'+title+'</h2>'+(locked?'':circle('close','close','Close'))+'</div>'+body+'</div></div>'
 }
+let dashView='overview'
+let createForm={isPublic:true,roomName:'',map:0,maxPlayers:10,jester:false,passkey:'',busy:false,error:''}
+let srvList=[],srvState='idle',srvErr='',srvSubStop=null,srvPollTimer=null
+let srvFilter={q:'',map:'all',openOnly:true,sort:'players'}
+let privForm={code:'',passkey:'',info:null,inspecting:false,joining:false,error:'',fails:0,lockUntil:0,lockTimer:null}
+let rankState={cat:'wins',q:'',rows:[],shown:20,loading:false,error:'',total:0,myPos:-1,req:0}
+let statsState={rows:null,loading:false,error:''}
+const formatDuration=ms=>{
+ const sec=Math.max(0,Math.floor((Number(ms)||0)/1000))
+ const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s2=sec%60
+ if(h)return h+'h '+m+'m'
+ if(m)return m+'m '+s2+'s'
+ return s2+'s'
+}
+function stopPublicSub(){
+ if(srvSubStop){try{srvSubStop()}catch{};srvSubStop=null}
+ if(srvPollTimer){clearInterval(srvPollTimer);srvPollTimer=null}
+}
+function impSummary(n){
+ const c=imposterCount(Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,Number(n)||10)))
+ return c+' Imposter'+(c>1?'s':'')
+}
+function sanitizeRoomNameInput(v){
+ return String(v||'').replace(/[\x00-\x1f]/g,'').replace(/\s+/g,' ').slice(0,28)
+}
+function dashboardSidebar(){
+ const nav=[
+  ['overview','Overview','star'],
+  ['create','Create Room','plus'],
+  ['servers','Public Servers','people'],
+  ['private','Join Private Server','shield'],
+  ['closet','Closet','shirt'],
+  ['stats','Statistics','trophy'],
+  ['ranks','Global Rank','star']
+ ]
+ return '<aside class="dashSide" aria-label="Dashboard navigation"><div class="dashBrand"><img src="/small.png" alt=""><div><b>PUFFY PANIC</b><small>v'+esc(APP_VERSION)+' · Multiplayer</small></div></div>'+
+  nav.map(([id,label,ic])=>{
+   const actId=id==='closet'?'closet':'dash:'+id
+   const isOn=id!=='closet'&&dashView===id
+   return '<button class="navBtn'+(isOn?' active':'')+'" data-do="'+actId+'">'+icon(ic)+'<span>'+label+'</span></button>'
+  }).join('')+
+  '<div class="dashSideFoot">'+
+   '<button class="navBtn" data-do="help">'+icon('help')+'<span>How to Play</span></button>'+
+   '<button class="navBtn" data-do="settings">'+icon('gear')+'<span>Settings</span></button>'+
+   (user?'<button class="navBtn rose" data-do="logout">'+icon('back')+'<span>Sign Out</span></button>':'')+
+  '</div></aside>'
+}
+function dashboardMobileNav(){
+ const items=[['overview','Home','star'],['create','Create','plus'],['servers','Servers','people'],['private','Private','shield'],['ranks','Ranks','trophy']]
+ return '<nav class="dashMobileNav" aria-label="Mobile navigation">'+items.map(([id,label,ic])=>'<button class="mNavBtn'+(dashView===id?' active':'')+'" data-do="dash:'+id+'">'+icon(ic)+'<span>'+label+'</span></button>').join('')+'</nav>'
+}
+function renderDashOverview(){
+ const p=profile||makeSessionProfile(user||{uid:'guest',isAnonymous:true})
+ const ava=renderPuffAvatar(p.equippedItems)
+ const xpInLv=(Number(p.xp)||0)%100
+ const unlockedCnt=Object.values(p.cosmetics||{}).flat().length
+ const winRate=p.totalMatches?Math.round((Number(p.wins)||0)*100/p.totalMatches):0
+ const kills=Number(p.totalKills)||0
+ const playStr=formatDuration(p.totalPlayTimeMs||0)
+ const ach=Array.isArray(p.achievements)?p.achievements:[]
+ return '<div class="ctaGrid">'+
+   '<button class="heroCta createCta" data-do="dash:create"><div class="between" style="width:100%">'+icon('plus')+'<span class="tagNote">Host · 3–10 Players</span></div><div><span class="heroCtaTitle">CREATE ROOM</span><span class="heroCtaSub">Configure public or private rules, map, player limit, and optional passkey.</span></div></button>'+
+   '<button class="heroCta serversCta" data-do="dash:servers"><div class="between" style="width:100%">'+icon('people')+'<span class="tagNote">Live Browser</span></div><div><span class="heroCtaTitle">PUBLIC SERVERS</span><span class="heroCtaSub">Browse active lobbies, filter by map or open seats, and jump straight in.</span></div></button>'+
+  '</div>'+
+  '<div class="dashHeroGrid">'+
+   '<section class="glassCard col"><div class="between"><h3>Fluffy Profile</h3><span class="tagNote">'+esc(p.accountType||(user?.isAnonymous?'Guest':'Google'))+'</span></div><div class="profileHero"><img class="avaPortrait" src="'+ava+'" alt="'+esc(p.displayName)+'"><div class="col grow" style="gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap"><h2 class="name">'+esc(p.displayName)+'</h2><button class="editName" data-do="rename" aria-label="Edit player name">'+icon('edit')+'</button></div><small>Level <b>'+esc(p.level)+'</b> · '+Number(p.xp||0).toLocaleString()+' XP total ('+xpInLv+'/100 to next)</small><div class="xpTrack"><div style="width:'+xpInLv+'%"></div></div></div></div><div class="row wrap" style="gap:8px">'+btn('closet','Open Closet','shirt','primary')+'<span class="tagNote mint">'+unlockedCnt+' cosmetics unlocked</span><span class="tagNote">'+(ach.length?ach.length+' badges':'Play to earn badges')+'</span></div></section>'+
+   '<section class="glassCard col"><div class="between"><h3>Season Snapshot</h3><button data-do="dash:stats" style="padding:7px 12px;min-height:34px;font-size:13px">Full Stats</button></div><div class="kpiGrid"><div class="kpiTile"><small>Matches</small><b>'+Number(p.totalMatches||0)+'</b></div><div class="kpiTile"><small>Win Rate</small><b>'+winRate+'%</b></div><div class="kpiTile"><small>Kills</small><b>'+kills+'</b></div><div class="kpiTile"><small>Playtime</small><b>'+esc(playStr)+'</b></div></div></section>'+
+  '</div>'+
+  '<div class="quickLinksGrid">'+
+   btn('dash:private','Join Private Server · Enter 6-char code','shield','quickTileBtn')+
+   btn('closet','Fluff Closet · Customize look','shirt','quickTileBtn')+
+   btn('dash:stats','Statistics · Kills, history & breakdown','trophy','quickTileBtn')+
+   btn('dash:ranks','Global Rank · Top players','star','quickTileBtn')+
+  '</div>'
+}
+function renderDashCreate(){
+ if(!createForm.roomName&&profile?.displayName){
+  createForm.roomName=sanitizeRoomNameInput(profile.displayName+"'s Room")
+  if(createForm.roomName.length<3)createForm.roomName='Fluff Lobby'
+ }
+ const f=createForm,imp=impSummary(f.maxPlayers)
+ return '<section class="glassCard col"><div class="between wrap"><div><h2>Create Room</h2><small>Set up your match rules before opening the lobby</small></div>'+btn('dash:overview','Back','back')+'</div>'+
+  '<form id="createRoomForm" class="col">'+
+   '<div class="kv"><b>Room Visibility</b><div class="visRow">'+
+    '<button type="button" class="visCard'+(f.isPublic?' active':'')+'" data-do="crVis:1"><div class="between" style="width:100%"><b>PUBLIC ROOM</b>'+icon('people')+'</div><small>Listed in Public Servers so anyone can discover and join via list or code. No passkey.</small></button>'+
+    '<button type="button" class="visCard'+(!f.isPublic?' active':'')+'" data-do="crVis:0"><div class="between" style="width:100%"><b>PRIVATE ROOM</b>'+icon('shield')+'</div><small>Hidden from Public Servers. Invite friends by 6-character code and optional passkey.</small></button>'+
+   '</div></div>'+
+   '<div class="grid2">'+
+    '<label class="kv"><b>Room Name (3–28 characters)</b><input id="crName" maxlength="28" value="'+esc(f.roomName)+'" placeholder="e.g. Cozy Starlight"></label>'+
+    '<div class="kv"><b>Max Players &amp; Imposters</b><div class="between wrap" style="gap:8px"><div class="stepper"><button type="button" data-do="crMax:-1" '+(f.maxPlayers<=3?'disabled':'')+'>−</button><b id="crMaxVal">'+f.maxPlayers+' Max</b><button type="button" data-do="crMax:1" '+(f.maxPlayers>=10?'disabled':'')+'>+</button></div><span class="tagNote" id="crImpTag">'+esc(imp)+' (3–5:1 · 6–7:2 · 8–10:3)</span></div></div>'+
+   '</div>'+
+   '<div class="kv"><b>Select Map ('+maps[f.map][4].length+' unique missions)</b><div class="mapGrid">'+
+    maps.map(([name,,,,spots],i)=>btn('crMap:'+i,'<div>'+esc(name)+'<div style="font-size:12px;opacity:.82">'+spots.length+' missions</div></div>',['star','ghost','flask','ship','factory'][i],'map '+(f.map===i?'selected':''))).join('')+
+   '</div></div>'+
+   '<div class="grid2">'+
+    '<div class="kv"><b>Optional Chaos Role</b>'+btn('crJester','Jester (rare 4+ players) · '+(f.jester?'Enabled':'Off'),'jester',f.jester?'selected':'')+'</div>'+
+    (f.isPublic?'<div class="kv"><b>Private Passkey</b><div class="tile"><small>Public rooms never require a passkey.</small></div></div>':
+     '<label class="kv"><b>Optional Private Passkey (4–24 chars)</b><input id="crPass" type="password" maxlength="24" autocomplete="new-password" value="'+esc(f.passkey)+'" placeholder="Leave blank for code-only join"></label>')+
+   '</div>'+
+   '<span class="nameErr" id="crErr">'+esc(f.error||'')+'</span>'+
+   '<div class="row wrap"><button type="submit" class="gold grow" '+(f.busy?'disabled':'')+'>'+icon('play')+(f.busy?'Creating Room…':'Create '+(f.isPublic?'Public':'Private')+' Room')+'</button></div>'+
+  '</form></section>'
+}
+function filterServers(){
+ const q=srvFilter.q.trim().toLowerCase()
+ const mFilter=srvFilter.map
+ const nowMs=clock()
+ const rows=srvList.filter(r=>{
+  if(!r||!r.roomId||!r.code)return false
+  if(r.phase==='end')return false
+  if(Number(r.updatedAt)&&nowMs-Number(r.updatedAt)>1800000)return false
+  const cap=Number(r.maxPlayers)||MAX_PLAYERS
+  if(srvFilter.openOnly&&(r.phase!=='lobby'||(Number(r.count)||0)>=cap))return false
+  if(mFilter!=='all'&&String(r.map)!==String(mFilter))return false
+  if(q){
+   const mName=(maps[r.map]?.[0]||'').toLowerCase()
+   const hay=[r.roomName,r.hostName,r.code,mName].join(' ').toLowerCase()
+   if(!hay.includes(q))return false
+  }
+  return true
+ })
+ if(srvFilter.sort==='slots')rows.sort((a,b)=>((b.maxPlayers||10)-(b.count||0))-((a.maxPlayers||10)-(a.count||0))||(b.count||0)-(a.count||0))
+ else if(srvFilter.sort==='newest')rows.sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0))
+ else rows.sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0)||(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0))
+ return rows
+}
+function renderServersList(){
+ const wrap=$('srvGridWrap');if(!wrap)return
+ if(srvState==='loading'&&!srvList.length){wrap.innerHTML='<div class="tile" style="text-align:center">Loading public rooms…</div>';return}
+ if(srvState==='error'){wrap.innerHTML='<div class="tile col" style="text-align:center"><p class="nameErr">'+esc(srvErr||'Could not load public rooms')+'</p>'+btn('srvRefresh','Retry','play','primary')+'</div>';return}
+ const rows=filterServers()
+ if(!rows.length){
+  wrap.innerHTML='<div class="tile col" style="text-align:center;align-items:center"><p>No matching public rooms right now.</p><small>Adjust filters or create a public room for others to join.</small>'+btn('dash:create','Create Public Room','plus','gold')+'</div>'
+  return
+ }
+ wrap.innerHTML='<div class="srvGrid">'+rows.map(r=>{
+  const cap=Number(r.maxPlayers)||MAX_PLAYERS,cnt=Number(r.count)||0,open=r.phase==='lobby'&&cnt<cap
+  const status=r.phase!=='lobby'?'In Match':cnt>=cap?'Full':'Open Lobby'
+  const statusCls=open?'mint':'warn'
+  const mapName=maps[r.map]?.[0]||'Map'
+  return '<article class="srvCard"><div class="between"><b class="name" style="font-size:17px">'+esc(r.roomName||('Room '+r.code))+'</b><span class="srvCode">'+esc(r.code)+'</span></div>'+
+   '<div class="row wrap" style="gap:6px"><span class="tagNote">'+esc(mapName)+'</span><span class="tagNote '+statusCls+'">'+status+'</span>'+(r.jester?'<span class="tagNote">Jester</span>':'')+'</div>'+
+   '<div class="between"><small>Host: <b>'+esc(r.hostName||'Player')+'</b></small><b>'+cnt+' / '+cap+' Players</b></div>'+
+   '<button class="primary" data-do="joinPub:'+esc(r.roomId)+':'+esc(r.code)+'" '+(open?'':'disabled')+'>'+(open?'Join Server':status)+'</button></article>'
+ }).join('')+'</div>'
+}
+function renderDashServers(){
+ return '<section class="glassCard col"><div class="between wrap"><div><h2>Public Servers</h2><small>Live open multiplayer rooms across all 5 maps</small></div><div class="row" style="gap:8px">'+btn('srvRefresh','Refresh','play')+btn('dash:create','Create Room','plus','gold')+'</div></div>'+
+  '<div class="srvTools">'+
+   '<input id="srvQ" placeholder="Search room, host, map, or code…" value="'+esc(srvFilter.q)+'">'+
+   '<select id="srvMap" aria-label="Filter map"><option value="all">All maps</option>'+maps.map(([n],i)=>'<option value="'+i+'" '+(String(srvFilter.map)===String(i)?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'+
+   '<select id="srvAvail" aria-label="Availability"><option value="open" '+(srvFilter.openOnly?'selected':'')+'>Open lobbies</option><option value="all" '+(!srvFilter.openOnly?'selected':'')+'>All active</option></select>'+
+   '<select id="srvSort" aria-label="Sort servers"><option value="players" '+(srvFilter.sort==='players'?'selected':'')+'>Most players</option><option value="slots" '+(srvFilter.sort==='slots'?'selected':'')+'>Most open slots</option><option value="newest" '+(srvFilter.sort==='newest'?'selected':'')+'>Newest</option></select>'+
+  '</div><div id="srvGridWrap"></div></section>'
+}
+async function loadPublicServers(force=false){
+ if(screen!=='home'||dashView!=='servers')return
+ if(!force&&rtdbDirect&&srvSubStop)return
+ srvState='loading';srvErr='';renderServersList()
+ if(rtdbDirect){
+  if(!rt){srvState='error';srvErr='Multiplayer database offline';renderServersList();return}
+  stopPublicSub()
+  try{
+   const qRef=rtQuery(ref(rt,'ppPublic'),orderByChild('phase'),limitToLast(60))
+   srvSubStop=onValue(qRef,snap=>{
+    srvList=snap.exists()?Object.values(snap.val()||{}):[]
+    srvState='ready';srvErr=''
+    if(screen==='home'&&dashView==='servers')renderServersList()
+   },e=>{
+    srvState='error';srvErr=rtdbDiag('onValue','ppPublic',e,'publicBrowser')
+    if(screen==='home'&&dashView==='servers')renderServersList()
+   })
+  }catch(e){srvState='error';srvErr=e.message;renderServersList()}
+  return
+ }
+ const fetchLocal=async()=>{
+  if(screen!=='home'||dashView!=='servers')return
+  try{
+   const headers={}
+   if(user)try{headers.Authorization='Bearer '+await user.getIdToken()}catch{}
+   const res=await safeFetch(apiBase+'/local/public',{headers,cache:'no-store'})
+   const data=await res.json()
+   if(!res.ok||data.error)throw Error(data.error||'Server list unavailable')
+   srvList=Array.isArray(data.rooms)?data.rooms:Array.isArray(data.rows)?data.rows:[]
+   srvState='ready';srvErr=''
+  }catch(e){srvState='error';srvErr=e.message}
+  if(screen==='home'&&dashView==='servers')renderServersList()
+ }
+ await fetchLocal()
+ if(!srvPollTimer&&screen==='home'&&dashView==='servers')srvPollTimer=setInterval(fetchLocal,3500)
+}
+function renderDashPrivate(){
+ const f=privForm,inf=f.info
+ const lockRem=Math.max(0,Math.ceil((f.lockUntil-Date.now())/1000))
+ return '<section class="glassCard col privWrap"><div class="between wrap"><div><h2>Join Private Server</h2><small>Enter a 6-character invite code</small></div>'+btn('dash:overview','Back','back')+'</div>'+
+  '<form id="privForm" class="col">'+
+   '<div class="row wrap"><input id="privCode" class="codeInput grow" maxlength="6" autocomplete="off" placeholder="ABCDEF" value="'+esc(f.code)+'">'+btn('privCheck',f.inspecting?'Checking…':'Check Code','eye','primary',f.inspecting?'disabled':'')+'</div>'+
+   (inf?'<div class="tile col" style="gap:8px"><div class="between"><b>'+esc(inf.roomName||('Room '+inf.code))+'</b><span class="tagNote '+(inf.phase==='lobby'&&inf.count<inf.maxPlayers?'mint':'warn')+'">'+(inf.phase!=='lobby'?'In Match':inf.count>=inf.maxPlayers?'Full':'Open Lobby')+'</span></div><div class="row wrap" style="gap:8px"><span class="tagNote">'+esc(maps[inf.map]?.[0]||'Map')+'</span><span class="tagNote">'+inf.count+' / '+inf.maxPlayers+' Players</span><span class="tagNote">'+(inf.public?'Public':'Private')+'</span>'+(inf.passProtected?'<span class="tagNote warn">Passkey Protected</span>':'')+'</div><small>Host: <b>'+esc(inf.hostName||'Player')+'</b></small></div>':'')+
+   (inf?.passProtected?'<label class="kv"><b>Room Passkey Required</b><input id="privPass" type="password" maxlength="24" autocomplete="off" value="'+esc(f.passkey)+'" placeholder="Enter host passkey"></label>':'')+
+   '<span class="nameErr" id="privErr">'+(lockRem>0?'Too many failed passkey tries. Wait '+lockRem+'s.':esc(f.error||''))+'</span>'+
+   '<button type="submit" class="gold" '+(f.joining||lockRem>0?'disabled':'')+'>'+icon('play')+(f.joining?'Joining…':'Join Server')+'</button>'+
+  '</form></section>'
+}
+async function inspectPrivateCode(codeInput){
+ const code=String(codeInput||privForm.code||'').trim().toUpperCase()
+ privForm.code=code;privForm.error=''
+ if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){privForm.info=null;privForm.error='Enter a valid 6-character code (A–Z without I/O, 2–9)';if(screen==='home'&&dashView==='private')renderCurrentDashView();return null}
+ privForm.inspecting=true
+ if(screen==='home'&&dashView==='private')renderCurrentDashView()
+ try{
+  const out=await api('inspectCode',{code})
+  if(privForm.code!==code)return null
+  privForm.info=out.roomInfo||out
+  privForm.error=''
+  return privForm.info
+ }catch(e){
+  if(privForm.code===code){privForm.info=null;privForm.error=e.message}
+  return null
+ }finally{
+  privForm.inspecting=false
+  if(screen==='home'&&dashView==='private')renderCurrentDashView()
+ }
+}
+function renderDashStats(){
+ const p=profile||makeSessionProfile(user||{uid:'guest',isAnonymous:true})
+ const m=Number(p.totalMatches)||0,w=Number(p.wins)||0,l=Number(p.losses)||0
+ const winRate=m?Math.round(w*100/m):0
+ const impPct=w?Math.round((Number(p.imposterWins)||0)*100/w):0
+ const crewPct=w?Math.round((Number(p.goodTeamWins)||0)*100/w):0
+ const rows=statsState.rows
+ const histKills=(rows||[]).reduce((n,h)=>n+(Number(h.kills)||0),0),histDeaths=(rows||[]).reduce((n,h)=>n+(Number(h.deaths)||0),0),histPlay=(rows||[]).reduce((n,h)=>n+(Number(h.playTimeMs)||0),0)
+ const kills=Math.max(Number(p.totalKills)||0,histKills),deaths=Math.max(Number(p.totalDeaths)||0,histDeaths)
+ const playStr=formatDuration(Math.max(Number(p.totalPlayTimeMs)||0,histPlay))
+ const xpInLv=(Number(p.xp)||0)%100
+ return '<section class="glassCard col"><div class="between wrap"><div><h2>My Statistics</h2><small>Lifetime progression, combat stats &amp; recent matches</small></div>'+btn('statsRefresh','Refresh','play')+'</div>'+
+  '<div class="tile col" style="gap:8px"><div class="between"><h3>Level '+p.level+' · '+Number(p.xp||0).toLocaleString()+' XP</h3><small>'+xpInLv+' / 100 XP to Lv '+(Number(p.level)+1)+'</small></div><div class="xpTrack"><div style="width:'+xpInLv+'%"></div></div></div>'+
+  '<div class="kpiGrid">'+
+   [['Total Matches',m],['Wins',w],['Losses',l],['Win Rate',winRate+'%'],['Imposter Wins',p.imposterWins||0],['Crew Wins',p.goodTeamWins||0],['Missions',p.tasksCompleted||0],['Total Kills',kills],['Total Deaths',deaths],['Playtime',playStr]].map(([k,v])=>'<div class="kpiTile"><small>'+k+'</small><b>'+esc(v)+'</b></div>').join('')+
+  '</div>'+
+  '<div class="glassCard col" style="padding:16px"><div class="statBars">'+
+   '<div class="statBarRow"><div class="between"><b>Overall Win Rate</b><span>'+winRate+'%</span></div><div class="statBarTrack"><div class="statBarFill" style="width:'+winRate+'%"></div></div></div>'+
+   '<div class="statBarRow"><div class="between"><b>Good Team Share of Wins</b><span>'+crewPct+'% ('+(p.goodTeamWins||0)+')</span></div><div class="statBarTrack"><div class="statBarFill" style="width:'+crewPct+'%;background:linear-gradient(90deg,#3be0b6,#6c9dff)"></div></div></div>'+
+   '<div class="statBarRow"><div class="between"><b>Imposter Share of Wins</b><span>'+impPct+'% ('+(p.imposterWins||0)+')</span></div><div class="statBarTrack"><div class="statBarFill" style="width:'+impPct+'%"></div></div></div>'+
+  '</div></div>'+
+  '<div class="row wrap" style="gap:10px"><span class="tagNote mint">'+icon('shirt')+' '+Object.values(p.cosmetics||{}).flat().length+' cosmetics unlocked</span><span class="tagNote">'+icon('trophy')+' '+(p.achievements?.length?p.achievements.map(esc).join(' · '):'Play a match to earn badges')+'</span></div>'+
+  '<h3>Recent Match History</h3>'+
+  '<div class="col" style="gap:8px">'+(statsState.loading?'<small>Loading match history…</small>':statsState.error?'<p class="nameErr">'+esc(statsState.error)+'</p>':(rows&&rows.length)?rows.map(h=>'<div class="histRow"><div class="row wrap" style="gap:8px"><span class="histOutcome '+(h.won?'win':'loss')+'">'+(h.won?'WIN':'LOSS')+'</span><b>'+esc(maps[h.map]?.[0]||'Map')+'</b><span class="tagNote">'+esc(h.role||'Role')+'</span></div><small>+'+Number(h.xp||0)+' XP · '+Number(h.tasks||0)+' tasks · '+Number(h.kills||0)+' kills · '+formatDuration(h.playTimeMs||0)+'</small></div>').join(''):'<small>No finished matches recorded yet.</small>')+'</div></section>'
+}
+async function loadDashStats(){
+ if(!user)return
+ statsState.loading=true;statsState.error=''
+ if(screen==='home'&&dashView==='stats')renderCurrentDashView()
+ try{
+  let rows=[]
+  if(rtdbDirect){
+   if(!rt||profile?._synced===false)throw Error('Multiplayer sync paused — tap Retry to load saved history')
+   const hs=await get(rtQuery(ref(rt,'ppProfiles/'+user.uid+'/history'),orderByChild('at'),limitToLast(20)))
+   if(hs.exists())rows=Object.values(hs.val()||{}).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20)
+  }else if(db){
+   const q=await getDocs(query(collection(db,'ppPlayers',user.uid,'history'),orderBy('at','desc'),limit(20)))
+   rows=q.docs.map(d=>d.data())
+  }
+  statsState.rows=rows;statsState.error=''
+ }catch(e){
+  statsState.error=e.message
+  if(rtdbDirect)rtdbDiag('get','ppProfiles/'+user.uid+'/history',e,'stats')
+ }finally{
+  statsState.loading=false
+  if(screen==='home'&&dashView==='stats')renderCurrentDashView()
+ }
+}
+function renderDashRanks(){
+ const r=rankState,q=r.q.trim().toLowerCase()
+ const filtered=q?r.rows.filter(([id,row])=>String(row.displayName||'').toLowerCase().includes(q)||id===user?.uid):r.rows
+ const shownRows=filtered.slice(0,r.shown)
+ const catLabel=categories[r.cat]||'Global wins'
+ let ownTxt='Checking your rank…'
+ if(r.error)ownTxt='Could not load your rank. Refresh to retry.'
+ else if(!r.loading){
+  const pos=r.rows.findIndex(([id])=>id===user?.uid)
+  const rp=rankProfile||profile
+  if(pos>=0)ownTxt='Your Rank · #'+(pos+1)+' · '+Number(r.rows[pos][1][r.cat]||0).toLocaleString()+' '+catLabel
+  else if(r.myPos>0)ownTxt='Your Rank · #'+r.myPos
+  else if(!rp?.totalMatches||!rp?.nameSet)ownTxt='Set a player name and finish 1 match to appear on Global Rank.'
+  else ownTxt='Top 100 leaderboard checked — finish more matches to climb!'
+ }
+ return '<section class="glassCard col"><div class="between wrap"><div><h2>Global Rank</h2><small>Top players across Puffy Panic</small></div>'+btn('rankRefresh',r.loading?'Loading…':'Refresh','play','primary',r.loading?'disabled':'')+'</div>'+
+  '<div class="rankTools"><select aria-label="Ranking category" id="rankCat">'+Object.entries(categories).map(([key,name])=>'<option value="'+key+'" '+(r.cat===key?'selected':'')+'>'+name+'</option>').join('')+'</select><input id="rankSearch" placeholder="Filter player name…" value="'+esc(r.q)+'"></div>'+
+  '<div id="myRank" class="tile" aria-live="polite">'+esc(ownTxt)+'</div>'+
+  '<div id="rankList">'+(r.loading&&!r.rows.length?'<div class="tile" style="text-align:center">Loading leaderboard…</div>':r.error?'<div class="tile" style="text-align:center"><p class="nameErr">'+esc(r.error)+'</p></div>':shownRows.length?shownRows.map(([id,row])=>{
+   const globalRank=r.rows.findIndex(([rid])=>rid===id)+1
+   const ava=renderPuffAvatar({species:row.species||0,color:row.color||0})
+   const wr=row.totalMatches?Math.round((Number(row.wins)||0)*100/row.totalMatches):0
+   return '<div class="rankLine '+(id===user?.uid?'mine':'')+'"><b>#'+globalRank+'</b><img class="meetAva" style="width:36px;height:36px;border-radius:11px" alt="" src="'+ava+'"><span class="name">'+esc(row.displayName)+'</span><small>Lv '+esc(row.level)+' · '+wr+'% W</small><strong>'+Number(row[r.cat]||0).toLocaleString()+'</strong></div>'
+  }).join(''):'<div class="tile" style="text-align:center">No matching ranked players found.</div>')+'</div>'+
+  (filtered.length>r.shown?'<button id="moreRanks" class="primary" data-do="rankMore">Show more</button>':'')+
+  '<small>Rankings update automatically after finished matches (Spark-free mode queries the top 100 per category).</small></section>'
+}
+async function loadDashRanks(){
+ if(!user)return
+ const req=++rankState.req,key=rankState.cat,uid=user.uid
+ rankState.loading=true;rankState.error=''
+ if(screen==='home'&&dashView==='ranks')renderCurrentDashView()
+ try{
+  if(!rtdbDirect){
+   const token=await user.getIdToken()
+   const res=await safeFetch(apiBase+'/local/ranks?by='+encodeURIComponent(key)+'&limit=100',{headers:{Authorization:'Bearer '+token},cache:'no-store'})
+   if(req!==rankState.req||user?.uid!==uid)return
+   const data=await res.json()
+   if(!res.ok||data.error)throw Error(data.error||'Rankings unavailable')
+   rankState.rows=(data.rows||[]).map(r=>[r.uid,r])
+   rankState.myPos=Number(data.myRank)||-1
+   rankState.shown=20;rankState.loading=false
+   if(screen==='home'&&dashView==='ranks')renderCurrentDashView()
+   return
+  }
+  const raw=rankProfile
+  if(!raw)throw Error('Profile sync pending')
+  await publishRank(uid,raw)
+  const page=await get(rtQuery(ref(rt,'ppRanks'),orderByChild(key),limitToLast(100)))
+  if(req!==rankState.req||user?.uid!==uid)return
+  const rows=[]
+  page.forEach(child=>{rows.push([child.key,child.val()])})
+  rows.reverse()
+  rankState.rows=rows;rankState.shown=20;rankState.loading=false;rankState.error=''
+ }catch(e){
+  if(req!==rankState.req)return
+  rankState.loading=false;rankState.error=e.message
+  if(rtdbDirect)rtdbDiag('get/set','ppRanks',e,'leaderboard')
+ }
+ if(screen==='home'&&dashView==='ranks')renderCurrentDashView()
+}
+function bindDashboardHandlers(){
+ if(dashView==='create'){
+  const form=$('createRoomForm'),nm=$('crName'),pw=$('crPass')
+  if(nm)nm.oninput=e=>{createForm.roomName=e.target.value;createForm.error=''}
+  if(pw)pw.oninput=e=>{createForm.passkey=e.target.value;createForm.error=''}
+  if(form)form.onsubmit=async e=>{
+   e.preventDefault()
+   if(createForm.busy)return
+   const rn=sanitizeRoomNameInput($('crName')?.value ?? createForm.roomName).trim()
+   if(rn.length<3||rn.length>28||!/^[A-Za-z0-9 '!._-]+$/.test(rn)){createForm.error='Room name must be 3–28 safe characters (letters, numbers, spaces, \'.!_-)';return renderCurrentDashView()}
+   const pk=createForm.isPublic?'':String($('crPass')?.value ?? createForm.passkey).trim()
+   if(pk&&(pk.length<4||pk.length>24)){createForm.error='Passkey must be 4–24 characters or left empty';return renderCurrentDashView()}
+   createForm.roomName=rn;createForm.passkey=pk;createForm.error='';createForm.busy=true
+   renderCurrentDashView()
+   try{
+    const out=await api('create',{i:createForm.map,pub:createForm.isPublic,roomName:rn,maxPlayers:createForm.maxPlayers,jester:createForm.jester,passkey:pk})
+    createForm.passkey='';createForm.busy=false
+    await watch(out.room)
+   }catch(err){
+    createForm.busy=false;createForm.error=err.message
+    if(screen==='home'&&dashView==='create')renderCurrentDashView()
+   }
+  }
+ }else if(dashView==='servers'){
+  const q=$('srvQ'),mp=$('srvMap'),av=$('srvAvail'),so=$('srvSort')
+  if(q)q.oninput=e=>{srvFilter.q=e.target.value;renderServersList()}
+  if(mp)mp.onchange=e=>{srvFilter.map=e.target.value;renderServersList()}
+  if(av)av.onchange=e=>{srvFilter.openOnly=e.target.value==='open';renderServersList()}
+  if(so)so.onchange=e=>{srvFilter.sort=e.target.value;renderServersList()}
+  renderServersList()
+ }else if(dashView==='private'){
+  const form=$('privForm'),cd=$('privCode'),pw=$('privPass')
+  if(cd)cd.oninput=e=>{
+   const val=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
+   e.target.value=val
+   if(val!==privForm.code){privForm.code=val;privForm.info=null;privForm.error='';privForm.passkey=''}
+   if(val.length===6)inspectPrivateCode(val)
+  }
+  if(pw)pw.oninput=e=>{privForm.passkey=e.target.value;privForm.error=''}
+  if(form)form.onsubmit=async e=>{
+   e.preventDefault()
+   if(privForm.joining||Date.now()<privForm.lockUntil)return
+   const code=String($('privCode')?.value ?? privForm.code).trim().toUpperCase()
+   if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){privForm.error='Enter a 6-character code';return renderCurrentDashView()}
+   if(!privForm.info||privForm.info.code!==code){
+    const inf=await inspectPrivateCode(code)
+    if(!inf)return
+    if(inf.passProtected&&!($('privPass')?.value||privForm.passkey).trim()){privForm.error='Enter the passkey below to join';return renderCurrentDashView()}
+   }
+   const pass=privForm.info?.passProtected?String($('privPass')?.value ?? privForm.passkey).trim():''
+   if(privForm.info?.passProtected&&!pass){privForm.error='Passkey is required';return renderCurrentDashView()}
+   privForm.joining=true;privForm.error=''
+   renderCurrentDashView()
+   try{
+    const out=await api('join',{code,passkey:pass,allowPublic:true})
+    privForm.passkey='';privForm.fails=0;privForm.lockUntil=0;privForm.joining=false
+    await watch(out.room)
+   }catch(err){
+    privForm.joining=false
+    if(/passkey/i.test(err.message)){
+     privForm.fails++
+     if(privForm.fails>=4){
+      const waitSec=privForm.fails>=6?30:privForm.fails===5?15:5
+      privForm.lockUntil=Date.now()+waitSec*1000
+      clearInterval(privForm.lockTimer)
+      privForm.lockTimer=setInterval(()=>{
+       if(Date.now()>=privForm.lockUntil){clearInterval(privForm.lockTimer);privForm.lockTimer=null}
+       if(screen==='home'&&dashView==='private')renderCurrentDashView()
+      },1000)
+     }
+    }
+    privForm.error=err.message
+    if(screen==='home'&&dashView==='private')renderCurrentDashView()
+   }
+  }
+ }else if(dashView==='ranks'){
+  const cat=$('rankCat'),rs=$('rankSearch')
+  if(cat)cat.onchange=e=>{rankState.cat=e.target.value;loadDashRanks()}
+  if(rs)rs.oninput=e=>{
+   rankState.q=e.target.value
+   const pos=e.target.selectionStart
+   renderCurrentDashView()
+   const el=$('rankSearch');if(el){el.focus();el.setSelectionRange(pos,pos)}
+  }
+ }
+}
+function renderCurrentDashView(){
+ if(screen!=='home')return
+ const viewTitles={overview:'Dashboard',create:'Create Room',servers:'Public Servers',private:'Join Private Server',stats:'Statistics',ranks:'Global Rank'}
+ const bodyHtml=dashView==='create'?renderDashCreate():dashView==='servers'?renderDashServers():dashView==='private'?renderDashPrivate():dashView==='stats'?renderDashStats():dashView==='ranks'?renderDashRanks():renderDashOverview()
+ ui.innerHTML='<div class="dashShell">'+dashboardSidebar()+'<main class="dashMain"><header class="dashTop"><div class="row wrap" style="gap:10px"><h2>'+esc(viewTitles[dashView]||'Dashboard')+'</h2>'+badge()+'</div><div class="row">'+circle('help','help','How to play')+circle('sound',opt.sound?'sound':'mute','Sound')+circle('settings','gear','Settings')+'</div></header><div id="connBar" hidden></div>'+bodyHtml+'</main>'+dashboardMobileNav()+'</div>'
+ renderConnBar()
+ bindDashboardHandlers()
+}
+function openDashView(view){
+ if(dashView!==view&&view!=='servers')stopPublicSub()
+ dashView=view
+ if(screen!=='home'){close();screen='home';resetWorld()}
+ renderCurrentDashView()
+ if(view==='servers')loadPublicServers(true)
+ else if(view==='stats')loadDashStats()
+ else if(view==='ranks')loadDashRanks()
+}
 function title(page){
- close();screen=page;titleScene()
- const login=page==='login'
- ui.innerHTML=topbar(login?'<div class="pill">'+icon('people')+'3–5 players</div>':badge())+'<div id="hero">'+logo+'<div class="tag">Cute Looks. Dangerous Secrets.</div><div class="choices col">'+(login?
- btn('google',google+'CONTINUE WITH GOOGLE')+btn('guest','PLAY AS GUEST','ghost','primary'):
- btn('public','Quick play','play','gold')+'<div class="row">'+btn('create','Create','plus','grow primary')+btn('join','Join','people','grow')+'</div><div class="row">'+btn('closet','Closet','shirt','grow')+btn('stats','Stats','trophy','grow')+btn('ranks','Ranks','star','grow')+'</div>')+'</div><div id="connBar" hidden></div>'+(login?'<div class="small">One imposter. Who’s hiding in the fluff?</div>':'')+'</div>'
+ close()
+ if(page==='home'){
+  screen='home';resetWorld();openDashView(dashView||'overview');return
+ }
+ stopPublicSub();screen=page;titleScene()
+ ui.innerHTML=topbar('<div class="pill">'+icon('people')+'3–10 players</div>')+'<div id="hero">'+logo+'<div class="tag">Cute Looks. Dangerous Secrets.</div><div class="choices col">'+btn('google',google+'CONTINUE WITH GOOGLE')+btn('guest','PLAY AS GUEST','ghost','primary')+'</div><div id="connBar" hidden></div><div class="small">1–3 imposters. Who’s hiding in the fluff?</div></div>'
  renderConnBar()
 }
 function nameDialog(first=false){
@@ -2556,8 +3311,8 @@ let installEvent
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 addEventListener('appinstalled',()=>{installEvent=null;if(modal==='settings')settings()})
 function info(){
- const ctl=isMobileUI()?'Use the left joystick to move and swipe the right side to look around. Tap glowing action buttons to interact.':'Move with WASD or Arrow keys. Drag to orbit, scroll to zoom. Press C to recenter, E to interact, R to report, M for meeting, and F for fullscreen.'
- dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by removing the Imposter or when every living Crew member finishes all <b>4 unique personal missions</b>. Ghosts can finish tasks for XP without blocking Crew victory. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a report.</p><p><b>Imposter</b> can fake tasks, dim the lights, and eliminate neighbors. Eliminate opponents or survive <b>10 active minutes</b> (paused in meetings) to win. A voted-out Jester also earns a personal win.</p><p>All map corridors are open from the start, and glowing blue portals connect rooms. Deliveries require a pickup step followed by carrying the item to the gold beacon room. Meetings move through 12s Discussion, 30s Strict Voting (one vote for another living player, no skip or self-votes), 1.5s Tallying, and 6s Results.</p>')
+ const ctl=isMobileUI()?'Use the left joystick to move and swipe the right side to look around. Tap glowing action buttons to interact.':'Move with WASD or Arrow keys. Drag to orbit, scroll to zoom. Press C to recenter, E to interact/ability, Q for Hacker scan, P for Portal, R to report, M for meeting, and F for fullscreen.'
+ dialog('help','How to play','<div class="tile"><h3>Find the imposters</h3><p>Create a public or private room, browse Public Servers, or join friends with a 6-character code. Ready up, then the host starts. Imposters scale dynamically: 3–5 players (1 Imp), 6–7 players (2 Imp), 8–10 players (3 Imp).</p></div><p>'+ctl+'</p><p><b>Good Team (8-Role Pool)</b> win by removing all Imposters or finishing all <b>4 unique personal missions</b> (40 unique map spots). Special roles: <b>Doctor</b> shields neighbors, <b>Detective</b> inspects suspects, <b>Bodyguard</b> intercepts lethal hits, <b>Reviver</b> brings back one fallen friend, and <b>Hacker</b> clears lights-out &amp; scans rooms. Remaining players are <b>Citizens</b>.</p><p><b>Imposters</b> recognize their fellow teammates, cannot harm each other, can dim the lights, and win by parity/elimination or surviving <b>10 active minutes</b> (paused in meetings). A voted-out <b>Jester</b> wins solo immediately!</p><p>All map corridors are open from the start, and glowing blue portals connect rooms. Deliveries require pickup then carrying to the gold beacon room. Meetings run 12s Discussion, 30s Strict Voting, 1.5s Tallying, and 7.5s 3D Ejection Results.</p>')
 }
 function selectMap(){
  const edit=!!room
@@ -2583,108 +3338,30 @@ async function publishRank(uid,raw){
  await set(ref(rt,'ppRanks/'+uid),rankRow(raw))
 }
 function leaderboard(){
- dialog('ranks','Global leaderboard','<div class="rankTools"><select aria-label="Ranking category" id="category">'+Object.entries(categories).map(([key,name])=>'<option value="'+key+'">'+name+'</option>').join('')+'</select><button data-do="ranks" aria-label="Refresh leaderboard">Refresh</button></div><div id="myRank" class="tile" aria-live="polite"></div><div id="rankList"></div><button id="moreRanks" class="primary" hidden>Show more</button>',true)
- const picker=$('category'),list=$('rankList'),own=$('myRank'),more=$('moreRanks')
- let serial=0
- async function load(){
-  const request=++serial,key=picker.value,uid=user.uid
-  const current=()=>request===serial&&list.isConnected&&user?.uid===uid
-  let entries=[],shown=0,cursor
-  list.textContent='Loading rankings…';own.textContent='Checking your rank…';more.hidden=true
-  function paint(){
-   const batch=entries.slice(shown,shown+20)
-   list.insertAdjacentHTML('beforeend',batch.map(([id,r],i)=>{
-    const rank=shown+i+1
-    const ava=renderPuffAvatar({species:r.species||0,color:r.color||0})
-    return '<div class="rankLine '+(id===uid?'mine':'')+'"><b>#'+rank+'</b><img class="meetAva" style="width:34px;height:34px;border-radius:10px" alt="" src="'+ava+'"><span class="name">'+esc(r.displayName)+'</span><small>Lv '+esc(r.level)+'</small><strong>'+Number(r[key]||0).toLocaleString()+'</strong></div>'
-   }).join(''))
-   shown+=batch.length;more.hidden=shown>=entries.length
-  }
-  more.onclick=paint
-  try{
-   if(!rtdbDirect){
-    const token=await user.getIdToken()
-    const res=await safeFetch(apiBase+'/local/ranks?by='+encodeURIComponent(key),{headers:{Authorization:'Bearer '+token},cache:'no-store'})
-    if(!current())return
-    const data=await res.json()
-    if(!res.ok||data.error)throw Error(data.error||'Rankings unavailable')
-    entries=(data.rows||[]).map(r=>[r.uid,r])
-    list.textContent=entries.length?'':'No ranked matches yet.'
-    paint()
-    const pos=entries.findIndex(([id])=>id===uid)
-    if(pos>=0)own.textContent='Your rank · #'+(pos+1)+'   /   '+Number(entries[pos][1][key]||0).toLocaleString()+' '+categories[key]
-    else own.textContent='Choose a player name and finish a match to rank.'
-    return
-   }
-   const raw=rankProfile
-   if(!current())return
-   if(!raw)throw Error('Profile sync pending')
-   await publishRank(uid,raw)
-   let count=0
-   while(current()){
-    const constraints=[orderByChild(key),limitToLast(100)]
-    if(cursor)constraints.push(endBefore(cursor[1][key],cursor[0]))
-    const page=await get(rtQuery(ref(rt,'ppRanks'),...constraints))
-    if(!current())return
-    const rows=[]
-    page.forEach(child=>{rows.push([child.key,child.val()])})
-    rows.reverse()
-    if(!cursor){
-     entries=rows
-     list.textContent=entries.length?'':'No ranked matches yet.'
-     paint()
-    }
-    if(!raw?.totalMatches||!raw.nameSet){own.textContent='Choose a player name and finish a match to rank.';return}
-    const pos=rows.findIndex(([id])=>id===uid)
-    if(pos>=0){own.textContent='Your rank · #'+(count+pos+1)+'   /   '+Number(rows[pos][1][key]).toLocaleString()+' '+categories[key];return}
-    if(rows.length<100){own.textContent='Rank unavailable. Refresh to check again.';return}
-    count+=rows.length;cursor=rows.at(-1)
-   }
-  }catch(e){
-   if(!current())return
-   if(!entries.length)list.textContent='Rankings unavailable.'
-   own.textContent='Could not load your rank. Check the connection and retry.'
-   if(rtdbDirect)rtdbDiag('get/set','ppRanks',e,'leaderboard')
-  }
- }
- picker.onchange=load
- load()
+ openDashView('ranks')
 }
 async function stats(){
- let p=profile
- dialog('stats','My collection','<div class="tile"><h3>Level '+p.level+' · '+p.xp+' XP</h3><div class="track"><div style="width:'+p.xp%100+'%"></div></div></div><div class="wrap">'+[['Matches',p.totalMatches],['Wins',p.wins],['Losses',p.losses],['Imposter wins',p.imposterWins],['Crew wins',p.goodTeamWins],['Tasks',p.tasksCompleted]].map(([k,v])=>'<div class="tile grow">'+k+'<h3>'+v+'</h3></div>').join('')+'</div><p>'+icon('shirt')+' '+Object.values(p.cosmetics).flat().length+' items unlocked</p><p>'+icon('trophy')+' '+(p.achievements.map(esc).join(' · ')||'Play a match to earn badges')+'</p><h3>Match history</h3><div id="history">Loading…</div>')
- async function loadHistory(){
-  try{
-   let rows=[]
-   if(rtdbDirect){
-    if(!rt||profile?._synced===false){if($('history'))$('history').textContent='Multiplayer sync paused — tap Retry to load saved history';return}
-    const hs=await get(rtQuery(ref(rt,'ppProfiles/'+user.uid+'/history'),orderByChild('at'),limitToLast(10)))
-    if(hs.exists())rows=Object.values(hs.val()||{}).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,10)
-    if(!rows.length&&db&&!db.local&&serverCfg?.legacyFirestore){
-     try{const fq=await getDocs(query(collection(db,'ppPlayers',user.uid,'history'),orderBy('at','desc'),limit(10)));rows=fq.docs.map(d=>d.data())}catch(fe){rtdbDiag('getDocs','firestore:ppPlayers/'+user.uid+'/history',fe,'stats')}
-    }
-   }else{
-    if(!db){if($('history'))$('history').textContent='Match history unavailable while offline';return}
-    let q=await getDocs(query(collection(db,'ppPlayers',user.uid,'history'),orderBy('at','desc'),limit(10)))
-    rows=q.docs.map(d=>d.data())
-   }
-   if($('history'))$('history').innerHTML=rows.map(h=>'<p>'+(maps[h.map]?.[0]||'Map')+' · '+esc(h.role)+' · '+(h.won?'Win':'Loss')+' · +'+h.xp+' XP</p>').join('')||'No matches yet'
-  }catch(e){rtdbDiag('get','ppProfiles/'+user.uid+'/history',e,'stats');if($('history'))$('history').textContent='Could not load match history'}
- }
- loadHistory()
+ openDashView('stats')
 }
 let lobbyView=''
 function lobby(){
- const u=user.uid,host=s.host===u,us=Object.keys(s.players),ready=us.every(v=>s.players[v].ready&&s.players[v].connected)&&us.length>=3&&us.length<=5
- const view=JSON.stringify([s.code,s.host,s.map,s.jester,s.public,us.map(v=>{const p=s.players[v];return [v,p.name,p.look.color,p.ready,p.connected,!!online[v]]})])
+ const u=user.uid,host=s.host===u,us=Object.keys(s.players),cap=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,Number(s.maxPlayers)||MAX_PLAYERS))
+ const ready=us.every(v=>s.players[v].ready&&s.players[v].connected)&&us.length>=MIN_PLAYERS&&us.length<=cap
+ const view=JSON.stringify([s.code,s.roomName,s.passProtected,s.maxPlayers,s.host,s.map,s.jester,s.public,us.map(v=>{const p=s.players[v];return [v,p.name,p.look.color,p.ready,p.connected,!!online[v]]})])
  if(screen==='lobby'&&lobbyView===view)return
  lobbyView=view
- if(screen!=='lobby'){screen='lobby';titleScene()}
- ui.innerHTML='<div class="top">'+circle('confirmLeave','back','Leave room')+circle('settings','gear','Settings')+'</div><div class="card col side"><div class="between"><h2>'+(s.public?'Quick play':'Private room')+'</h2><b>'+us.length+' / 5</b></div>'+
- (s.public?'<p class="small">'+(us.length<3?'Finding more players…':'Ready when you are')+'</p>':'<div class="row"><div id="code" class="grow">'+s.code+'</div>'+circle('copy','copy','Copy code')+btn('invite','Invite')+'</div>')+
- '<div class="tile col">'+us.map(v=>{let p=s.players[v];return '<div class="between"><div class="row">'+person(p)+(v===s.host?icon('star'):'')+'</div><small>'+(!p.connected?'Offline':p.ready?'Ready ✓':v===u?'You':online[v]?'Waiting':'Connecting')+'</small></div>'}).join('')+'</div><div class="between"><h3>'+maps[s.map][0]+'</h3>'+(host?btn('create','Change'):'')+'</div>'+
- (host?btn('jester','Jester at 5 · '+(s.jester?'On':'Off'),'ghost'):s.jester?'<small>Jester enabled at 5 players</small>':'')+
- '<div class="row">'+btn('ready',s.players[u].ready?'Unready':'Ready','check','grow '+(s.players[u].ready?'':'primary'))+(host?btn('start','Start','play','grow gold',ready?'':'disabled'):'')+'</div><small>★ Host starts when 3–5 players are ready.</small></div>'
+ if(screen!=='lobby'){stopPublicSub();screen='lobby';titleScene()}
+ const imp=imposterCount(Math.max(MIN_PLAYERS,us.length))
+ const visBadge='<span class="tagNote">'+(s.public?'Public':'Private')+'</span>'+(s.passProtected?'<span class="tagNote warn">Passkey</span>':'')
+ ui.innerHTML='<div class="top">'+circle('confirmLeave','back','Leave room')+circle('settings','gear','Settings')+'</div><div class="card col side"><div class="between wrap"><div class="col" style="gap:4px"><h2 class="name" style="max-width:240px">'+esc(s.roomName||(s.public?'Public Room':'Private Room'))+'</h2><div class="row wrap" style="gap:6px">'+visBadge+'</div></div><b>'+us.length+' / '+cap+'</b></div>'+
+ '<p class="small">'+(us.length<MIN_PLAYERS?'Need '+(MIN_PLAYERS-us.length)+' more player(s) to start · ':'')+imp+' Imposter'+(imp>1?'s':'')+' at '+us.length+' players</p>'+
+ '<div class="row"><div id="code" class="grow">'+s.code+'</div>'+circle('copy','copy','Copy code')+btn('invite','Invite')+'</div>'+
+ '<div class="tile col">'+us.map(v=>{let p=s.players[v];return '<div class="between"><div class="row">'+person(p)+(v===s.host?icon('star'):'')+'</div><div class="row" style="gap:6px"><small>'+(!p.connected?'Offline':p.ready?'Ready ✓':v===u?'You':online[v]?'Waiting':'Connecting')+'</small>'+(host&&v!==u?btn('kick:'+v,'Kick','','rose kickBtn'):'')+'</div></div>'}).join('')+'</div>'+
+ '<div class="between"><h3>'+maps[s.map][0]+'</h3>'+(host?btn('create','Change'):'')+'</div>'+
+ (host?'<div class="between"><b>Max Players</b><div class="stepper"><button data-do="maxdn" '+(cap<=Math.max(MIN_PLAYERS,us.length)?'disabled':'')+'>−</button><b>'+cap+'</b><button data-do="maxup" '+(cap>=MAX_PLAYERS?'disabled':'')+'>+</button></div></div>'+btn('jester','Jester (rare 4+) · '+(s.jester?'On':'Off'),'jester'):s.jester?'<small>Optional Jester enabled (4+ players)</small>':'')+
+ '<div class="row">'+btn('ready',s.players[u].ready?'Unready':'Ready','check','grow '+(s.players[u].ready?'':'primary'))+(host?btn('start','Start','play','grow gold',ready?'':'disabled'):'')+'</div>'+
+ (host?btn('confirmCloseRoom','Close Room','back','rose'):'')+
+ '<small>★ Host starts when 3–'+cap+' players are ready (3–5: 1 Imp · 6–7: 2 Imp · 8–10: 3 Imp).</small></div>'
 }
 function meeting(){
  const u=user.uid,p=s.players[u],us=Object.keys(s.players),voted=!!s.voted?.[u]
@@ -2692,9 +3369,9 @@ function meeting(){
  if(modal==='exit')return
  const caller=esc(s.players[s.caller]?.name||'Someone')
  const reasonTxt=s.reported?caller+' found '+esc(s.players[s.reported]?.name||'a fallen player'):caller+' called an emergency meeting'
- const phaseLabels={discussion:'Discussion · Voting opens soon',voting:'Voting · Pick 1 other living suspect',processing:'Tallying Votes…',results:'Vote Results'}
+ const phaseLabels={discussion:'Discussion · Voting opens soon',voting:'Voting · Pick 1 other living suspect',processing:'Tallying Votes…',results:'Vote Results & Ejection'}
  if(screen!=='meeting'){
-  close();screen='meeting';syncAmbience(-1);$('labels').hidden=true;$('shade').style.opacity=0;ui.replaceChildren()
+  close();closeRoleReveal();screen='meeting';syncAmbience(-1);$('labels').hidden=true;$('shade').style.opacity=0;ui.replaceChildren()
   lastMeetView='';lastResCue=''
   dialog('meeting','Emergency Meeting',
    '<div id="meetHead"><div class="col" style="gap:4px"><span id="mPhasePill" class="meetPhase phase-'+esc(phase)+'">'+esc(phaseLabels[phase]||phase)+'</span><small>'+reasonTxt+'</small></div><div id="meetTimerBox"><b id="timer"></b></div></div>'+
@@ -2707,6 +3384,18 @@ function meeting(){
  }
  if(!$('meetPlayers'))return
  const vr=s.voteResult
+ const overlayEl=pop.querySelector('.overlay')
+ if(overlayEl){
+  const isRes=phase==='results'&&!!vr
+  overlayEl.classList.toggle('ejecting',isRes)
+  let verd=$('ejectVerdict')
+  if(isRes){
+   setupEjectionStage(vr)
+   if(!verd){verd=document.createElement('div');verd.id='ejectVerdict';verd.className='ejectVerdict';overlayEl.prepend(verd)}
+   const eName=vr.ejectedName||s.players[vr.ejected]?.name||'Someone'
+   verd.innerHTML=vr.ejected?('<div class="ejectTitle">PLAYER EJECTED</div><div class="ejectSub"><b>'+esc(eName)+'</b> '+(vr.wasImposter?'WAS an Imposter':'WAS NOT an Imposter')+'</div>'):('<div class="ejectTitle">NOBODY WAS EJECTED</div><div class="ejectSub">'+esc(vr.summary||'Voting concluded')+'</div>')
+  }else if(verd)verd.remove()
+ }
  if(phase==='results'&&vr&&lastResCue!==s.round+'|'+phase){
   lastResCue=s.round+'|'+phase
   cue(vr.ejected?'eject':'vote')
@@ -2724,7 +3413,11 @@ function meeting(){
   }
   const maxVotes=vr?Math.max(1,...Object.values(vr.counts||{}),1):1
   const sorted=us.slice().sort((a,b)=>Number(s.players[a].dead)-Number(s.players[b].dead))
-  $('meetPlayers').innerHTML=sorted.map(v=>{
+  const bySuspect={}
+  if(phase==='results'&&vr?.votesByVoter){
+   for(const [voter,target] of Object.entries(vr.votesByVoter)){(bySuspect[target]??=[]).push(voter)}
+  }
+  let cardsHtml=sorted.map(v=>{
    const q=s.players[v],dead=!!q.dead,hasVoted=!!s.voted?.[v],isMe=v===u,picked=myVote===v
    const canVote=!p.dead&&phase==='voting'&&!voted&&!isMe&&!dead
    const ava=renderPuffAvatar(q.look,dead)
@@ -2736,9 +3429,19 @@ function meeting(){
     picked?'<span class="meetBadge mine">Your vote</span>':''
    ].filter(Boolean).join('')
    const right=canVote?btn('vote:'+v,'Vote','check','primary'):(picked?'<small>Picked</small>':isMe&&phase==='voting'&&!dead?'<small>Cannot self-vote</small>':'')
-   const meter=(phase==='results'&&vr&&!dead)?'<div class="voteMeter"><div class="between"><small>Votes received</small><b>'+vCount+'</b></div><div class="voteTrack"><div class="voteFill" style="width:'+Math.round(100*vCount/maxVotes)+'%"></div></div></div>':''
+   const chips=(bySuspect[v]||[]).map(vt=>{
+    const vp=s.players[vt];if(!vp)return ''
+    return '<span class="vChip">'+dot(colors[vp.look.color])+esc(vp.name)+'</span>'
+   }).join('')
+   const meter=(phase==='results'&&vr&&!dead)?'<div class="voteMeter"><div class="between"><small>Votes received</small><b>'+vCount+'</b></div><div class="voteTrack"><div class="voteFill" style="width:'+Math.round(100*vCount/maxVotes)+'%"></div></div>'+(chips?'<div class="voterChips">'+chips+'</div>':'')+'</div>':''
    return '<div class="meetCard '+(dead?'dead ':'')+(picked?'sel':'')+'"><img class="meetAva" alt="" src="'+ava+'"><div class="meetInfo"><div class="meetNameRow"><b>'+esc(q.name)+'</b>'+badges+'</div></div><div>'+right+'</div>'+meter+'</div>'
   }).join('')
+  if(phase==='results'&&vr?.didNotVote?.length){
+   cardsHtml+='<div class="didNotVote"><b>Did Not Vote:</b>'+vr.didNotVote.map(vt=>{
+    const vp=s.players[vt];return vp?'<span class="vChip">'+dot(colors[vp.look.color])+esc(vp.name)+'</span>':''
+   }).join('')+'</div>'
+  }
+  $('meetPlayers').innerHTML=cardsHtml
   const chatOpen=!p.dead&&(phase==='discussion'||phase==='voting')
   if($('chat'))$('chat').style.display=chatOpen?'':'none'
   if($('chatHint'))$('chatHint').textContent=p.dead?'Ghost spectator':chatOpen?'Open':'Locked'
@@ -2750,20 +3453,108 @@ function meeting(){
 }
 function end(){
  if(screen==='end'&&modal==='end'&&rtdbDirect)return
- if(screen!=='end'){screen='end';close();syncAmbience(-1);ui.replaceChildren();$('labels').hidden=true;$('shade').style.opacity=0;cue(s.jesterEjected===user.uid||(s.winner==='Crew'?s.roles?.[user.uid]!=='Imposter':s.roles?.[user.uid]===s.winner)?'win':'loss')}
- dialog('end',esc(s.winner)+' wins!', '<p>'+esc(s.reason)+'</p><div class="tile col">'+Object.entries(s.players).map(([u,p])=>'<div class="between"><div class="row">'+person(p)+'</div>'+esc(s.roles?.[u]||'')+'</div>').join('')+'</div><h3 id="reward">'+(rtdbDirect?'Saving…':'+'+(s.awards?.[user.uid]??0)+' XP · '+(s.saved?'Progress saved':'Saving…'))+'</h3>'+btn('leave','Main menu','back','primary'),false,true)
+ if(screen!=='end'){
+  closeRoleReveal();screen='end';close();syncAmbience(-1);ui.replaceChildren();$('labels').hidden=true;$('shade').style.opacity=0
+  const myRole=s.roles?.[user.uid]
+  const iWon=myRole==='Jester'?(s.winner==='Jester'&&s.jesterEjected===user.uid):(s.winner==='Crew'?myRole!=='Imposter':(s.winner==='Imposter'&&myRole==='Imposter'))
+  cue(iWon?'win':'loss')
+ }
+ dialog('end',esc(s.winner)+' wins!', '<p>'+esc(s.reason)+'</p><div class="tile col">'+Object.entries(s.players).map(([u,p])=>'<div class="between"><div class="row">'+person(p)+'</div><span style="font:700 13px Bubble;color:'+(roleMeta[s.roles?.[u]]?.color||'#6d55b8')+'">'+esc(s.roles?.[u]||'')+'</span></div>').join('')+'</div><h3 id="reward">'+(rtdbDirect?'Saving…':'+'+(s.awards?.[user.uid]??0)+' XP · '+(s.saved?'Progress saved':'Saving…'))+'</h3>'+btn('leave','Main menu','back','primary'),false,true)
 }
-const tips={Imposter:'Eliminate nearby players. Sabotage dims the lights. Your tasks are fake.',Doctor:'Shield a nearby player for 16 seconds. Finish all 4 of your personal missions.',Citizen:'Complete your 4 unique missions. Report fallen players and find the imposter.',Reviver:'Revive one fallen player before a report. Finish your 4 personal missions.',Jester:'Get voted out for a personal win when the match ends. Your tasks are fake.'}
+const tips={
+ Imposter:'Eliminate nearby Crew, coordinate with fellow Imposters, and sabotage lights. Your tasks are fake.',
+ Doctor:'Shield a nearby player for 16 seconds to block an attack. Finish all 4 personal missions.',
+ Detective:'Inspect a nearby living player to detect whether they look Suspicious or Clear. Finish 4 missions.',
+ Bodyguard:'Guard a neighbor for 25 seconds to intercept the next lethal attack! Finish all 4 missions.',
+ Reviver:'Revive one fallen player before a report. Complete all 4 of your personal missions.',
+ Hacker:'Run Hack to end blackouts instantly and scan every room’s live occupancy. Finish 4 missions.',
+ Jester:'Trick the room into voting you out for an immediate solo victory! Your tasks are fake.',
+ Citizen:'Complete your 4 unique missions, report fallen friends, and find every Imposter.'
+}
+const roleMeta={
+ Imposter:{color:'#ff6e9c',team:'Imposter Team',icon:'knife'},
+ Doctor:{color:'#5ff5d6',team:'Good Team',icon:'plus'},
+ Detective:{color:'#78c6ff',team:'Good Team',icon:'eye'},
+ Bodyguard:{color:'#ffcb69',team:'Good Team',icon:'shield'},
+ Reviver:{color:'#a3ff94',team:'Good Team',icon:'star'},
+ Hacker:{color:'#7ef7ff',team:'Good Team',icon:'terminal'},
+ Jester:{color:'#d399ff',team:'Chaos Role',icon:'jester'},
+ Citizen:{color:'#ffe885',team:'Good Team',icon:'people'}
+}
+const mapThemes=['Orbital Spacecraft','Haunted Gothic Manor','Secret Bio-Lab','Luxury Ocean Liner','Toy Factory']
 const good=()=>me&&!['Imposter','Jester'].includes(me.role)
-let seenRole=false,prevDead=false
+let seenRole=false,prevDead=false,roleTimer=0
 const remoteBuf=new Map()
+function closeRoleReveal(){
+ if(roleTimer){cancelAnimationFrame(roleTimer);roleTimer=0}
+ $('roleStage')?.remove()
+}
+function playRoleReveal(){
+ if(!me||seenRole)return
+ seenRole=true
+ const myRole=me.role||'Citizen'
+ const until=s?.revealUntil||(clock()+REVEAL_MS)
+ const startAt=s?.started||(until-REVEAL_MS)
+ if(until-clock()<450){
+  toast('Role: '+myRole+(me.allies?.length?' · Allies: '+me.allies.map(a=>s.players?.[a]?.name||'Imposter').join(', '):''))
+  return
+ }
+ closeRoleReveal()
+ const stage=document.createElement('div');stage.id='roleStage'
+ const rOrder=['Imposter','Doctor','Detective','Bodyguard','Reviver','Hacker','Jester','Citizen']
+ const targetIdx=Math.max(0,rOrder.indexOf(myRole))
+ const meta=roleMeta[myRole]||roleMeta.Citizen
+ const alliesHtml=myRole==='Imposter'?(me.allies?.length?('<div class="roleAllyRow"><b>Fellow Imposters:</b>'+me.allies.map(a=>{const ap=s.players?.[a];return ap?'<span class="roleAllyChip">'+dot(colors[ap.look.color])+esc(ap.name)+'</span>':''}).join('')+'</div>'):'<small>You are the sole Imposter this match</small>'):''
+ stage.innerHTML='<div class="roleWrap"><div class="roleKicker" id="roleKicker">MATCH INITIALIZING</div><div class="roleHeadline" id="roleTitle">Shuffling 8 Fates…</div><div class="roleScene" id="roleScene"><div class="roleOrbit" id="roleOrbit">'+rOrder.map((r,idx)=>{
+  const rm=roleMeta[r];return '<div class="orbitCard" style="--rc:'+rm.color+';transform:rotateY('+(idx*45)+'deg) translateZ(215px)">'+icon(rm.icon)+'<b>'+r+'</b><small>'+rm.team+'</small></div>'
+ }).join('')+'</div><div class="heroFlip" id="heroFlip" hidden><div class="heroFace heroBack"><span class="qMark">?</span><small>CLASSIFIED ROLE</small></div><div class="heroFace heroFront" style="--rc:'+meta.color+'">'+icon(meta.icon)+'<div class="roleHeadline" style="color:'+meta.color+'">'+esc(myRole)+'</div><span class="heroTeam">'+esc(meta.team)+'</span></div></div></div><div class="roleIntelCard" id="roleIntel" hidden><p style="margin:0;color:#fff">'+esc(tips[myRole]||'')+'</p>'+alliesHtml+'</div><div class="roleCountPill" id="roleCount">Starting in '+Math.max(1,Math.ceil((until-clock())/1000))+'s</div></div>'
+ document.body.append(stage)
+ let phaseStep=-1
+ const tick=()=>{
+  if(screen!=='play'||!stage.isConnected){closeRoleReveal();return}
+  const nowC=clock(),el=Math.max(0,nowC-startAt),rem=until-nowC
+  const cnt=$('roleCount');if(cnt)cnt.textContent=rem>0?'Play starts in '+Math.max(1,Math.ceil(rem/1000))+'s':'GO!'
+  if(rem<=0){closeRoleReveal();cue('unlock');return}
+  if(el<1600&&phaseStep!==0){
+   phaseStep=0
+   if($('roleOrbit'))$('roleOrbit').style.transform='rotateY(-180deg)'
+  }else if(el>=1600&&el<4600&&phaseStep!==1){
+   phaseStep=1
+   if($('roleKicker'))$('roleKicker').textContent='SELECTING YOUR ROLE'
+   if($('roleTitle'))$('roleTitle').textContent='Scanning Manifest…'
+   if($('roleOrbit'))$('roleOrbit').style.transform='rotateY(-'+(720+targetIdx*45)+'deg)'
+  }else if(el>=4600&&el<6700&&phaseStep!==2){
+   phaseStep=2
+   if($('roleOrbit'))$('roleOrbit').hidden=true
+   if($('heroFlip')){$('heroFlip').hidden=false;requestAnimationFrame(()=>$('heroFlip')?.classList.add('flipped'))}
+   if($('roleKicker'))$('roleKicker').textContent='IDENTITY CONFIRMED'
+   if($('roleTitle'))$('roleTitle').textContent='You are the '+myRole
+   cue('reveal')
+  }else if(el>=6700&&phaseStep!==3){
+   phaseStep=3
+   if($('roleOrbit'))$('roleOrbit').hidden=true
+   if($('heroFlip')){$('heroFlip').hidden=false;$('heroFlip').classList.add('flipped')}
+   if($('roleKicker'))$('roleKicker').textContent=meta.team.toUpperCase()
+   if($('roleTitle'))$('roleTitle').textContent='You are the '+myRole
+   if($('roleIntel'))$('roleIntel').hidden=false
+  }
+  roleTimer=requestAnimationFrame(tick)
+ }
+ roleTimer=requestAnimationFrame(tick)
+}
 async function play(forceUI=false){
  const u=user.uid,p=s.players[u],fresh=screen!=='play'||forceUI
  if(fresh){
   if(!forceUI)close()
   releaseKeys();screen='play';round=s.round
   if(worldMap!==s.map)buildMap(s.map)
-  else syncAmbience(s.map)
+  else{
+   if(ejectRig){wipe(ejectRig);actors.remove(ejectRig);ejectRig=null;ejectKey=''}
+   const sky=['#191940','#48204b','#4b91a1','#83cefc','#ef9acf'][s.map]
+   const fogRange=opt.preset==='low'?[14,42]:opt.preset==='medium'?[17,56]:[20,76]
+   scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,fogRange[0],fogRange[1]);cam.zoom=1;cam.updateProjectionMatrix()
+   syncAmbience(s.map)
+  }
   $('labels').hidden=false
   for(const v in s.players){
    const q=s.players[v]
@@ -2777,14 +3568,12 @@ async function play(forceUI=false){
   avatar=people[u];if(!forceUI){following.copy(avatar.position);recenter()}
   const mob=isMobileUI()
   syncBodyMode()
-  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill" id="locationName"></span><div id="missionList" class="'+(missionExpanded?'':'compact')+'"><div class="mHead"><span id="mSummary">Missions</span><button data-do="toggleMissions" class="mToggle">'+(missionExpanded?'Hide':'Show')+'</button></div><div class="mItems" id="mItems"></div></div></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>P</kbd> Portal</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
+  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill" id="locationName"></span><div id="intelBox" hidden></div><div id="missionList" class="'+(missionExpanded?'':'compact')+'"><div class="mHead"><span id="mSummary">Missions</span><button data-do="toggleMissions" class="mToggle">'+(missionExpanded?'Hide':'Show')+'</button></div><div class="mItems" id="mItems"></div></div></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>Q</kbd> Hack</span><span><kbd>P</kbd> Portal</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
   if(mob){$('mission').style.pointerEvents='none';bindStick();bindCamPad()}
   if(!forceUI){
    me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
    if(s.event)toast(s.event)
-   api('self').then(info=>{if(screen!=='play')return;me=info
-    if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. All corridors are unlocked. Mint dots mark your 4 personal missions; gold dots mark delivery targets; blue rings are portals.</small>'+btn('close','Let’s go','play','gold'),false,true)}
-   }).catch(e=>toast(e.message))
+   api('self').then(info=>{if(screen!=='play')return;me=info;playRoleReveal()}).catch(e=>toast(e.message))
   }else{actionKey='';hudCache={}}
  }
  if(prevDead!==p.dead){if(!fresh)cue(p.dead?'puff':'revive');prevDead=p.dead;close();avatar.position.set(p.x,0,p.z);lastSent={x:p.x,z:p.z,yaw:p.yaw};toast(p.dead?'Ghost mode · Finish your remaining crew tasks':'Back to life!')}
@@ -2798,7 +3587,12 @@ async function play(forceUI=false){
  for(const v in s.players){
   const q=s.players[v],a=people[v]
   if(!a)continue
-  if(a.userData.label&&a.userData.label.el.textContent!==q.name)a.userData.label.el.textContent=q.name
+  const isAlly=me?.role==='Imposter'&&(me.allies||[]).includes(v)
+  const wantedLabel=isAlly?q.name+' · Ally':q.name
+  if(a.userData.label){
+   if(a.userData.label.el.textContent!==wantedLabel)a.userData.label.el.textContent=wantedLabel
+   a.userData.label.el.classList.toggle('allyTag',isAlly)
+  }
   if(v!==u)a.visible=(!q.dead||p.dead)&&inSight(s.map,avatar.position,q,14);a.userData.head.scale.setScalar(q.dead?.74:1)
   if(s.bodies?.[v]&&!bodies[v]){
    const {x,z}=s.bodies[v],bg=bodies[v]=group(actors,x,0,z)
@@ -2812,7 +3606,6 @@ async function play(forceUI=false){
   }
   if(bodies[v]&&!s.bodies?.[v]){wipe(bodies[v]);actors.remove(bodies[v]);delete bodies[v]}
  }
-
 }
 const left=t=>Math.max(0,Math.ceil((t-clock())/1000))
 let miniBg=null,miniBgMap=-1,hudCache={}
@@ -2904,12 +3697,37 @@ function hud(){
  }
  const roleStr=p.dead?'Ghost':me.role
  if(hudCache.time!==timeStr){$('time').textContent=timeStr;hudCache.time=timeStr}
- if(hudCache.role!==roleStr){$('role').textContent=roleStr;hudCache.role=roleStr}
+ if(hudCache.role!==roleStr){
+  const re=$('role'),rm=roleMeta[roleStr]
+  re.textContent=roleStr
+  re.style.color=rm?.color||'#ffffff'
+  hudCache.role=roleStr
+ }
  if(hudCache.dark!==dark){
   $('shade').style.opacity=dark?1:0
   $('mini').style.opacity=dark?.13:1
   $('labels').hidden=dark
   hudCache.dark=dark
+ }
+ const intel=$('intelBox')
+ if(intel){
+  let ih=''
+  if(me.role==='Imposter'){
+   const allies=(me.allies||[]).map(a=>{const ap=s.players[a];return ap?'<span>'+dot(colors[ap.look.color])+esc(ap.name)+(ap.dead?' (Out)':'')+'</span>':''}).filter(Boolean)
+   ih='<b>Imposter Allies</b>'+(allies.length?allies.join(''):'<small>Solo Imposter</small>')
+  }else if(me.role==='Detective'){
+   const cl=Object.values(me.clues||{})
+   ih='<b>Investigation Notes</b>'+(cl.length?cl.slice(-3).map(c=>'<span>'+esc(c.name)+' · <b style="color:'+(c.suspicious?'#ff86a7':'#73ffd2')+'">'+(c.suspicious?'Suspicious':'Clear')+'</b></span>').join(''):'<small>Move near someone &amp; Inspect</small>')
+  }else if(me.role==='Hacker'&&me.hackScan?.rooms?.length){
+   ih='<b>Live Zone Scan</b>'+me.hackScan.rooms.slice(0,5).map(r=>'<div class="between"><span>'+esc(r.name)+'</span><b>'+r.count+'</b></div>').join('')
+  }else if(me.role==='Hacker'){
+   ih='<b>Hacker Rig</b><small>Use Hack to end blackouts &amp; scan rooms</small>'
+  }
+  const intelKey=ih
+  if(hudCache.intelKey!==intelKey){
+   hudCache.intelKey=intelKey
+   intel.hidden=!ih;intel.innerHTML=ih
+  }
  }
  let target='',targetD=2.83*2.83,body='',bodyD=2.94*2.94
  for(const v in s.players){
@@ -2946,22 +3764,34 @@ function hud(){
   $('locationName').textContent=roomLabel(maps[s.map][6].pads[curZone])
   hudCache.zone=curZone
  }
- if(pad)add('portal','Portal','star','portalButton',left((p.warpAt||0)+portalCooldown))
- const cd=left(me.next)
- if(spotIdx>=0&&(!p.dead||good()))add('begin:'+spotIdx,carrying===spotIdx?'Deliver':good()?'Mission':'Fake task','star','gold')
- if(!p.dead){
-  const report=body
-  if(rtdbAlive(s).length>1){
-   if(report)add('report:'+report,'Report body','bell','gold')
-   else add('alarm','Call vote','bell','',left(s.alarm))
+ const revealing=nowC<(s.revealUntil||0)
+ if(revealing){
+  aa='<span class="pill">Role Reveal · '+left(s.revealUntil)+'s</span>'
+ }else{
+  if(pad)add('portal','Portal','star','portalButton',left((p.warpAt||0)+portalCooldown))
+  const cd=left(me.next)
+  if(spotIdx>=0&&(!p.dead||good()))add('begin:'+spotIdx,carrying===spotIdx?'Deliver':good()?'Mission':'Fake task','star','gold')
+  if(!p.dead){
+   const report=body
+   if(rtdbAlive(s).length>1){
+    if(report)add('report:'+report,'Report body','bell','gold')
+    else add('alarm','Call vote','bell','',left(s.alarm))
+   }
+   const isAlly=target&&(me.allies||[]).includes(target)
+   if(me.role==='Imposter'){
+    add('dark','Lights out','moon','primary',left(me.sabotage))
+    if(target&&!isAlly)add('kill:'+target,'Eliminate','knife','rose',cd)
+   }
+   if(target&&me.role==='Doctor')add('protect:'+target,'Shield','plus','primary',cd)
+   if(target&&me.role==='Detective')add('inspect:'+target,'Inspect','eye','primary',cd)
+   if(target&&me.role==='Bodyguard')add('guard:'+target,'Guard','shield','primary',cd)
+   if(me.role==='Hacker')add('hack','Hack Scan','terminal','gold',cd)
+   if(body&&me.role==='Reviver'&&!me.revived)add('revive:'+body,'Revive','plus','primary',cd)
+   if(target){
+    if(me.role==='Imposter'&&isAlly)aa='<span class="pill rolePillAlly">'+person(s.players[target])+' · Ally</span>'+aa
+    else if(['Doctor','Detective','Bodyguard','Imposter'].includes(me.role))aa='<span class="pill">'+person(s.players[target])+'</span>'+aa
+   }
   }
-  if(me.role==='Imposter'){
-   add('dark','Lights out','moon','primary',left(me.sabotage))
-   if(target)add('kill:'+target,'Eliminate','ghost','rose',cd)
-  }
-  if(target&&me.role==='Doctor')add('protect:'+target,'Shield','plus','primary',cd)
-  if(body&&me.role==='Reviver'&&!me.revived)add('revive:'+body,'Revive','plus','primary',cd)
-  if(target&&(me.role==='Doctor'||me.role==='Imposter'))aa='<span class="pill">'+person(s.players[target])+'</span>'+aa
  }
  if(actionKey!==aa){$('actions').innerHTML=aa;actionKey=aa}
  for(let j=0;j<spots.length;j++)if(stations[j])stations[j].visible=myMissions.includes(j)&&!done.includes(j)&&carrying!==j
@@ -2995,14 +3825,36 @@ function hud(){
  }
  ctx.translate(at.x,at.z);ctx.rotate(-yaw);ctx.fillStyle='#ffdf6b';ctx.beginPath();ctx.moveTo(0,-2.1);ctx.lineTo(-1.25,1.32);ctx.lineTo(1.25,1.32);ctx.fill();point(0,0,'#fff',.73)
 }
+function pipePorts(kind,rot){
+ const r=((rot%4)+4)%4
+ if(kind==='straight')return r%2===0?[1,0,1,0]:[0,1,0,1]
+ return [[1,1,0,0],[0,1,1,0],[0,0,1,1],[1,0,0,1]][r]
+}
+function pipeFlow(layout,rot){
+ const lit=Array(9).fill(false),q=[]
+ if(pipePorts(layout[0][0],rot[0])[3]){lit[0]=true;q.push(0)}
+ const dirs=[[-3,0,2],[1,1,3],[3,2,0],[-1,3,1]]
+ while(q.length){
+  const u=q.shift(),r=Math.floor(u/3),c=u%3,pu=pipePorts(layout[u][0],rot[u])
+  for(const [d,o,op] of dirs){
+   if(!pu[o])continue
+   const v=u+d,nr=Math.floor(v/3),nc=v%3
+   if(v<0||v>8||(Math.abs(nr-r)+Math.abs(nc-c))!==1||lit[v])continue
+   if(pipePorts(layout[v][0],rot[v])[op]){lit[v]=true;q.push(v)}
+  }
+ }
+ return {lit,solved:lit[8]&&!!pipePorts(layout[8][0],rot[8])[1]}
+}
+const pipeSvg=(kind,rot)=>'<svg viewBox="0 0 64 64" style="transform:rotate('+(rot*90)+'deg)">'+(kind==='straight'?'<path d="M32 0V64" stroke="#9cf7ff" stroke-width="14" stroke-linecap="round"/><path d="M32 6V58" stroke="#e4fdff" stroke-width="5" stroke-linecap="round"/>':'<path d="M32 0V32H64" fill="none" stroke="#9cf7ff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 6V32H58" fill="none" stroke="#e4fdff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')+'</svg>'
 async function mission(i){
  let data=await api('begin',{i})
  if(screen!=='play')return
  const [,,,,spots]=maps[s.map],spot=spots[i]
  const kind=data.kind??spot[4]
+ const badge='<div class="mapThemeTag">'+esc(mapThemes[s.map]||'Sector')+'</div>'
  if(kind===1){
   const seq=data.sequence,readings=seq.map(v=>(v+2)%4),holdMs=data.holdMs||1800
-  dialog('task',spot[3],'<p>'+esc(spot[0])+' · Align each dial, then hold <b>Stabilize</b>.</p><div class="tile col">'+seq.map((v,j)=>'<div class="row"><b>'+String.fromCharCode(65+j)+'</b><input style="padding:4px" type="range" min="0" max="3" step="1" aria-label="Control '+(j+1)+'" value="'+readings[j]+'" id="dial'+j+'"><span id="val'+j+'">'+(readings[j]+1)+'</span>→<b>'+(v+1)+'</b></div>').join('')+'</div><div class="track"><div id="holdProg" style="width:0%"></div></div><button type="button" class="primary holdBtn" id="holdBtn">Hold to Stabilize ('+(holdMs/1000).toFixed(1)+'s)</button>')
+  dialog('task',spot[3],badge+'<p>'+esc(spot[0])+' · Align each dial, then hold <b>Stabilize</b>.</p><div class="tile col">'+seq.map((v,j)=>'<div class="row"><b>'+String.fromCharCode(65+j)+'</b><input style="padding:4px" type="range" min="0" max="3" step="1" aria-label="Control '+(j+1)+'" value="'+readings[j]+'" id="dial'+j+'"><span id="val'+j+'">'+(readings[j]+1)+'</span>→<b>'+(v+1)+'</b></div>').join('')+'</div><div class="track"><div id="holdProg" style="width:0%"></div></div><button type="button" class="primary holdBtn" id="holdBtn">Hold to Stabilize ('+(holdMs/1000).toFixed(1)+'s)</button>')
   const cur=task={i,kind,seq,answer:readings,holdMs,held:false,start:Date.now(),submitting:false}
   readings.forEach((v,j)=>$('dial'+j).oninput=e=>{
    const value=+e.target.value
@@ -3025,7 +3877,7 @@ async function mission(i){
  }
  if(kind===2){
   const seq=data.sequence,tiles=['#e670a2','#9567df','#46b8a0','#e59c2d'],relay=(data.relay||[1,0,1,0,1,0,1,0,1]).slice()
-  dialog('task',spot[3],'<p>'+esc(spot[0])+' · Match port colors and switch all 9 relays ON.</p><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">'+(v+1)+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Cycle port '+(j+1)+'"')+'</div>').join('')+'</div><div class="relayGrid">'+relay.map((on,idx)=>'<button type="button" class="relayCell'+(on?' on':'')+'" id="relay'+idx+'" data-do="relay:'+idx+'">'+(on?'ON':'OFF')+'</button>').join('')+'</div>'+btn('submit','Connect','check','primary'))
+  dialog('task',spot[3],badge+'<p>'+esc(spot[0])+' · Match port colors and switch all 9 relays ON.</p><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">'+(v+1)+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Cycle port '+(j+1)+'"')+'</div>').join('')+'</div><div class="relayGrid">'+relay.map((on,idx)=>'<button type="button" class="relayCell'+(on?' on':'')+'" id="relay'+idx+'" data-do="relay:'+idx+'">'+(on?'ON':'OFF')+'</button>').join('')+'</div>'+btn('submit','Connect','check','primary'))
   task={i,kind,seq,answer:seq.map(()=>-1),relay,tiles,start:Date.now(),submitting:false}
   return
  }
@@ -3033,20 +3885,20 @@ async function mission(i){
   const stg=data.stage||0,seq=data.sequence,tiles=['#e670a2','#9567df','#46b8a0','#e59c2d']
   const destName=spot[5]>=0&&spots[spot[5]]?spots[spot[5]][0]:'Destination'
   const intro=stg===0?'Pack & seal cargo for <b>'+esc(destName)+'</b>':'Unload & verify manifest from <b>'+esc(spot[0])+'</b>'
-  dialog('task',spot[3],'<p>'+intro+'</p><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">#'+(v+1)+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Seal code '+(j+1)+'"')+'</div>').join('')+'</div>'+btn('submit',stg===0?'Pick Up Cargo':'Complete Delivery','check','primary'))
+  dialog('task',spot[3],badge+'<p>'+intro+'</p><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">#'+(v+1)+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Seal code '+(j+1)+'"')+'</div>').join('')+'</div>'+btn('submit',stg===0?'Pick Up Cargo':'Complete Delivery','check','primary'))
   task={i,kind,stage:stg,seq,answer:seq.map(()=>-1),tiles,destName,start:Date.now(),submitting:false}
   return
  }
  if(kind===4){
   const syms=data.syms||[0,0,1,1,2,2,3,3],seq=data.sequence,icons=['★','◆','▲','●']
   const tiles=['#e670a2','#9567df','#46b8a0','#e59c2d']
-  dialog('task',spot[3],'<p>'+esc(spot[0])+' · Match all 4 sample pairs &amp; enter cipher.</p><div class="memGrid">'+syms.map((v,idx)=>'<button type="button" class="memCard" id="mem'+idx+'" data-do="mem:'+idx+'">?</button>').join('')+'</div><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">'+icons[v]+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Cipher '+(j+1)+'"')+'</div>').join('')+'</div>'+btn('submit','Verify Analysis','check','primary'))
+  dialog('task',spot[3],badge+'<p>'+esc(spot[0])+' · Match all 4 sample pairs &amp; enter cipher.</p><div class="memGrid">'+syms.map((v,idx)=>'<button type="button" class="memCard" id="mem'+idx+'" data-do="mem:'+idx+'">?</button>').join('')+'</div><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">'+icons[v]+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Cipher '+(j+1)+'"')+'</div>').join('')+'</div>'+btn('submit','Verify Analysis','check','primary'))
   task={i,kind,syms,seq,answer:seq.map(()=>-1),tiles,icons,open:[],matched:Array(8).fill(false),locked:false,start:Date.now(),submitting:false}
   return
  }
  if(kind===5){
   const seq=data.sequence,holdMs=data.holdMs||1600
-  dialog('task',spot[3],'<p>'+esc(spot[0])+' · Neutralize active hazards in order (<b id="pProg">0</b>/'+seq.length+'), then hold Flush.</p><div class="purgeGrid">'+Array.from({length:6},(_,idx)=>'<button type="button" class="purgePad'+(idx===seq[0]?' hot':'')+'" id="purge'+idx+'" data-do="purge:'+idx+'">Node '+(idx+1)+'</button>').join('')+'</div><div class="track"><div id="holdProg" style="width:0%"></div></div><button type="button" class="primary holdBtn" id="holdBtn">Hold to Flush ('+(holdMs/1000).toFixed(1)+'s)</button>')
+  dialog('task',spot[3],badge+'<p>'+esc(spot[0])+' · Neutralize active hazards in order (<b id="pProg">0</b>/'+seq.length+'), then hold Flush.</p><div class="purgeGrid">'+Array.from({length:6},(_,idx)=>'<button type="button" class="purgePad'+(idx===seq[0]?' hot':'')+'" id="purge'+idx+'" data-do="purge:'+idx+'">Node '+(idx+1)+'</button>').join('')+'</div><div class="track"><div id="holdProg" style="width:0%"></div></div><button type="button" class="primary holdBtn" id="holdBtn">Hold to Flush ('+(holdMs/1000).toFixed(1)+'s)</button>')
   const cur=task={i,kind,seq,answer:[],holdMs,held:false,start:Date.now(),submitting:false}
   const hb=$('holdBtn')
   let raf=0,t0=0
@@ -3063,8 +3915,32 @@ async function mission(i){
   hb.onpointerup=hb.onpointercancel=hb.onpointerleave=stopHold
   return
  }
+ if(kind===6){
+  const seq=data.sequence,bands=data.bands||seq.map(v=>18+v*18)
+  dialog('task',spot[3],badge+'<p>'+esc(spot[0])+' · Lock each oscillating wave inside the glowing green band.</p><div class="waveList">'+bands.map((b,j)=>'<div class="waveRow"><div class="between"><b>Channel '+(j+1)+'</b>'+btn('waveLock:'+j,'Lock','check','','id="waveBtn'+j+'"')+'</div><div class="waveTrack"><div class="waveBand" style="left:'+(b-11)+'%;width:22%"></div><div class="waveNeedle" id="needle'+j+'" style="left:50%"></div></div></div>').join('')+'</div>'+btn('submit','Sync Harmonics','check','primary'))
+  const cur=task={i,kind,seq,answer:seq.slice(),bands,waves:[50,50,50],locked:[false,false,false],start:Date.now(),submitting:false}
+  const stepWaves=now=>{
+   if(task!==cur||!$('needle0'))return
+   for(let j=0;j<bands.length;j++){
+    if(cur.locked[j])continue
+    const pos=50+42*Math.sin(now*(.0022+j*.00065)+j*2.1)
+    cur.waves[j]=pos
+    const nl=$('needle'+j);if(nl)nl.style.left=pos.toFixed(1)+'%'
+   }
+   requestAnimationFrame(stepWaves)
+  }
+  requestAnimationFrame(stepWaves)
+  return
+ }
+ if(kind===7){
+  const seq=data.sequence,layout=data.layout||[['straight',1],['straight',1],['bend',2],['bend',1],['straight',1],['bend',3],['bend',0],['straight',1],['straight',1]],rot=(data.rot||[0,0,0,0,0,0,0,0,0]).slice()
+  const flow=pipeFlow(layout,rot)
+  dialog('task',spot[3],badge+'<p>'+esc(spot[0])+' · Rotate tiles to link <b>IN</b> on the top-left to <b>OUT</b> on the bottom-right.</p><div class="pipeBoard"><span class="pipeIO">IN ▶</span><div class="pipeGrid">'+layout.map(([type],idx)=>'<button type="button" class="pipeTile'+(flow.lit[idx]?' flow':'')+'" id="pipe'+idx+'" data-do="pipe:'+idx+'">'+pipeSvg(type,rot[idx])+'</button>').join('')+'</div><span class="pipeIO">▶ OUT</span></div>'+btn('submit','Seal Conduit','check','primary'))
+  task={i,kind,seq,answer:seq.slice(),layout,rot,pathSolved:flow.solved,start:Date.now(),submitting:false}
+  return
+ }
  const tiles=[['star','#ff96b7'],['moon','#ad9fff'],['flask','#8df0cc'],['factory','#ffd878']],locks=(data.locks||[2,1,2]).slice()
- dialog('task',spot[3],'<p>'+esc(spot[0])+' · Seal 3 locks &amp; <span id="cue">Watch the signal</span></p><div class="row">'+locks.map((c,k)=>btn('lock:'+k,'Lock '+(k+1)+' ('+c+')','','grow','id="lock'+k+'"')).join('')+'</div><div class="wrap" style="display:grid;grid-template-columns:1fr 1fr">'+tiles.map(([k,c],j)=>btn('pad:'+j,String(j+1),k,'','id="pad'+j+'" style="background:'+c+';height:74px;opacity:.45"')).join('')+'</div><div class="track"><div id="step" style="width:0%"></div></div>'+btn('replay','Replay signal','play'))
+ dialog('task',spot[3],badge+'<p>'+esc(spot[0])+' · Seal 3 locks &amp; <span id="cue">Watch the signal</span></p><div class="row">'+locks.map((c,k)=>btn('lock:'+k,'Lock '+(k+1)+' ('+c+')','','grow','id="lock'+k+'"')).join('')+'</div><div class="wrap" style="display:grid;grid-template-columns:1fr 1fr">'+tiles.map(([k,c],j)=>btn('pad:'+j,String(j+1),k,'','id="pad'+j+'" style="background:'+c+';height:74px;opacity:.45"')).join('')+'</div><div class="track"><div id="step" style="width:0%"></div></div>'+btn('replay','Replay signal','play'))
  const current=task={i,kind:0,seq:data.sequence,locks,answer:[],watch:true,start:Date.now(),submitting:false}
  const sleep=n=>new Promise(r=>setTimeout(r,n))
  await sleep(400)
@@ -3086,7 +3962,7 @@ async function finishKind0(cur){
  try{
   const info=await api('task',{i:cur.i,answer:{seq:cur.answer,locksDone:true}})
   if(task===cur)close()
-  if(screen==='play'){me=info;toast(good()?'Mission complete!':'Fake task complete');cue('mission')}
+  if(screen==='play'){me=info;hudCache.miniKey='';hudCache.progKey='';toast(good()?'Mission complete!':'Fake task complete');cue('mission')}
  }catch(e){
   if(task===cur){
    cur.submitting=false
@@ -3153,14 +4029,16 @@ canvas.onwheel=e=>magnify(Math.sign(e.deltaY)*.55)
 const triggerBtn=sel=>{const b=document.querySelector(sel);if(b&&!b.disabled)b.click()}
 onkeydown=e=>{
  if(modal==='portal'&&e.code==='Escape'&&!warping)return close()
- if(updateBlocked||e.repeat||modal||!$('logDrawer').hidden||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return
+ if(updateBlocked||e.repeat||modal||$('roleStage')||!$('logDrawer').hidden||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return
  keys.add(e.code)
  if(e.code==='KeyC')recenter()
  else if(e.code==='KeyF'&&document.fullscreenEnabled)document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})
  else if(screen==='play'){
+  if(s?.revealUntil&&clock()<s.revealUntil)return
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&avatar?.userData?.grounded&&!s?.players?.[user.uid]?.dead){avatar.userData.jumpV=5.4;avatar.userData.grounded=false}
   else if(e.code==='KeyP')triggerBtn('#actions button[data-do=portal]')
-  else if(e.code==='KeyE')triggerBtn('#actions button[data-do^="begin:"],#actions button[data-do^="protect:"],#actions button[data-do^="revive:"],#actions button[data-do^="kill:"]')
+  else if(e.code==='KeyQ')triggerBtn('#actions button[data-do=hack]')
+  else if(e.code==='KeyE')triggerBtn('#actions button[data-do^="begin:"],#actions button[data-do^="protect:"],#actions button[data-do^="inspect:"],#actions button[data-do^="guard:"],#actions button[data-do^="revive:"],#actions button[data-do^="kill:"]')
   else if(e.code==='KeyR')triggerBtn('#actions button[data-do^="report:"],#actions button[data-do=alarm]')
   else if(e.code==='KeyM')triggerBtn('#actions button[data-do=alarm],#actions button[data-do^="report:"]')
  }
@@ -3202,7 +4080,8 @@ function sendMove(pos,walk,t){
 function motion(dt,t){
  const pos=avatar.position,m=s.map
  let dx=0,dz=0
- if(!modal&&!warping){
+ const revealing=Boolean(s.revealUntil&&clock()<s.revealUntil)
+ if(!modal&&!warping&&!revealing&&!$('roleStage')){
   const h=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
   const v=stick.z+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
   const k=Math.max(1,Math.hypot(h,v)),cy=Math.cos(yaw),sy=Math.sin(yaw)
@@ -3267,6 +4146,12 @@ function motion(dt,t){
   const travel=((t*.0015+c.off+c.len/2)%c.len)-c.len/2
   if(c.horz)c.mesh.position.x=travel*.84;else c.mesh.position.z=travel*.84
  }
+ for(const sp of spinners){
+  if(sp.rx)sp.mesh.rotation.x+=dt*sp.rx
+  if(sp.ry)sp.mesh.rotation.y+=dt*sp.ry
+  if(sp.rz)sp.mesh.rotation.z+=dt*sp.rz
+  if(sp.bob)sp.mesh.position.y=sp.baseY+Math.sin(t*.0024+sp.baseY)*sp.bob
+ }
  if(oceanWaves)oceanWaves.position.y=-3.18+Math.sin(t*.0014)*.14
  if(deliveryBeacon&&deliveryBeacon.visible){deliveryBeacon.rotation.y+=dt*2.4;const sc=1+Math.sin(t*.005)*.12;deliveryBeacon.scale.set(sc,1,sc)}
  camera(dt);cam.updateMatrixWorld()
@@ -3305,18 +4190,31 @@ function frame(t){
  if(screen==='play'&&avatar&&s){syncDeck(dt);motion(dt,t)}
  else if(screen==='meeting'){
   if($('timer')&&s)$('timer').textContent=left(s.until)+'s'
-  for(const v in people){
-   const a=people[v],p=s?.players?.[v]
-   if(a&&p)animatePuff(a,p.dead?'dead':'meeting',t,dt)
+  if(s?.meetPhase==='results'&&ejectRig){
+   const el=(t-(ejectRig.userData.started||t))*.001
+   const ep=ejectRig.userData.puff,eg=ejectRig.userData.gate
+   cam.position.set(0,46.4,6.4);cam.lookAt(0,46,0);cam.zoom=.92;cam.updateProjectionMatrix()
+   if(ep){
+    ep.position.set(-4.1+el*1.55,.25+.4*Math.sin(el*1.8),-el*.35)
+    ep.rotation.z-=dt*2.8;ep.rotation.y+=dt*2.2
+    animatePuff(ep,'fall',t,dt)
+   }else if(eg){
+    eg.rotation.y+=dt*1.9;eg.rotation.x=.4*Math.sin(el)
+   }
+  }else{
+   for(const v in people){
+    const a=people[v],p=s?.players?.[v]
+    if(a&&p)animatePuff(a,p.dead?'dead':'meeting',t,dt)
+   }
   }
  }else if(screen==='end'&&s){
   for(const v in people){
    const a=people[v],p=s?.players?.[v],r=s.roles?.[v]
    if(!a||!p)continue
-   const won=r?(s.jesterEjected===v||(s.winner==='Crew'&&r!=='Imposter')||s.winner===r):false
+   const won=r?(r==='Jester'?(s.winner==='Jester'&&s.jesterEjected===v):(s.winner==='Crew'?r!=='Imposter':(s.winner==='Imposter'&&r==='Imposter'))):false
    animatePuff(a,p.dead?'dead':won?'victory':'defeat',t,dt)
   }
- }else if(worldMap<0){
+ }else if(worldMap<0&&['login','closet','lobby'].includes(screen)){
   for(let i=0;i<cast.length;i++){
    const a=cast[i],u=a.userData
    if(!u.grounded){
@@ -3333,7 +4231,7 @@ function frame(t){
    a.rotation.z=t*.0006+i;a.rotation.y=.5*Math.sin(t*.002+i)
   }
  }
- R.render(scene,cam)
+ if(screen!=='home')R.render(scene,cam)
 }
 async function api(op,fields={}){
  if(updateBlocked)throw Error('Update required to continue playing.')
@@ -3356,19 +4254,29 @@ function cancelRtdbDisconnects(){
  for(const d of list)try{d.cancel().catch(()=>{})}catch{}
 }
 function detach(){
- cancelRtdbDisconnects()
+ closeRoleReveal();cancelRtdbDisconnects();stopPublicSub()
  stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};remoteBuf.clear();rtdbEventsSeen.clear();rtdbEventsCache.clear();rtdbRoomChat=[];localChallenge=null;releaseKeys();close();$('labels').hidden=false
 }
 function watch(id){
  savedMatchIds.clear();detach();room=id;const path='ppLive/'+id,uid=user.uid
  const presence=ref(rt,path+'/online/'+uid)
  let leaving=false,lastGoalCheck=''
- const expired=(reason='Room closed. Return to play again.')=>{if(room!==id)return;detach();title('home');toast(reason)}
+ const expired=(reason='Room closed. Return to dashboard.')=>{
+  if(room!==id)return
+  if(rtdbDirect&&rt){
+   remove(ref(rt,path+'/access/'+uid)).catch(()=>{})
+   remove(ref(rt,'ppUserRoom/'+uid)).catch(()=>{})
+  }
+  detach();openDashView('overview');toast(reason)
+ }
  stopRoom.push(onValue(ref(rt,path+'/live'),snap=>{
   if(updateBlocked||room!==id)return
+  const prevPhase=s?.phase
   s=snap.val()
-  if(!s?.players?.[uid])return expired()
+  if(!s)return expired(prevPhase==='lobby'?'Room closed by host.':'Room closed. Return to dashboard.')
+  if(!s.players?.[uid])return expired(s.phase==='lobby'?'Removed from room by host.':'Room closed. Return to dashboard.')
   if(rtdbDirect&&rtdbRoomChat.length)s.chat=rtdbRoomChat
+  if(s.phase!=='play')closeRoleReveal()
   if(s.phase==='play'){
    const rxNow=performance.now()
    for(const v in s.players){
@@ -3413,6 +4321,9 @@ function watch(id){
    if(room!==id||!snap.exists())return
    const d=snap.val()
    if(screen==='play'&&me&&d.shield>clock()&&d.shield>me.shield)cue('shield')
+   if(screen==='play'&&me&&d.guardedUntil>clock()&&d.guardedUntil>(me.guardedUntil||0))cue('guard')
+   if(screen==='play'&&me&&d.hackScan?.at&&d.hackScan.at!==me.hackScan?.at){cue('hack');toast('Hack complete · Zone scan ready')}
+   if(screen==='play'&&me&&Object.keys(d.clues||{}).length>Object.keys(me.clues||{}).length){cue('inspect');toast('New investigation clue logged')}
    me={...d,done:Array.isArray(d.done)?d.done:d.done?Object.values(d.done):[]}
   },e=>{if(!leaving)rtdbDiag('onValue',path+'/secrets/'+uid,e,'watch')}))
   stopRoom.push(onValue(rtQuery(ref(rt,path+'/chat'),orderByChild('ts'),limitToLast(36)),snap=>{
@@ -3492,14 +4403,15 @@ async function leave(){
  if(room===id){detach();title('home')}
 }
 function joinDialog(code=''){
- dialog('join','Join a room','<input id="entry" aria-label="Room code" placeholder="6-letter code" style="text-transform:uppercase;letter-spacing:4px;text-align:center;font-size:22px" maxlength="6" value="'+esc(code)+'">'+btn('enter','Join room','play','primary'))
- $('entry').focus();$('entry').onkeydown=e=>{if(e.key==='Enter')document.querySelector('[data-do="enter"]').click()}
+ privForm.code=String(code||'').trim().toUpperCase();privForm.info=null;privForm.error='';privForm.passkey=''
+ openDashView('private')
+ if(/^[A-HJ-NP-Z2-9]{6}$/.test(privForm.code))inspectPrivateCode(privForm.code)
 }
 let busy=false
 async function act(id){
  if(id==='verify')return checkVersion()
  if(updateBlocked&&id!=='doUpdate')return
- const [op,x]=id.split(':'),i=Number(x)
+ const [op,x,y]=id.split(':'),i=Number(x)
  if(op==='pad')return pad(i)
  if(!['warp','kill','dark','protect','revive','report','alarm'].includes(op))beep()
  switch(op){
@@ -3570,7 +4482,7 @@ async function act(id){
   case 'logout':
    if(!user)return title('login')
    if(user.isAnonymous)return dialog('logout','Leave this guest?','<p>Signing out ends access to this guest on this device. Google uses a separate account. Your progress cannot transfer.</p>'+btn('close','Keep playing','play','primary')+btn('signout','End guest session','','rose'))
-  case 'signout':if(auth)return signOut(auth);return title('login')
+  case 'signout':stopPublicSub();if(auth)return signOut(auth);return title('login')
   case 'help':return info()
   case 'settings':return settings()
   case 'rename':return nameDialog(false)
@@ -3578,7 +4490,7 @@ async function act(id){
   case 'gfxBack':return settings()
   case 'preset':if(gfxPresets[x]){opt.preset=x;Object.assign(opt,gfxPresets[x]);remember();applyGfx()}return gfxDialog()
   case 'full':if(document.fullscreenEnabled)document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{});return
-  case 'sound':opt.sound=!opt.sound;remember();syncAmbience(screen==='play'?worldMap:-1);if(modal==='settings')settings();document.querySelectorAll('.top [data-do=sound]').forEach(b=>b.innerHTML=icon(opt.sound?'sound':'mute'));return
+  case 'sound':opt.sound=!opt.sound;remember();syncAmbience(screen==='play'?worldMap:-1);if(modal==='settings')settings();document.querySelectorAll('.top [data-do=sound],.dashTop [data-do=sound]').forEach(b=>b.innerHTML=icon(opt.sound?'sound':'mute'));return
   case 'install':if(installEvent){await installEvent.prompt();installEvent=null}return settings()
   case 'iosInstall':return dialog('iosInstall','Install on iOS','<div class="tile"><p>1. Tap the <b>Share</b> button in Safari.</p><p>2. Scroll down and tap <b>Add to Home Screen</b>.</p></div>'+btn('settings','Back','back','primary'))
   case 'quality':opt.preset=opt.preset==='low'?'high':'low';Object.assign(opt,gfxPresets[opt.preset]);remember();applyGfx();return settings()
@@ -3586,22 +4498,52 @@ async function act(id){
   case 'jump':
    if(screen==='play'&&avatar?.userData.grounded&&!s.players[user.uid].dead){avatar.userData.jumpV=5.4;avatar.userData.grounded=false}
    return
+  case 'dash':return openDashView(x||'overview')
+  case 'crVis':createForm.isPublic=x==='1';if(createForm.isPublic)createForm.passkey='';createForm.error='';return renderCurrentDashView()
+  case 'crMax':{const next=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,createForm.maxPlayers+i));createForm.maxPlayers=next;createForm.error='';return renderCurrentDashView()}
+  case 'crMap':createForm.map=i;createForm.error='';return renderCurrentDashView()
+  case 'crJester':createForm.jester=!createForm.jester;return renderCurrentDashView()
+  case 'srvRefresh':return loadPublicServers(true)
+  case 'joinPub':{
+   const out=await api('join',{roomId:x,code:y,allowPublic:true})
+   return watch(out.room)
+  }
+  case 'privCheck':return inspectPrivateCode($('privCode')?.value||privForm.code)
+  case 'statsRefresh':return loadDashStats()
+  case 'rankRefresh':return loadDashRanks()
+  case 'rankMore':rankState.shown+=20;return renderCurrentDashView()
   case 'ranks':return leaderboard()
   case 'retryScore':return recordResult(room,s)
   case 'stats':return stats()
-  case 'home':return title('home')
-  case 'closet':draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
+  case 'home':return openDashView('overview')
+  case 'closet':stopPublicSub();draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
   case 'tab':tab=x;return closetUI()
   case 'reset':case 'item':
    if(op==='reset')draft={...basic,color:6};else draft[tab]=i
    wipe(actors);preview=puff(actors,draft,!opt.low);preview.position.y=-1.56;preview.scale.setScalar(1.15);preview.userData.jumpV=3.8;preview.userData.grounded=false;cast=[preview];syncShadows();return closetUI()
-  case 'save':await api('save',{look:draft});profile.equippedItems=draft;title('home');return toast('Look saved')
+  case 'save':await api('save',{look:draft});profile.equippedItems=draft;openDashView('overview');return toast('Look saved')
   case 'focus':return recenter()
   case 'plus':case 'minus':return magnify(op==='plus'?-.8:.8)
-  case 'create':return selectMap()
-  case 'join':return joinDialog()
+  case 'create':if(room)return selectMap();return openDashView('create')
+  case 'join':return openDashView('private')
+  case 'maxdn':case 'maxup':{
+   if(!room)return
+   const cur=Number(s.maxPlayers)||MAX_PLAYERS,floor=Math.max(MIN_PLAYERS,Object.keys(s.players||{}).length)
+   const next=Math.max(floor,Math.min(MAX_PLAYERS,cur+(op==='maxup'?1:-1)))
+   if(next!==cur)return api('config',{i:s.map,jester:s.jester,maxPlayers:next})
+   return
+  }
+  case 'kick':{
+   if(!room||!x)return
+   await api('kick',{target:x})
+   return toast('Player removed')
+  }
+  case 'confirmCloseRoom':return dialog('closeRoom','Close room?','<p>This closes the lobby for all connected players.</p>'+btn('closeRoom','Close Room','back','rose')+btn('cancel','Keep Open'))
+  case 'closeRoom':{
+   close();await api('closeRoom');detach();openDashView('overview');return toast('Room closed')
+  }
   case 'jester':case 'map':
-   if(room){close();return api('config',{i:op==='map'?i:s.map,jester:op==='jester'?!s.jester:s.jester})}
+   if(room){close();return api('config',{i:op==='map'?i:s.map,jester:op==='jester'?!s.jester:s.jester,maxPlayers:s.maxPlayers||MAX_PLAYERS})}
   case 'public':case 'enter':{
    const code=$('entry')?.value.trim().toUpperCase()
    if(op==='enter'&&!/^[A-HJ-NP-Z2-9]{6}$/.test(code))throw Error('Enter a six-character code')
@@ -3680,6 +4622,26 @@ async function act(id){
    for(let k=0;k<6;k++)$('purge'+k)?.classList.toggle('hot',k===task.seq[task.answer.length])
    return
   }
+  case 'waveLock':{
+   if(!task||task.kind!==6||task.submitting||task.locked[i])return
+   const pos=task.waves[i],band=task.bands[i]
+   if(Math.abs(pos-band)>11){beep(140);return toast('Catch the needle inside the glowing band!')}
+   task.locked[i]=true
+   const b=$('waveBtn'+i)
+   if(b){b.textContent='Locked ✓';b.classList.add('primary');b.disabled=true}
+   beep(480+i*120)
+   return
+  }
+  case 'pipe':{
+   if(!task||task.kind!==7||task.submitting)return
+   task.rot[i]=(task.rot[i]+1)%4
+   const tile=$('pipe'+i);if(tile)tile.innerHTML=pipeSvg(task.layout[i][0],task.rot[i])
+   const flow=pipeFlow(task.layout,task.rot)
+   task.pathSolved=flow.solved
+   for(let k=0;k<9;k++)$('pipe'+k)?.classList.toggle('flow',!!flow.lit[k])
+   beep(flow.solved?640:320+task.rot[i]*40)
+   return
+  }
   case 'wire':{
    if(!task||task.submitting)return
    const value=task.answer[i]=(task.answer[i]+1)%4
@@ -3693,6 +4655,8 @@ async function act(id){
    if(task.kind===2&&task.relay.some(v=>!v))return toast('Switch all 9 relays ON')
    if(task.kind===4&&task.matched.some(v=>!v))return toast('Match all 4 card pairs')
    if(task.kind===5&&!task.held)return toast('Hold Flush until full')
+   if(task.kind===6&&task.locked.some(v=>!v))return toast('Lock all 3 oscillating wave channels')
+   if(task.kind===7&&!task.pathSolved)return toast('Connect the conduit flow from IN to OUT')
    if(Date.now()-task.start<1800)return toast('Let the system settle for a moment')
    const cur=task,{i,kind,stage,destName}=cur
    const payload={seq:cur.answer}
@@ -3700,6 +4664,8 @@ async function act(id){
    if(kind===2)payload.relayDone=true
    if(kind===4)payload.pairsDone=true
    if(kind===5)payload.purged=true
+   if(kind===6)payload.syncDone=true
+   if(kind===7)payload.pathDone=true
    cur.submitting=true
    try{
     if(kind===3&&stage===0){
@@ -3719,18 +4685,21 @@ async function act(id){
   }
   case 'replay':if(!task||task.submitting)return;return mission(task.i)
   case 'vote':return api('vote',{target:x})
-  case 'alarm':case 'report':case 'dark':case 'kill':case 'protect':case 'revive':{
+  case 'alarm':case 'report':case 'dark':case 'kill':case 'protect':case 'revive':case 'inspect':case 'guard':case 'hack':{
    const out=await api(op,{target:x})
    if(out.role&&screen==='play')me=out
-   if(out.blocked){cue('shield');toast('Shield blocked the attack')}
+   if(out.blocked){cue('blocked');toast(out.bodyguardBlocked?'Bodyguard intercepted the attack!':'Shield blocked the attack')}
    if(op==='protect'&&!out.queued){cue('shield');toast('Shield active for 16 seconds')}
+   if(op==='guard'&&!out.queued){cue('guard');toast('Bodyguard watch active for 25 seconds')}
+   if(op==='inspect'&&!out.queued){cue('inspect');toast('Investigation note recorded')}
+   if(op==='hack'&&!out.queued){cue('hack');toast('Hack complete · Zone scan updated')}
    return
   }
  }
 }
 document.addEventListener('click',async e=>{
  const el=e.target.closest('button[data-do]');if(!el||el.disabled)return
- const id=el.dataset.do,lock=/^(guest|google|map:|public|enter|start|ready|save|leave|vote:|warp:|kill:|revive:|protect:|alarm|report:|begin:|submit|dark|replay)/.test(id)
+ const id=el.dataset.do,lock=/^(guest|google|map:|public|enter|joinPub:|kick:|closeRoom|start|ready|save|leave|vote:|warp:|kill:|revive:|protect:|inspect:|guard:|hack|alarm|report:|begin:|submit|dark|replay)/.test(id)
  if(lock&&busy)return
  if(lock){busy=true;el.disabled=true}
  try{await act(id)}catch(e){if(e.name!=='AbortError')toast(e.message);else if(id!=='invite')toast('Connection timed out. Try again.')}
@@ -3740,7 +4709,7 @@ let signInGeneration=0
 async function signed(u){
  const generation=++signInGeneration
  stopProfile?.();stopProfile=null;rankProfile=null;detach();user=u;profile=null;legacyProfile=null;profileSyncState=''
- if(!u){if(screen!=='login')title('login');return}
+ if(!u){stopPublicSub();dashView='overview';statsState.rows=null;rankState.rows=[];if(screen!=='login')title('login');return}
  const openFallbackLobby=(reason)=>{
   if(user!==u||generation!==signInGeneration)return
   if(!profile){
@@ -3785,7 +4754,7 @@ async function signed(u){
       if(code){history.replaceState({},'','/');joinDialog(code)}
       else if(profile.nameSet===false)nameDialog(true)
      }
-    }else if(screen==='home'&&!modal&&!room)title('home')
+    }else if(screen==='home'&&!modal&&!room&&!['create','private','servers'].includes(dashView))title('home')
    },e=>{
     if(user!==u||generation!==signInGeneration)return
     const msg=rtdbDiag('onValue','ppProfiles/'+u.uid,e,'signed')
@@ -3819,7 +4788,7 @@ async function signed(u){
      if(code){history.replaceState({},'','/');joinDialog(code)}
      else if(profile.nameSet===false)nameDialog(true)
     }
-   }else if(screen==='home'&&!modal&&!room)title('home')
+   }else if(screen==='home'&&!modal&&!room&&!['create','private','servers'].includes(dashView))title('home')
   },e=>{
    logErr('error','firebase','Cannot read profile: '+(e?.code||e?.message),{component:'firestore'})
    openFallbackLobby('Signed in · Profile sync paused')
@@ -3966,6 +4935,21 @@ function setupLocalAdapter(){
 }
 const rtdbUnlocks=lvl=>Object.fromEntries(Object.entries(closet).map(([k,v])=>[k,v.map((_,i)=>i).filter(i=>need(k,i)<=lvl)]))
 const rtdbCrew=r=>!['Imposter','Jester'].includes(r)
+let rtdbV17Rules=true
+const rtdbIsPermErr=e=>/permission[_ ]?denied/i.test(String(e?.code||e?.message||''))
+async function rtdbUpdateCode(code,fullObj,v16Obj,component='rtdb'){
+ if(!code)return
+ const payload=(rtdbV17Rules===false&&v16Obj)?v16Obj:fullObj
+ try{
+  await update(ref(rt,'ppCodes/'+code),payload)
+ }catch(e){
+  if(v16Obj&&rtdbIsPermErr(e)&&rtdbV17Rules!==false){
+   rtdbV17Rules=false
+   try{await update(ref(rt,'ppCodes/'+code),v16Obj);return}catch(e2){rtdbDiag('update','ppCodes/'+code,e2,component);return}
+  }
+  rtdbDiag('update','ppCodes/'+code,e,component)
+ }
+}
 const rtdbClean=s=>String(s||'').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim()
 const rtdbCheckName=raw=>{
  const name=rtdbClean(raw).replace(/\s+/g,' ')
@@ -3980,9 +4964,38 @@ const rtdbProviderOf=u=>{
  if(pids.includes('google.com'))return 'google.com'
  return u?.isAnonymous?'anonymous':'google.com'
 }
-const rtdbSafeName=raw=>{
+const rtdbSafeName=(raw,fallback='Cloud friend')=>{
  const cleaned=rtdbClean(raw).replace(/['’]/g,'').replace(/[^A-Za-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().slice(0,16).trim()
- return cleaned.length>=3?cleaned:'Cloud friend'
+ return cleaned.length>=3?cleaned:fallback
+}
+const rtdbCheckRoomName=(raw,fallback='Puffy Party')=>{
+ const v=rtdbClean(raw).replace(/\s+/g,' ').slice(0,28).trim()
+ if(!v)return fallback
+ if(v.length<3||v.length>28||!/^[A-Za-z0-9 '!._-]+$/.test(v))throw Error('Room name must be 3–28 safe characters')
+ return v
+}
+const rtdbSafeRoomName=(raw,fallback='Puffy Party')=>{
+ const v=rtdbClean(raw).replace(/[^A-Za-z0-9 '!._-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,28).trim()
+ return v.length>=3?v:fallback
+}
+const rtdbHex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('')
+const rtdbSaltHex=(bytes=12)=>{
+ const arr=new Uint8Array(bytes)
+ if(crypto?.getRandomValues)crypto.getRandomValues(arr)
+ else for(let i=0;i<bytes;i++)arr[i]=Math.floor(Math.random()*256)
+ return rtdbHex(arr)
+}
+const rtdbUtf8=s=>{
+ if(typeof TextEncoder!=='undefined')return new TextEncoder().encode(String(s))
+ const str=unescape(encodeURIComponent(String(s))),out=new Uint8Array(str.length)
+ for(let i=0;i<str.length;i++)out[i]=str.charCodeAt(i)
+ return out
+}
+async function rtdbSha256(txt){
+ const data=rtdbUtf8(txt)
+ if(crypto?.subtle)return rtdbHex(await crypto.subtle.digest('SHA-256',data))
+ if(typeof crypto?.createHash==='function')return crypto.createHash('sha256').update(data).digest('hex')
+ throw Error('Secure hashing unavailable')
 }
 const rtdbSafeLook=look=>{
  const out={}
@@ -4030,10 +5043,13 @@ function firebaseAuthErrorMessage(err,method){
 function makeSessionProfile(u){
  const guest=Boolean(u?.isAnonymous)
  const cleanName=guest?'Guest '+String(u?.uid||'').slice(-4).toUpperCase():rtdbSafeName(u?.displayName)
- return {uid:u.uid,provider:guest?'anonymous':'google.com',accountType:guest?'Guest':'Google',displayName:cleanName,nameSet:true,xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],cosmetics:rtdbUnlocks(1),equippedItems:{...basic,color:6,species:0},_synced:false}
+ return {uid:u.uid,provider:guest?'anonymous':'google.com',accountType:guest?'Guest':'Google',displayName:cleanName,nameSet:true,xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,totalKills:0,totalDeaths:0,totalPlayTimeMs:0,achievements:[],cosmetics:rtdbUnlocks(1),equippedItems:{...basic,color:6,species:0},_synced:false}
 }
 function enrichProfile(raw){
  const merged={...raw}
+ merged.totalKills=Number(raw.totalKills)||0
+ merged.totalDeaths=Number(raw.totalDeaths)||0
+ merged.totalPlayTimeMs=Number(raw.totalPlayTimeMs)||0
  if(legacyProfile){
   merged.xp=Math.max(Number(raw.xp)||0,Number(legacyProfile.xp)||0)
   merged.level=Math.max(Number(raw.level)||1,Number(legacyProfile.level)||1,1+Math.floor(merged.xp/100))
@@ -4043,6 +5059,9 @@ function enrichProfile(raw){
   merged.imposterWins=Math.max(Number(raw.imposterWins)||0,Number(legacyProfile.imposterWins)||0)
   merged.goodTeamWins=Math.max(Number(raw.goodTeamWins)||0,Number(legacyProfile.goodTeamWins)||0)
   merged.tasksCompleted=Math.max(Number(raw.tasksCompleted)||0,Number(legacyProfile.tasksCompleted)||0)
+  merged.totalKills=Math.max(merged.totalKills,Number(legacyProfile.totalKills)||0)
+  merged.totalDeaths=Math.max(merged.totalDeaths,Number(legacyProfile.totalDeaths)||0)
+  merged.totalPlayTimeMs=Math.max(merged.totalPlayTimeMs,Number(legacyProfile.totalPlayTimeMs)||0)
   if(!raw.nameSet&&legacyProfile.displayName)merged.displayName=legacyProfile.displayName
   merged.achievements=[...new Set([...(Array.isArray(legacyProfile.achievements)?legacyProfile.achievements:[]),...(Array.isArray(raw.achievements)?raw.achievements:[])])]
  }
@@ -4058,12 +5077,17 @@ const rtdbFinishingRooms=new Set(),rtdbCleanedPublic=new Set(),rtdbCleanedCodes=
 let rtdbLastPublicSweepAt=0
 async function rtdbMarkPublicRoom(id,st,phase,count,component='rtdb'){
  if(!id||!st?.public||!st?.code||!rt)return false
+ const cap=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,Number(st.maxPlayers)||MAX_PLAYERS))
  const payload={
   roomId:id,
   code:st.code,
+  roomName:rtdbSafeRoomName(st.roomName,'Public Party'),
+  hostName:rtdbSafeName(st.hostName),
   phase,
-  count:Math.max(0,Math.min(5,Number(count)||0)),
+  count:Math.max(0,Math.min(cap,Number(count)||0)),
+  maxPlayers:cap,
   map:Number.isInteger(st.map)?st.map:(Number(st.map)||0),
+  jester:Boolean(st.jester),
   updatedAt:serverTimestamp()
  }
  try{
@@ -4134,10 +5158,11 @@ async function rtdbFinishMatch(id,st,winner,reason){
   await Promise.all(us.map(async v=>{
    try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())roles[v]=sec.val().role||'Citizen'}catch(e){rtdbDiag('get','ppLive/'+id+'/secrets/'+v,e,'rtdbFinishMatch')}
   }))
-  if(us.some(v=>!roles[v])||Object.values(roles).filter(r=>r==='Imposter').length!==1)throw Error('Cannot confirm the match roles')
+  const impTotal=Object.values(roles).filter(r=>r==='Imposter').length
+  if(us.some(v=>!roles[v])||impTotal<1||impTotal>3)throw Error('Cannot confirm the match roles')
   for(const v of us){
    const r=roles[v]
-   const won=(r==='Jester'&&st.jesterEjected===v)||(winner==='Crew'?r!=='Imposter':r===winner)
+   const won=r==='Jester'?(winner==='Jester'&&st.jesterEjected===v):(winner==='Crew'?r!=='Imposter':(winner==='Imposter'&&r==='Imposter'))
    awards[v]=20+(won?40:0)
   }
   const result=await runTransaction(ref(rt,'ppLive/'+id+'/live'),live=>
@@ -4154,6 +5179,7 @@ async function rtdbFinishMatch(id,st,winner,reason){
 }
 async function rtdbVictory(id,st){
  if(!st||!['play','meeting'].includes(st.phase))return false
+ if(st.jesterEjected){await rtdbFinishMatch(id,st,'Jester',(st.players[st.jesterEjected]?.name||'Jester')+' tricked everyone!');return true}
  const alive=rtdbAlive(st)
  const secs={}
  await Promise.all(alive.map(async v=>{
@@ -4165,8 +5191,9 @@ async function rtdbVictory(id,st){
  }
  if(room!==id||s?.host!==user?.uid||s.phase!==st.phase||s.round!==st.round||s.progress!==st.progress||
     rtdbAlive(s).join(',')!==alive.join(','))return false
- if(!alive.some(v=>secs[v].role==='Imposter')){await rtdbFinishMatch(id,st,'Crew','Imposter removed');return true}
- if(alive.length===1){await rtdbFinishMatch(id,st,'Imposter','Last player standing');return true}
+ const bad=alive.filter(v=>secs[v].role==='Imposter'),nonBad=alive.filter(v=>secs[v].role!=='Imposter')
+ if(!bad.length){await rtdbFinishMatch(id,st,'Crew','All Imposters removed');return true}
+ if(!nonBad.length||(bad.length>=2&&bad.length>=nonBad.length)){await rtdbFinishMatch(id,st,'Imposter',bad.length>=2?'Imposters hold the majority':'Last player standing');return true}
  const crew=alive.filter(v=>rtdbCrew(secs[v].role))
  let remaining=0
  for(const v of crew){
@@ -4190,21 +5217,39 @@ async function recordResult(id,st){
   if(!raw)throw Error('Missing profile')
   if(!raw.history?.[id]){
    const role=st.roles[uid]
-   const won=(role==='Jester'&&st.jesterEjected===uid)||(st.winner==='Crew'?role!=='Imposter':role===st.winner)
-   const tasks=rtdbCrew(role)?Array.from({length:20},(_,i)=>i).reduce((n,i)=>n+Number(st.doneKeys?.[uid+'_'+i]===true),0):0
+   const won=role==='Jester'?(st.winner==='Jester'&&st.jesterEjected===uid):(st.winner==='Crew'?role!=='Imposter':(st.winner==='Imposter'&&role==='Imposter'))
+   const tasks=rtdbCrew(role)?Array.from({length:40},(_,i)=>i).reduce((n,i)=>n+Number(st.doneKeys?.[uid+'_'+i]===true),0):0
+   const kills=Math.max(0,Math.min(20,Number(st.matchKills?.[uid])||0))
+   const deaths=Math.max(0,Math.min(2,Number(st.matchDeaths?.[uid])||0))
+   const playTimeMs=(st.started&&st.ended&&Number(st.ended)>=Number(st.started))?Math.min(660000,Math.max(0,Number(st.ended)-Number(st.started))):0
    const xp=20+tasks*5+(won?40:0),total=raw.xp+xp
+   const prevKills=Number(raw.totalKills)||0,prevDeaths=Number(raw.totalDeaths)||0,prevPlay=Number(raw.totalPlayTimeMs)||0
    const achievements=[...new Set([...(raw.achievements||[]),'First flight',...(won?['Winner']:[]),...(tasks>=MISSIONS_PER_PLAYER?['All systems go']:[])])]
+   const corePatch={
+    lastMatchId:id,xp:total,level:1+Math.floor(total/100),
+    totalMatches:raw.totalMatches+1,wins:raw.wins+Number(won),losses:raw.losses+Number(!won),
+    imposterWins:raw.imposterWins+Number(role==='Imposter'&&st.winner==='Imposter'),
+    goodTeamWins:raw.goodTeamWins+Number(won&&st.winner==='Crew'),
+    tasksCompleted:raw.tasksCompleted+tasks,achievements,
+    ['history/'+id]:{at:serverTimestamp(),role,map:st.map,won,winner:st.winner,xp,tasks}
+   }
+   const fullPatch={
+    ...corePatch,
+    totalKills:prevKills+kills,totalDeaths:prevDeaths+deaths,totalPlayTimeMs:prevPlay+playTimeMs,
+    ['history/'+id]:{at:serverTimestamp(),role,map:st.map,won,winner:st.winner,xp,tasks,kills,deaths,playTimeMs}
+   }
+   const tryFull=rtdbV17Rules!==false
    try{
-    await update(ref(rt,path),{
-     lastMatchId:id,xp:total,level:1+Math.floor(total/100),
-     totalMatches:raw.totalMatches+1,wins:raw.wins+Number(won),losses:raw.losses+Number(!won),
-     imposterWins:raw.imposterWins+Number(role==='Imposter'&&st.winner==='Imposter'),
-     goodTeamWins:raw.goodTeamWins+Number(won&&st.winner==='Crew'),
-     tasksCompleted:raw.tasksCompleted+tasks,achievements,
-     ['history/'+id]:{at:serverTimestamp(),role,map:st.map,won,winner:st.winner,xp,tasks}
-    })
+    await update(ref(rt,path),tryFull?fullPatch:corePatch)
    }catch(e){
-    if(!(await get(ref(rt,path+'/history/'+id))).exists())throw e
+    if(!(await get(ref(rt,path+'/history/'+id))).exists()){
+     if(tryFull&&rtdbIsPermErr(e)){
+      rtdbV17Rules=false
+      try{await update(ref(rt,path),corePatch)}catch(e2){
+       if(!(await get(ref(rt,path+'/history/'+id))).exists())throw e2
+      }
+     }else throw e
+    }
    }
    raw=(await get(ref(rt,path))).val()
   }
@@ -4248,22 +5293,27 @@ async function advanceRtdbMeetingPhase(id,allVoted=false){
   if(mp==='processing'&&t>=(st.until||0)){
    const votes=(await get(ref(rt,'ppLive/'+id+'/votes'))).val()||{}
    const live=rtdbAlive(st),vr=voteTarget(live,votes)
-   let summary='No votes cast — no one ejected'
-   if(vr.outcome==='ejected'&&vr.ejected)summary=(st.players[vr.ejected]?.name||'Someone')+' was ejected'
-   else if(vr.outcome==='tie')summary='Tie vote — no one ejected'
-   const patch={meetPhase:'results',until:t+MEET_RES_MS,voteResult:{...vr,summary}}
+   let ejectedName='',wasImposter=false
+   let summary=vr.outcome==='tie'?'Tie vote — nobody was ejected':'No votes cast — nobody was ejected'
+   const patch={meetPhase:'results',until:t+MEET_RES_MS}
    if(vr.ejected){
     const role=(await get(ref(rt,'ppLive/'+id+'/secrets/'+vr.ejected))).val()?.role
     if(!role)throw Error('Cannot verify the voted player')
+    ejectedName=st.players[vr.ejected]?.name||'Someone'
+    wasImposter=role==='Imposter'
+    summary=ejectedName+' was '+(wasImposter?'an Imposter':'NOT an Imposter')
     patch['players/'+vr.ejected+'/dead']=true
+    patch['matchDeaths/'+vr.ejected]=(Number(st.matchDeaths?.[vr.ejected])||0)+1
     if(role==='Jester')patch.jesterEjected=vr.ejected
    }
+   patch.voteResult={...vr,ejectedName,wasImposter,summary}
    await update(ref(rt,'ppLive/'+id+'/live'),patch)
    return
   }
   if(mp==='results'&&t>=(st.until||0)){
+   if(st.jesterEjected){await rtdbVictory(id,st);return}
    const vr=st.voteResult,eject=vr?.ejected
-   const patch={phase:'play',meetPhase:null,voteResult:null,round:(Number(st.round)||1)+1,alarm:t+20000,voted:null,playResumedAt:t,event:eject?st.players[eject].name+' was voted out':'No one was voted out',eventAt:t}
+   const patch={phase:'play',meetPhase:null,voteResult:null,round:(Number(st.round)||1)+1,alarm:t+20000,voted:null,playResumedAt:t,event:vr?.summary||(eject?st.players[eject].name+' was ejected':'Nobody was ejected'),eventAt:t}
    const roster=rtdbRoster(st),extra={}
    roster.forEach((v,i)=>{
     const sp=rtdbSpawn(roster,i,roster.length)
@@ -4300,9 +5350,9 @@ function processRtdbEvent(id,evId,ev){
    const st=await read('live')
    if(!st||st.host!==user?.uid||room!==id||updateBlocked)return
    const actor=st.players?.[ev.u]
-   if(st.phase!=='play'||ev.round!==st.round||!actor||actor.dead||eventExpired(ev.ts))return await consume()
    const t=clock()
-   if((rtdbAlive(st).length===1||st.total>0&&st.progress>=st.total)&&await rtdbVictory(id,st)){
+   if(st.phase!=='play'||ev.round!==st.round||!actor||actor.dead||eventExpired(ev.ts)||(st.revealUntil&&t<st.revealUntil))return await consume()
+   if((rtdbAlive(st).length<=2||(st.total>0&&st.progress>=st.total))&&await rtdbVictory(id,st)){
     return await consume()
    }
    if(ev.op==='alarm'||ev.op==='report'){
@@ -4319,6 +5369,17 @@ function processRtdbEvent(id,evId,ev){
     if(sec.role!=='Imposter'||t<sec.sabotage)return await consume()
     return await consume({[own+'/sabotage']:t+40000,'live/dark':t+12000})
    }
+   if(ev.op==='hack'){
+    if(sec.role!=='Hacker'||t<sec.next)return await consume()
+    const counts={}
+    for(const u2 of rtdbAlive(st)){
+     const zid=zoneAt(st.map,st.players[u2])
+     const zname=maps[st.map][6].zones.find(z=>z.id===zid)?.name||'Corridor'
+     counts[zname]=(counts[zname]||0)+1
+    }
+    const rooms=Object.entries(counts).map(([name,count])=>({name,count}))
+    return await consume({'live/dark':0,[own+'/next']:t+30000,[own+'/hackScan']:{at:t,rooms}})
+   }
    const v=ev.target,target=st.players?.[v]
    if(!target||!Object.hasOwn(st.players,v)||v===ev.u||t<sec.next)return await consume()
    const other='secrets/'+v,player='live/players/'+v,body='live/bodies/'+v
@@ -4330,12 +5391,22 @@ function processRtdbEvent(id,evId,ev){
    }
    if(target.dead||!inSight(st.map,actor,target,3.2))return await consume()
    if(ev.op==='protect'&&sec.role==='Doctor')return await consume({[other+'/shield']:t+16000,[own+'/next']:t+28000})
+   if(ev.op==='guard'&&sec.role==='Bodyguard')return await consume({[other+'/guardedBy']:ev.u,[other+'/guardedUntil']:t+25000,[own+'/next']:t+30000})
+   if(ev.op==='inspect'&&sec.role==='Detective'){
+    const suspect=await read(other)
+    if(!suspect)return await consume()
+    return await consume({[own+'/next']:t+24000,[own+'/clues/'+v]:{suspicious:suspect.role==='Imposter',at:t,round:st.round,name:target.name}})
+   }
    if(ev.op!=='kill'||sec.role!=='Imposter')return await consume()
    const victim=await read(other)
-   if(!victim)return await consume()
+   if(!victim||victim.role==='Imposter')return await consume()
    const patch={[own+'/next']:t+23000}
    if(victim.shield>t)return await consume({...patch,[other+'/shield']:0})
-   await consume({...patch,[player+'/dead']:true,[body]:{x:target.x,z:target.z}})
+   if(victim.guardedUntil>t&&victim.guardedBy&&st.players?.[victim.guardedBy]&&!st.players[victim.guardedBy].dead){
+    return await consume({...patch,[other+'/guardedUntil']:0,[other+'/guardedBy']:'','live/event':target.name+' was saved by a Bodyguard!','live/eventAt':t})
+   }
+   const nextKills=(Number(st.matchKills?.[ev.u])||0)+1,nextDeaths=(Number(st.matchDeaths?.[v])||0)+1
+   await consume({...patch,[player+'/dead']:true,[body]:{x:target.x,z:target.z},['live/matchKills/'+ev.u]:nextKills,['live/matchDeaths/'+v]:nextDeaths})
   }catch(e){
    rtdbDiag('host '+ev.op,base+'/'+stage,e,'rtdbHost')
    if(room===id)toast('Could not confirm '+ev.op+'. Check the room connection and permissions.')
@@ -4363,6 +5434,7 @@ async function rtdbHousekeep(id){
    if(s.phase==='lobby'){
     const nextCnt=Math.max(0,rtdbRoster(s).length-1)
     await remove(ref(rt,'ppLive/'+id+'/live/players/'+v)).catch(e=>rtdbDiag('remove','ppLive/'+id+'/live/players/'+v,e,'housekeep'))
+    await remove(ref(rt,'ppLive/'+id+'/joins/'+v)).catch(()=>{})
     if(s.public&&s.code)await rtdbMarkPublicRoom(id,s,nextCnt?'lobby':'end',nextCnt,'housekeep')
     if(s.code)await update(ref(rt,'ppCodes/'+s.code),{count:nextCnt,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+s.code,e,'housekeep'))
    }else{
@@ -4375,7 +5447,7 @@ async function rtdbHousekeep(id){
   }
  }
  if(s.phase==='meeting'&&t>=(s.until||0))await advanceRtdbMeetingPhase(id,false)
- if(s.phase==='play'&&(rtdbAlive(s).length===1||s.total>0&&s.progress>=s.total)&&await rtdbVictory(id,s))return
+ if(s.phase==='play'&&(rtdbAlive(s).length<=2||(s.total>0&&s.progress>=s.total))&&await rtdbVictory(id,s))return
  if(s.phase==='play'){
   const activeElapsed=s.playResumedAt?Math.max(0,t-s.playResumedAt):0
   const rem=(s.matchRemaining??MATCH_DURATION_MS)-activeElapsed
@@ -4385,43 +5457,104 @@ async function rtdbHousekeep(id){
   await rtdbCleanupStaleRoom(id,s.code||'',Boolean(s.public),s,'housekeep')
  }
 }
-async function rtdbCreateRoom(pub,mapIdx){
+let rtdbMoveStrikes=0,rtdbMoveCooldown=0,rtdbMoveLastStrike=0
+async function rtdbCreateRoom(pub,mapIdx,opts={}){
  const curUser=auth?.currentUser||user
  if(!curUser)throw Error('Sign in first')
  const isPub=Boolean(pub),mapNum=Number(mapIdx)
  if(!Number.isInteger(mapNum)||!maps[mapNum])throw Error('Invalid map')
+ const maxPlayers=opts.maxPlayers===undefined?MAX_PLAYERS:Number(opts.maxPlayers)
+ if(!Number.isInteger(maxPlayers)||maxPlayers<MIN_PLAYERS||maxPlayers>MAX_PLAYERS)throw Error('Max players must be 3–10')
+ const hostName=rtdbSafeName(profile?.displayName)
+ const defaultRName=rtdbSafeRoomName(hostName+"'s Room",isPub?'Public Party':'Private Party')
+ const roomName=rtdbCheckRoomName(opts.roomName,defaultRName)
+ const jester=Boolean(opts.jester)
+ const rawPass=typeof opts.passkey==='string'?rtdbClean(opts.passkey):''
+ if(isPub&&rawPass)throw Error('Public rooms cannot have a passkey')
+ if(rawPass&&(rawPass.length<4||rawPass.length>24))throw Error('Passkey must be 4–24 characters')
+ const passProtected=Boolean(rawPass)
+ if(passProtected&&rtdbV17Rules===false)throw Error('Passkey-protected rooms require publishing the latest database.rules.json in Firebase Console.')
+ const passSalt=passProtected?rtdbSaltHex(12):''
+ const passHash=passProtected?await rtdbSha256(passSalt+':'+rawPass):''
  const uid=curUser.uid,provider=rtdbProviderOf(curUser),roomId=rtdbUuid()
  let code=''
+ const v16CodeBase={roomId,public:isPub,phase:'lobby',count:1,map:mapNum}
+ const fullCodeBase={...v16CodeBase,maxPlayers,roomName,hostName,passProtected,...(passProtected?{passSalt}:{})}
  for(let tries=0;tries<8;tries++){
   const cand=rtdbCode()
+  const nowTs=Date.now()
+  const fullDoc={...fullCodeBase,createdAt:nowTs,updatedAt:nowTs}
+  const v16Doc={...v16CodeBase,createdAt:nowTs,updatedAt:nowTs}
+  const useV16=rtdbV17Rules===false&&!passProtected
   try{
-   const ok=await runTransaction(ref(rt,'ppCodes/'+cand),cur=>cur?undefined:{roomId,public:isPub,phase:'lobby',count:1,map:mapNum,createdAt:Date.now(),updatedAt:Date.now()})
+   const ok=await runTransaction(ref(rt,'ppCodes/'+cand),cur=>cur?undefined:(useV16?v16Doc:fullDoc))
    if(ok.committed){code=cand;break}
   }catch(e){
-   throw Error(rtdbDiag('runTransaction','ppCodes/'+cand,e,'createRoom'))
+   if(rtdbIsPermErr(e)&&rtdbV17Rules!==false){
+    rtdbV17Rules=false
+    if(passProtected)throw Error('Passkey-protected rooms require publishing the latest database.rules.json in Firebase Console.')
+    try{
+     const ok=await runTransaction(ref(rt,'ppCodes/'+cand),cur=>cur?undefined:v16Doc)
+     if(ok.committed){code=cand;break}
+    }catch(e2){
+     throw Error(rtdbDiag('runTransaction','ppCodes/'+cand,e2,'createRoom'))
+    }
+   }else{
+    throw Error(rtdbDiag('runTransaction','ppCodes/'+cand,e,'createRoom'))
+   }
   }
  }
  if(!code)throw Error('Could not allocate room code. Try again.')
- const pObj={name:rtdbSafeName(profile?.displayName),look:rtdbSafeLook(profile?.equippedItems),ready:false,connected:true,dead:false,x:0,z:0,yaw:0,anim:'idle',mvAt:Date.now(),lastSeen:serverTimestamp()}
+ const pObj={name:hostName,look:rtdbSafeLook(profile?.equippedItems),ready:false,connected:true,dead:false,x:0,z:0,yaw:0,anim:'idle',mvAt:Date.now(),lastSeen:serverTimestamp()}
  try{
   await set(ref(rt,'ppLive/'+roomId+'/access/'+uid),provider)
  }catch(e){
   await remove(ref(rt,'ppCodes/'+code)).catch(()=>{})
   throw Error(rtdbDiag('set','ppLive/'+roomId+'/access/'+uid,e,'createRoom'))
  }
+ if(passProtected){
+  try{
+   await set(ref(rt,'ppLive/'+roomId+'/passSecret'),{enabled:true,hash:passHash})
+  }catch(e){
+   await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
+   await remove(ref(rt,'ppCodes/'+code)).catch(()=>{})
+   if(rtdbIsPermErr(e)){
+    rtdbV17Rules=false
+    throw Error('Passkey-protected rooms require publishing the latest database.rules.json in Firebase Console.')
+   }
+   throw Error(rtdbDiag('set','ppLive/'+roomId+'/passSecret',e,'createRoom'))
+  }
+ }
+ const liveV16={code,phase:'lobby',public:isPub,map:mapNum,jester,host:uid,round:0,total:0,progress:0,createdAt:serverTimestamp(),players:{[uid]:pObj}}
+ const liveFull={...liveV16,roomName,hostName,passProtected,maxPlayers}
  try{
-  await set(ref(rt,'ppLive/'+roomId+'/live'),{code,phase:'lobby',public:isPub,map:mapNum,jester:false,host:uid,round:0,total:0,progress:0,createdAt:serverTimestamp(),players:{[uid]:pObj}})
+  await set(ref(rt,'ppLive/'+roomId+'/live'),rtdbV17Rules===false&&!passProtected?liveV16:liveFull)
  }catch(e){
-  await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
-  await remove(ref(rt,'ppCodes/'+code)).catch(()=>{})
-  throw Error(rtdbDiag('set','ppLive/'+roomId+'/live',e,'createRoom'))
+  if(!passProtected&&rtdbIsPermErr(e)&&rtdbV17Rules!==false){
+   rtdbV17Rules=false
+   try{await set(ref(rt,'ppLive/'+roomId+'/live'),liveV16)}catch(e2){
+    await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
+    await remove(ref(rt,'ppCodes/'+code)).catch(()=>{})
+    throw Error(rtdbDiag('set','ppLive/'+roomId+'/live',e2,'createRoom'))
+   }
+  }else{
+   if(passProtected)await remove(ref(rt,'ppLive/'+roomId+'/passSecret')).catch(()=>{})
+   await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
+   await remove(ref(rt,'ppCodes/'+code)).catch(()=>{})
+   throw Error(rtdbDiag('set','ppLive/'+roomId+'/live',e,'createRoom'))
+  }
  }
  await set(ref(rt,'ppLive/'+roomId+'/online/'+uid),true).catch(e=>rtdbDiag('set','ppLive/'+roomId+'/online/'+uid,e,'createRoom'))
  if(isPub){
+  const pubV16={roomId,code,phase:'lobby',count:1,map:mapNum,updatedAt:serverTimestamp()}
+  const pubFull={...pubV16,roomName,hostName,maxPlayers,jester}
   try{
-   await set(ref(rt,'ppPublic/'+roomId),{roomId,code,phase:'lobby',count:1,map:mapNum,updatedAt:serverTimestamp()})
+   await set(ref(rt,'ppPublic/'+roomId),rtdbV17Rules===false?pubV16:pubFull)
   }catch(e){
-   rtdbDiag('set','ppPublic/'+roomId,e,'createRoom')
+   if(rtdbIsPermErr(e)&&rtdbV17Rules!==false){
+    rtdbV17Rules=false
+    await set(ref(rt,'ppPublic/'+roomId),pubV16).catch(e2=>rtdbDiag('set','ppPublic/'+roomId,e2,'createRoom'))
+   }else rtdbDiag('set','ppPublic/'+roomId,e,'createRoom')
   }
  }
  try{
@@ -4431,14 +5564,48 @@ async function rtdbCreateRoom(pub,mapIdx){
  }
  return roomId
 }
-async function rtdbJoinRoom(roomId,code,expectPublic){
+async function rtdbInspectCode(rawCode){
+ const code=String(rawCode||'').trim().toUpperCase()
+ if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code))throw Error('Enter a valid 6-character room code')
+ let cSnap
+ try{cSnap=await get(ref(rt,'ppCodes/'+code))}catch(e){throw Error(rtdbDiag('get','ppCodes/'+code,e,'inspectCode'))}
+ if(!cSnap.exists())throw Error('Room unavailable or expired')
+ const c=cSnap.val()||{}
+ if(c.phase==='end'||(clock()-(Number(c.updatedAt)||0)>1800000))throw Error('Room unavailable or expired')
+ return {
+  roomId:c.roomId,code,
+  roomName:c.roomName||('Room '+code),hostName:c.hostName||'Host',
+  map:Number.isInteger(c.map)?c.map:(Number(c.map)||0),
+  count:Number(c.count)||0,maxPlayers:Number(c.maxPlayers)||MAX_PLAYERS,
+  phase:c.phase||'lobby',public:Boolean(c.public),passProtected:Boolean(c.passProtected)
+ }
+}
+async function rtdbJoinRoom(roomId,code,expectPublic,passkey=''){
  const curUser=auth?.currentUser||user
  if(!curUser)throw Error('Sign in first')
  const uid=curUser.uid,provider=rtdbProviderOf(curUser)
+ let codeInfo=null
+ if(code){
+  try{const cs=await get(ref(rt,'ppCodes/'+code));if(cs.exists())codeInfo=cs.val()}catch{}
+ }
  let alreadyMember=false
+ if(codeInfo?.passProtected){
+  const cleanPass=rtdbClean(passkey)
+  if(!cleanPass)throw Error('Passkey is required')
+  const prevJoin=(await get(ref(rt,'ppLive/'+roomId+'/joins/'+uid)).catch(()=>null))?.val?.()
+  if(prevJoin&&clock()-(Number(prevJoin.at)||0)<3000)throw Error('Wait 3 seconds before retrying passkey')
+  const proof=await rtdbSha256(String(codeInfo.passSalt||'')+':'+cleanPass)
+  try{
+   await set(ref(rt,'ppLive/'+roomId+'/joins/'+uid),{proof,at:serverTimestamp()})
+  }catch(e){
+   if(/permission[_ ]?denied/i.test(String(e?.code||e?.message)))throw Error('Wait 3 seconds before retrying passkey')
+   throw Error(rtdbDiag('set','ppLive/'+roomId+'/joins/'+uid,e,'joinRoom'))
+  }
+ }
  try{
   await set(ref(rt,'ppLive/'+roomId+'/access/'+uid),provider)
  }catch(e){
+  if(codeInfo?.passProtected&&/permission[_ ]?denied/i.test(String(e?.code||e?.message)))throw Error('Incorrect passkey')
   throw Error(rtdbDiag('set','ppLive/'+roomId+'/access/'+uid,e,'joinRoom'))
  }
  let cur=null
@@ -4450,7 +5617,8 @@ async function rtdbJoinRoom(roomId,code,expectPublic){
   throw Error(rtdbDiag('get','ppLive/'+roomId+'/live',e,'joinRoom'))
  }
  alreadyMember=Boolean(cur?.players?.[uid])
- if(!cur||cur.code!==code||cur.phase!=='lobby'||Boolean(cur.public)!==Boolean(expectPublic)||(!alreadyMember&&Object.keys(cur.players||{}).length>=5)){
+ const cap=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,Number(cur?.maxPlayers)||MAX_PLAYERS))
+ if(!cur||cur.code!==code||cur.phase!=='lobby'||Boolean(cur.public)!==Boolean(expectPublic)||(!alreadyMember&&Object.keys(cur.players||{}).length>=cap)){
   if(!alreadyMember)await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
   throw Error(expectPublic?'Lobby is full or started':'Private room unavailable')
  }
@@ -4463,7 +5631,7 @@ async function rtdbJoinRoom(roomId,code,expectPublic){
  }
  const afterSnap=await get(ref(rt,'ppLive/'+roomId+'/live/players'))
  const players=afterSnap.val()||{},roster=Object.keys(players)
- if(roster.length>5&&!alreadyMember){
+ if(roster.length>cap&&!alreadyMember){
   await remove(ref(rt,'ppLive/'+roomId+'/live/players/'+uid)).catch(()=>{})
   await remove(ref(rt,'ppLive/'+roomId+'/access/'+uid)).catch(()=>{})
   throw Error('Room is full')
@@ -4498,29 +5666,53 @@ async function rtdbApi(op,f={}){
    const p=snap.val()
    rawHistory=p.history||null
    if(p.provider!==provider)throw Error('Account type mismatch. Sign out and use a separate account.')
-   const patch={lastLoginAt:serverTimestamp()}
-   if(!p.uid)patch.uid=uid
-   if(!p.accountType)patch.accountType=provider==='anonymous'?'Guest':'Google'
-   if(!/^[A-Za-z0-9 ]{3,16}$/.test(String(p.displayName||'')))patch.displayName=provider==='anonymous'?'Puff '+(1000+Math.floor(Math.random()*9000)):rtdbSafeName(curUser.displayName)
-   if(p.lastMatchId===undefined)patch.lastMatchId=''
-   if(p.xp===undefined)patch.xp=0
-   if(p.level===undefined)patch.level=1+Math.floor((Number(p.xp)||0)/100)
-   if(p.totalMatches===undefined)patch.totalMatches=0
-   if(p.wins===undefined)patch.wins=0
-   if(p.losses===undefined)patch.losses=0
-   if(p.imposterWins===undefined)patch.imposterWins=0
-   if(p.goodTeamWins===undefined)patch.goodTeamWins=0
-   if(p.tasksCompleted===undefined)patch.tasksCompleted=0
-   if(!p.equippedItems)patch.equippedItems={...basic,color:6,species:Math.floor(Math.random()*6)}
-   try{await update(pRef,patch)}catch(e){
-    throw Error(rtdbDiag('update',pPath,e,'login'))
+   const corePatch={lastLoginAt:serverTimestamp()}
+   if(!p.uid)corePatch.uid=uid
+   if(!p.accountType)corePatch.accountType=provider==='anonymous'?'Guest':'Google'
+   if(!/^[A-Za-z0-9 ]{3,16}$/.test(String(p.displayName||'')))corePatch.displayName=provider==='anonymous'?'Puff '+(1000+Math.floor(Math.random()*9000)):rtdbSafeName(curUser.displayName)
+   if(p.lastMatchId===undefined)corePatch.lastMatchId=''
+   const xpVal=Math.max(0,Math.floor(Number(p.xp)||0))
+   if(p.xp===undefined)corePatch.xp=0
+   const expLv=1+Math.floor(xpVal/100)
+   if(p.level===undefined||p.level!==expLv)corePatch.level=expLv
+   if(p.totalMatches===undefined)corePatch.totalMatches=0
+   if(p.wins===undefined)corePatch.wins=0
+   if(p.losses===undefined)corePatch.losses=0
+   if(p.imposterWins===undefined)corePatch.imposterWins=0
+   if(p.goodTeamWins===undefined)corePatch.goodTeamWins=0
+   if(p.tasksCompleted===undefined)corePatch.tasksCompleted=0
+   if(!p.equippedItems)corePatch.equippedItems={...basic,color:6,species:Math.floor(Math.random()*6)}
+   else if(Object.keys(closet).some(k=>p.equippedItems[k]===undefined))corePatch.equippedItems=rtdbSafeLook(p.equippedItems)
+   const extPatch={}
+   if(p.totalKills===undefined)extPatch.totalKills=0
+   if(p.totalDeaths===undefined)extPatch.totalDeaths=0
+   if(p.totalPlayTimeMs===undefined)extPatch.totalPlayTimeMs=0
+   const tryExt=rtdbV17Rules!==false&&Object.keys(extPatch).length>0
+   try{
+    await update(pRef,tryExt?{...corePatch,...extPatch}:corePatch)
+   }catch(e){
+    if(tryExt&&rtdbIsPermErr(e)){
+     rtdbV17Rules=false
+     try{await update(pRef,corePatch)}catch(e2){throw Error(rtdbDiag('update',pPath,e2,'login'))}
+    }else{
+     throw Error(rtdbDiag('update',pPath,e,'login'))
+    }
    }
   }else{
    const guest=provider==='anonymous'
    const displayName=guest?'Puff '+(1000+Math.floor(Math.random()*9000)):rtdbSafeName(curUser.displayName)
-   const fresh={uid,provider,accountType:guest?'Guest':'Google',displayName,nameSet:false,createdAt:serverTimestamp(),lastLoginAt:serverTimestamp(),lastMatchId:'',xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:6,species:Math.floor(Math.random()*6)}}
-   try{await set(pRef,fresh)}catch(e){
-    throw Error(rtdbDiag('set',pPath,e,'login'))
+   const coreFresh={uid,provider,accountType:guest?'Guest':'Google',displayName,nameSet:false,createdAt:serverTimestamp(),lastLoginAt:serverTimestamp(),lastMatchId:'',xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:6,species:Math.floor(Math.random()*6)}}
+   const fullFresh={...coreFresh,totalKills:0,totalDeaths:0,totalPlayTimeMs:0}
+   const tryFull=rtdbV17Rules!==false
+   try{
+    await set(pRef,tryFull?fullFresh:coreFresh)
+   }catch(e){
+    if(tryFull&&rtdbIsPermErr(e)){
+     rtdbV17Rules=false
+     try{await set(pRef,coreFresh)}catch(e2){throw Error(rtdbDiag('set',pPath,e2,'login'))}
+    }else{
+     throw Error(rtdbDiag('set',pPath,e,'login'))
+    }
    }
   }
   if(serverCfg?.legacyFirestore&&db&&!db.local){
@@ -4560,26 +5752,30 @@ async function rtdbApi(op,f={}){
   if(rankProfile)publishRank(uid,{...rankProfile,equippedItems:look}).catch(e=>rtdbDiag('set','ppRanks',e,'save'))
   return {time:Date.now()}
  }
+ if(op==='inspectCode'){
+  return {time:Date.now(),roomInfo:await rtdbInspectCode(f.code)}
+ }
  if(op==='create'){
   if(!maps[f.i])throw Error('Invalid map')
-  return {time:Date.now(),room:await rtdbCreateRoom(false,f.i)}
+  return {time:Date.now(),room:await rtdbCreateRoom(Boolean(f.pub),f.i,{roomName:f.roomName,maxPlayers:f.maxPlayers,jester:f.jester,passkey:f.passkey})}
  }
  if(op==='join'){
   const code=String(f.code||'').trim().toUpperCase()
   if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code))throw Error('Enter a six-character code')
   let cSnap
   try{cSnap=await get(ref(rt,'ppCodes/'+code))}catch(e){throw Error(rtdbDiag('get','ppCodes/'+code,e,'join'))}
-  if(!cSnap.exists())throw Error('Private room unavailable')
+  if(!cSnap.exists())throw Error('Room unavailable')
   const c=cSnap.val()
-  if(c.public||c.phase!=='lobby'||(Date.now()-(c.updatedAt||0)>1800000))throw Error('Private room unavailable')
-  return {time:Date.now(),room:await rtdbJoinRoom(c.roomId,code,false)}
+  if((c.public&&!f.allowPublic)||c.phase!=='lobby'||(clock()-(Number(c.updatedAt)||0)>1800000))throw Error(c.public?'Public room unavailable':'Private room unavailable')
+  const targetRoomId=f.roomId&&f.roomId===c.roomId?f.roomId:c.roomId
+  return {time:Date.now(),room:await rtdbJoinRoom(targetRoomId,code,Boolean(c.public),f.passkey||'')}
  }
  if(op==='public'){
   let ps
   try{ps=await get(rtQuery(ref(rt,'ppPublic'),orderByChild('phase'),equalTo('lobby'),limitToLast(30)))}catch(e){throw Error(rtdbDiag('get','ppPublic',e,'public'))}
   rtdbPruneStalePublic()
   if(ps.exists()){
-   const list=Object.values(ps.val()||{}).filter(x=>x&&x.roomId&&x.code&&x.phase==='lobby'&&x.count>0&&x.count<5&&(clock()-(Number(x.updatedAt)||0)<1800000)).sort((a,b)=>b.count-a.count||b.updatedAt-a.updatedAt)
+   const list=Object.values(ps.val()||{}).filter(x=>x&&x.roomId&&x.code&&x.phase==='lobby'&&x.count>0&&x.count<(Number(x.maxPlayers)||MAX_PLAYERS)&&(clock()-(Number(x.updatedAt)||0)<1800000)).sort((a,b)=>b.count-a.count||b.updatedAt-a.updatedAt)
    for(const cand of list){
     try{return {time:Date.now(),room:await rtdbJoinRoom(cand.roomId,cand.code,true)}}catch(e){
      if(!/Lobby is full|Room is full|permission[_ ]?denied/i.test(e.message))throw e
@@ -4602,6 +5798,7 @@ async function rtdbApi(op,f={}){
    const rest=rtdbRoster(st).filter(v=>v!==uid)
    if(!rest.length){
     if(st.public&&st.code)await rtdbMarkPublicRoom(rid,st,'end',0,'leave')
+    if(st.host===uid)await remove(ref(rt,'ppLive/'+rid+'/passSecret')).catch(()=>{})
     if(st.host===uid){
      await remove(ref(rt,'ppLive/'+rid+'/live')).catch(e=>rtdbDiag('remove','ppLive/'+rid+'/live',e,'leave'))
     }else{
@@ -4615,20 +5812,41 @@ async function rtdbApi(op,f={}){
      }
     }
    }else{
-    const patch={['players/'+uid]:null};if(st.host===uid)patch.host=rest[0]
+    const patch={['players/'+uid]:null};if(st.host===uid){patch.host=rest[0];patch.hostName=rtdbSafeName(st.players?.[rest[0]]?.name)}
     await update(ref(rt,'ppLive/'+rid+'/live'),patch).catch(e=>rtdbDiag('update','ppLive/'+rid+'/live',e,'leave'))
-    if(st.public)await update(ref(rt,'ppPublic/'+rid),{count:rest.length,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppPublic/'+rid,e,'leave'))
-    if(st.code)await update(ref(rt,'ppCodes/'+st.code),{count:rest.length,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'leave'))
+    if(st.public)await update(ref(rt,'ppPublic/'+rid),{count:rest.length,...(patch.hostName?{hostName:patch.hostName}:{}),updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppPublic/'+rid,e,'leave'))
+    if(st.code)await rtdbUpdateCode(st.code,{count:rest.length,...(patch.hostName?{hostName:patch.hostName}:{}),updatedAt:serverTimestamp()},{count:rest.length,updatedAt:serverTimestamp()},'leave')
    }
    await remove(ref(rt,'ppLive/'+rid+'/access/'+uid)).catch(e=>rtdbDiag('remove','ppLive/'+rid+'/access/'+uid,e,'leave'))
   }else if(st.phase!=='end'){
    await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{dead:true,connected:false}).catch(e=>rtdbDiag('update','ppLive/'+rid+'/live/players/'+uid,e,'leave'))
    if(st.host===uid){
     const nextHost=rtdbRoster(st).find(v=>v!==uid&&st.players[v].connected!==false)||rtdbRoster(st).find(v=>v!==uid)
-    if(nextHost)await update(ref(rt,'ppLive/'+rid+'/live'),{host:nextHost}).catch(e=>rtdbDiag('update','ppLive/'+rid+'/live',e,'leave'))
+    if(nextHost)await update(ref(rt,'ppLive/'+rid+'/live'),{host:nextHost,hostName:rtdbSafeName(st.players?.[nextHost]?.name)}).catch(e=>rtdbDiag('update','ppLive/'+rid+'/live',e,'leave'))
    }
   }
   return {time:Date.now()}
+ }
+ if(op==='kick'){
+  if(st.host!==uid||st.phase!=='lobby')throw Error('Only the host can kick players in the lobby')
+  const v=String(f.target||'')
+  if(!v||v===uid||!st.players?.[v])throw Error('Player unavailable')
+  const rest=rtdbRoster(st).filter(x=>x!==v)
+  await remove(ref(rt,'ppLive/'+rid+'/live/players/'+v)).catch(e=>{throw Error(rtdbDiag('remove','ppLive/'+rid+'/live/players/'+v,e,'kick'))})
+  await remove(ref(rt,'ppLive/'+rid+'/joins/'+v)).catch(()=>{})
+  if(st.public)await update(ref(rt,'ppPublic/'+rid),{count:rest.length,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppPublic/'+rid,e,'kick'))
+  if(st.code)await rtdbUpdateCode(st.code,{count:rest.length,updatedAt:serverTimestamp()},null,'kick')
+  return {time:Date.now()}
+ }
+ if(op==='closeRoom'){
+  if(st.host!==uid||st.phase!=='lobby')throw Error('Only the host can close the lobby')
+  if(st.public&&st.code)await rtdbMarkPublicRoom(rid,st,'end',0,'closeRoom')
+  if(st.code)await remove(ref(rt,'ppCodes/'+st.code)).catch(e=>rtdbDiag('remove','ppCodes/'+st.code,e,'closeRoom'))
+  await remove(ref(rt,'ppLive/'+rid+'/passSecret')).catch(e=>rtdbDiag('remove','ppLive/'+rid+'/passSecret',e,'closeRoom'))
+  await remove(ref(rt,'ppLive/'+rid+'/live')).catch(e=>{throw Error(rtdbDiag('remove','ppLive/'+rid+'/live',e,'closeRoom'))})
+  await remove(ref(rt,'ppLive/'+rid+'/access/'+uid)).catch(()=>{})
+  await remove(ref(rt,'ppUserRoom/'+uid)).catch(()=>{})
+  return {time:Date.now(),closed:true}
  }
  if(op==='self'){
   let sec
@@ -4643,30 +5861,38 @@ async function rtdbApi(op,f={}){
  }
  if(op==='config'){
   if(st.host!==uid||st.phase!=='lobby')throw Error('Only the host can do that')
-  const patch={map:f.i,jester:Boolean(f.jester)}
+  const minCap=Math.max(MIN_PLAYERS,rtdbRoster(st).length)
+  const maxP=f.maxPlayers===undefined?(st.maxPlayers||MAX_PLAYERS):Number(f.maxPlayers)
+  if(!Number.isInteger(maxP)||maxP<minCap||maxP>MAX_PLAYERS)throw Error('Max players must be '+minCap+'–'+MAX_PLAYERS)
+  const patch={map:f.i,jester:Boolean(f.jester),maxPlayers:maxP}
   for(const v of rtdbRoster(st))patch['players/'+v+'/ready']=false
   try{await update(ref(rt,'ppLive/'+rid+'/live'),patch)}catch(e){throw Error(rtdbDiag('update','ppLive/'+rid+'/live',e,'config'))}
-  if(st.public)await update(ref(rt,'ppPublic/'+rid),{map:f.i,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppPublic/'+rid,e,'config'))
-  if(st.code)await update(ref(rt,'ppCodes/'+st.code),{map:f.i,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'config'))
+  if(st.public)await update(ref(rt,'ppPublic/'+rid),{map:f.i,jester:Boolean(f.jester),maxPlayers:maxP,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppPublic/'+rid,e,'config'))
+  if(st.code)await rtdbUpdateCode(st.code,{map:f.i,maxPlayers:maxP,updatedAt:serverTimestamp()},{map:f.i,updatedAt:serverTimestamp()},'config')
   return {time:Date.now()}
  }
  if(op==='start'){
   if(st.host!==uid||st.phase!=='lobby')throw Error('Only the host can start')
-  const us=rtdbRoster(st)
-  if(us.length<3||us.length>5||!us.every(v=>st.players[v].ready&&st.players[v].connected!==false))throw Error('Everyone must be ready • 3–5 players')
-  const pool=['Imposter','Doctor','Citizen','Reviver',st.jester?'Jester':'Citizen'].slice(0,us.length)
+  const us=rtdbRoster(st),cap=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,Number(st.maxPlayers)||MAX_PLAYERS))
+  if(us.length<MIN_PLAYERS||us.length>cap||!us.every(v=>st.players[v].ready&&st.players[v].connected!==false))throw Error('Everyone must be ready • 3–10 players')
+  rtdbMoveStrikes=0;rtdbMoveCooldown=0;rtdbMoveLastStrike=0
+  const roles=dealRoles(us.length,Boolean(st.jester),n=>Math.floor(Math.random()*n))
   const assigned=dealMissions(st.map,us,n=>Math.floor(Math.random()*n))
+  const playAt=t+REVEAL_MS
   let total=0
-  const patch={phase:'play',round:1,progress:0,started:t,matchRemaining:MATCH_DURATION_MS,playResumedAt:t,meetPhase:null,voteResult:null,bodies:null,voted:null,doneKeys:null,processed:null,dark:0,event:'',alarm:t+12000}
+  const patch={phase:'play',round:1,progress:0,started:t,revealUntil:playAt,matchRemaining:MATCH_DURATION_MS,playResumedAt:playAt,meetPhase:null,voteResult:null,bodies:null,voted:null,doneKeys:null,processed:null,matchKills:null,matchDeaths:null,acFlags:null,acLog:null,dark:0,event:'',jesterEjected:'',alarm:playAt+12000}
+  const imposterUids=[]
+  us.forEach((v,idx)=>{if(roles[idx]==='Imposter')imposterUids.push(v)})
   try{
    const startPatch={}
    us.forEach((v,idx)=>{
-    const role=pool.splice(Math.floor(Math.random()*pool.length),1)[0]
+    const role=roles[idx]
     const missions=assigned[v]||[]
     if(rtdbCrew(role))total+=missions.length
     const sp=rtdbSpawn(us,idx,us.length)
+    const allies=role==='Imposter'?imposterUids.filter(x=>x!==v):[]
     Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/dead']:false,['players/'+v+'/mvAt']:sp.mvAt})
-    startPatch['secrets/'+v]={role,missions,done:[],carrying:null,lastVote:null,next:t+12000,sabotage:t+15000,calls:1,revived:false,shield:0}
+    startPatch['secrets/'+v]={role,allies,missions,done:[],carrying:null,lastVote:null,next:playAt+12000,sabotage:playAt+15000,calls:1,revived:false,shield:0,guardedBy:'',guardedUntil:0,clues:{},hackScan:null}
    })
    patch.total=total
    for(const [key,val] of Object.entries(patch))startPatch['live/'+key]=val
@@ -4677,6 +5903,10 @@ async function rtdbApi(op,f={}){
   if(st.public&&st.code)await rtdbMarkPublicRoom(rid,st,'play',us.length,'start')
   if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'play',count:us.length,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'start'))
   return {time:Date.now()}
+ }
+ if(st.revealUntil&&t<st.revealUntil&&['portal','move','begin','stage','task','kill','protect','revive','report','alarm','dark','inspect','guard','hack'].includes(op)){
+  if(op==='move')return {correct:st.players[uid]}
+  throw Error('Role reveal in progress')
  }
  if(op==='portal'){
   if(st.phase!=='play'||f.round!==st.round)throw Error('Round changed')
@@ -4690,8 +5920,19 @@ async function rtdbApi(op,f={}){
   const {x,z,yaw}=f
   if(![x,z,yaw].every(Number.isFinite)||Math.abs(x)>31||Math.abs(z)>31||Math.abs(yaw)>7)return {time:Date.now()}
   const from=st.players[uid]
-  if(st.phase!=='play'||solid(st.map,x,z,.55))return {correct:from}
-  const anim=dist(st.players[uid]||{x,z},{x,z})>.01?'walk':'idle'
+  if(t<rtdbMoveCooldown)return {correct:from}
+  const d=from?dist(from,{x,z}):0
+  const maxStep=from?Math.min(3.2,0.9+Math.max(0,t-(from.mvAt||t))*0.0085):3.2
+  if(st.phase!=='play'||!from||!accessible(st.map,{x,z})||solid(st.map,x,z,.55)||!clearMove(st.map,from,{x,z})||d>maxStep){
+   rtdbMoveStrikes++;rtdbMoveLastStrike=t
+   if(rtdbMoveStrikes>=4){
+    rtdbMoveCooldown=t+3500;rtdbMoveStrikes=0
+    update(ref(rt,'ppLive/'+rid+'/live/acFlags/'+uid),{strikes:4,until:rtdbMoveCooldown}).catch(()=>{})
+   }
+   return {correct:from}
+  }
+  if(rtdbMoveStrikes>0&&t-rtdbMoveLastStrike>6000)rtdbMoveStrikes=Math.max(0,rtdbMoveStrikes-1)
+  const anim=d>.01?'walk':'idle'
   await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{x,z,yaw,anim,mvAt:Date.now(),lastSeen:serverTimestamp()})
   return {time:Date.now()}
  }
@@ -4704,7 +5945,7 @@ async function rtdbApi(op,f={}){
   const ch=buildChallenge(st.map,f.i,deliverStage)
   if(!ch)throw Error('Objective unavailable')
   localChallenge={...ch,t:Date.now(),round:st.round}
-  return {time:Date.now(),kind:ch.kind,stage:ch.stage,sequence:ch.seq,locks:ch.locks,relay:ch.relay,syms:ch.syms,holdMs:ch.holdMs}
+  return {time:Date.now(),kind:ch.kind,stage:ch.stage,sequence:ch.seq,locks:ch.locks,relay:ch.relay,syms:ch.syms,bands:ch.bands,layout:ch.layout,rot:ch.rot,holdMs:ch.holdMs}
  }
  if(op==='stage'){
   const c=localChallenge;localChallenge=null
@@ -4744,7 +5985,7 @@ async function rtdbApi(op,f={}){
   }catch(e){throw Error(rtdbDiag('set','ppLive/'+rid+'/votes/'+uid,e,'vote'))}
   return {time:Date.now(),lastVote:f.target}
  }
- if(['kill','protect','revive','report','alarm','dark'].includes(op)){
+ if(['kill','protect','revive','report','alarm','dark','inspect','guard','hack'].includes(op)){
   if(st.phase!=='play'||st.players[uid].dead)throw Error('Action unavailable')
   try{await push(ref(rt,'ppLive/'+rid+'/events'),{u:uid,op,target:f.target||'',round:st.round,ts:serverTimestamp()})}catch(e){throw Error(rtdbDiag('push','ppLive/'+rid+'/events',e,'event'))}
   return {time:Date.now(),queued:true}

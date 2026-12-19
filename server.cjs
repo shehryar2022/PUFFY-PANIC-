@@ -1,9 +1,9 @@
 // PUFFY PANIC | run a single authority process behind HTTPS.
 'use strict'
-const http=require('node:http'),fs=require('node:fs'),{randomInt,randomUUID}=require('node:crypto')
+const http=require('node:http'),fs=require('node:fs'),{randomInt,randomUUID,createHash,randomBytes}=require('node:crypto')
 const projectId=process.env.FIREBASE_PROJECT_ID||'puffy-panic',databaseURL=(process.env.FIREBASE_DATABASE_URL||process.env.DATABASE_URL||'').trim().replace(/\/+$/,'')
 const startedAt=Date.now()
-const redact=v=>String(v??'').replace(/Bearer\s+[A-Za-z0-9._-]+/gi,'Bearer [REDACTED]').replace(/(token|password|secret|apiKey|credential|authorization)=[^&\s"']+/gi,'$1=[REDACTED]').replace(/AIza[0-9A-Za-z_-]{20,}/g,'[REDACTED_KEY]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[REDACTED_EMAIL]').replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,'[REDACTED_JWT]').slice(0,1200)
+const redact=v=>String(v??'').replace(/Bearer\s+[A-Za-z0-9._-]+/gi,'Bearer [REDACTED]').replace(/(token|password|passkey|passHash|passSalt|proof|secret|apiKey|credential|authorization)=[^&\s"']+/gi,'$1=[REDACTED]').replace(/AIza[0-9A-Za-z_-]{20,}/g,'[REDACTED_KEY]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[REDACTED_EMAIL]').replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,'[REDACTED_JWT]').slice(0,1200)
 const serverLogs=[]
 const pushServerLog=(severity,category,message,err=null,component='server.cjs',meta={})=>{
  const msg=redact(message),ts=new Date().toISOString(),urlStr=meta.url?redact(meta.url):''
@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.5.0',latestVersion:'1.5.0',minSupportedVersion:'1.5.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.7.0',latestVersion:'1.7.0',minSupportedVersion:'1.7.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -144,25 +144,42 @@ if(useFirebase){
 const db=admin.firestore(),rt=admin.database(),profiles=db.collection('ppPlayers'),metadata=db.collection('ppRooms')
 const html=fs.readFileSync(__dirname+'/index.html')
 const worker=fs.existsSync(__dirname+'/sw.js')?fs.readFileSync(__dirname+'/sw.js'):Buffer.from(html.toString().split('id="worker">')[1]?.split('</script>')[0]||'')
-const MATCH_DURATION_MS=600000
-const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=6000
-const MISSIONS_PER_PLAYER=4,portalCooldown=4000,hubId=0
+const MATCH_DURATION_MS=600000,REVEAL_MS=10000
+const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
+const MISSIONS_PER_PLAYER=4,MAX_PLAYERS=10,MIN_PLAYERS=3,portalCooldown=4000,hubId=0
+const imposterCount=n=>n>=8?3:n>=6?2:1
+function dealRoles(n,jesterEnabled,randFn){
+ const impN=imposterCount(n),roles=Array.from({length:impN},()=>'Imposter')
+ const hasJester=Boolean(jesterEnabled&&n>=4&&randFn(10)<4)
+ if(hasJester)roles.push('Jester')
+ const specials=['Doctor','Detective','Bodyguard','Reviver','Hacker']
+ for(let i=specials.length-1;i>0;i--){const j=randFn(i+1);[specials[i],specials[j]]=[specials[j],specials[i]]}
+ const goodSlots=n-roles.length
+ const minSpec=goodSlots>=6?3:goodSlots>=4?2:goodSlots>=2?1:0
+ const maxSpec=Math.min(specials.length,goodSlots>=6?4:goodSlots>=4?3:goodSlots>=3?2:goodSlots>=2?1:0)
+ const specN=minSpec+(maxSpec>minSpec?randFn(maxSpec-minSpec+1):0)
+ for(let i=0;i<specN;i++)roles.push(specials[i])
+ while(roles.length<n)roles.push('Citizen')
+ for(let i=roles.length-1;i>0;i--){const j=randFn(i+1);[roles[i],roles[j]]=[roles[j],roles[i]]}
+ return roles
+}
 // Strict voting: eligible living players vote once for one OTHER living player (no self-votes, no skip).
 function voteTarget(living,votes){
- const counts={}
+ const counts={},votesByVoter={},didNotVote=[]
  let totalVotes=0
  for(const uid of living){
   const target=votes?.[uid]
   if(target&&target!==uid&&living.includes(target)){
    counts[target]=(counts[target]||0)+1
+   votesByVoter[uid]=target
    totalVotes++
-  }
+  }else didNotVote.push(uid)
  }
- if(!totalVotes)return {outcome:'no_votes',ejected:null,counts,totalVotes:0}
+ if(!totalVotes)return {outcome:'no_votes',ejected:null,counts,votesByVoter,didNotVote,totalVotes:0}
  const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1])
  const [top,topCount]=ranked[0],secondCount=ranked[1]?.[1]||0
- if(topCount===secondCount)return {outcome:'tie',ejected:null,counts,totalVotes}
- return {outcome:'ejected',ejected:top,counts,totalVotes}
+ if(topCount===secondCount)return {outcome:'tie',ejected:null,counts,votesByVoter,didNotVote,totalVotes}
+ return {outcome:'ejected',ejected:top,counts,votesByVoter,didNotVote,totalVotes}
 }
 function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,links,voids=[]}){
  const walls=[],doors=[],pads=[]
@@ -218,10 +235,12 @@ function linked(from,to){
 function portalTrip(m,p,to,t,seat=0){
  const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m]?.[6]?.pads?.find(q=>q.id===to)
  if(!from||!pad||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
- const angle=seat*Math.PI*2/5
- const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
- if(solid(m,x,z))return null
- return {x:+(x.toFixed(3)),z:+(z.toFixed(3)),yaw:+(Math.atan2(pad.cx-x,pad.cz-z).toFixed(3)),anim:'idle',mvAt:t,warpAt:t}
+ for(let k=0;k<MAX_PLAYERS;k++){
+  const angle=((seat+k)%MAX_PLAYERS)*Math.PI*2/MAX_PLAYERS
+  const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
+  if(!solid(m,x,z))return {x:+(x.toFixed(3)),z:+(z.toFixed(3)),yaw:+(Math.atan2(pad.cx-x,pad.cz-z).toFixed(3)),anim:'idle',mvAt:t,warpAt:t}
+ }
+ return {x:+(pad.x.toFixed(3)),z:+(pad.z.toFixed(3)),yaw:+pad.yaw.toFixed(3),anim:'idle',mvAt:t,warpAt:t}
 }
 const maps=[
  // 0: Space Station — Asymmetric cross-wing orbital deck (52 x 44) with ring maintenance spines
@@ -298,7 +317,27 @@ const maps=[
    ['Medical',23.4,-8.2,'Synthesize Antidote',1,-1,9,'Dial centrifuge settings and stabilize vial temperature'],
    ['Solar Array',23.4,4.8,'Purge Solar Dust',5,-1,10,'Clear charged panels rapidly and vent collector array'],
    ['Cargo Bay',-.8,19.6,'Manifest Cargo Crates',4,-1,11,'Match freight seals and confirm manifest cipher'],
-   ['Airlock & Docking',22.5,19.2,'Seal Outer Clamps',1,-1,12,'Tune hydraulic clamp gauges and hold pressure seal']
+   ['Airlock & Docking',22.5,19.2,'Seal Outer Clamps',1,-1,12,'Tune hydraulic clamp gauges and hold pressure seal'],
+   ['Reactor',-11.2,-20.2,'Harmonic Plasma Sync',6,-1,1,'Align three harmonic reactor waves inside green bands'],
+   ['Thrusters',-23.8,-20.4,'Route Coolant Pipes',7,-1,2,'Rotate coolant manifold tiles into an unbroken loop'],
+   ['Botany Lab',9.6,-20.4,'Synchronize Hydro Mist',6,-1,3,'Lock spore chamber frequencies across three channels'],
+   ['Oxygen Control',16.2,-20.4,'Connect O2 Ductwork',7,-1,4,'Rotate oxygen conduit joints from scrubber to deck'],
+   ['Observatory',-17.8,-3.8,'Sweep Pulsar Band',6,-1,5,'Lock telescope receivers onto three pulsar windows'],
+   ['Comms',-15.8,-.2,'Patch Orbital Uplink',7,-1,6,'Rotate microwave waveguide joints to antenna dish'],
+   ['Electrical',-18.8,8.8,'Sync Auxiliary Inverter',6,-1,7,'Match phase-lock frequencies across backup inverters'],
+   ['Security',-13.8,19.8,'Lock Vault Override',7,-1,8,'Align armored power bus conduits to security mainframe'],
+   ['Medical',15.8,-1.2,'Sync Biometric Scanner',6,-1,9,'Align pulse wave monitors to clear quarantine check'],
+   ['Medical',23.4,0.2,'Deliver Med Kit',3,22,9,'Seal med pack here, then carry it to Botany Lab'],
+   ['Solar Array',15.8,10.8,'Route Photovoltaic Bus',7,-1,10,'Connect solar collector lines into main station grid'],
+   ['Solar Array',23.4,11.0,'Balance Wing Panels',1,-1,10,'Adjust solar azimuth dials and lock tracking brakes'],
+   ['Cargo Bay',-9.8,19.8,'Verify Manifest Beacon',0,-1,11,'Enter freight docking sequence and unlock hoist'],
+   ['Cargo Bay',1.8,15.2,'Stack Zero-G Crates',5,-1,11,'Tap drifting magnetic latches before cargo drifts'],
+   ['Airlock & Docking',10.6,15.2,'Pressurize Docking Ring',6,-1,12,'Synchronize outer seal pressure gauges cleanly'],
+   ['Airlock & Docking',10.6,20.2,'Wire Airlock Interlock',2,-1,12,'Connect hatch interlock wires and arm docking relays'],
+   ['North Concourse',-.2,-8.2,'Route Spine Power',7,-1,100,'Rotate concourse conduit joints between core wings'],
+   ['South Concourse',8.2,8.2,'Clean Corridor Filters',5,-1,101,'Purge dust vents rapidly along south deck spine'],
+   ['West Spine',-8.2,1.2,'Calibrate Bulkhead Valves',1,-1,102,'Balance spine airlock dials and hold bulkhead lock'],
+   ['East Spine',7.6,1.2,'Deliver Telemetry Core',3,24,103,'Pull telemetry chip here, carry it to Observatory']
   ]
  }),
 
@@ -378,7 +417,27 @@ const maps=[
    ['Basement',-7.8,23.4,'Deliver Boiler Key',3,1,10,'Forge iron key here, then carry it to Kitchen'],
    ['Crypt',-.8,23.2,'Unlock Marble Tomb',2,-1,11,'Route sarcophagus runes and toggle lock plates'],
    ['Study & Manor',14.5,23.4,'Inspect Occult Ledger',4,-1,12,'Match inked sigils and record witness note'],
-   ['Study & Manor',21.4,17.8,'Seal Attic Vent',1,-1,12,'Dial brass damper vents and hold vacuum lock']
+   ['Study & Manor',21.4,17.8,'Seal Attic Vent',1,-1,12,'Dial brass damper vents and hold vacuum lock'],
+   ['Kitchen',-18.8,-24.4,'Channel Hearth Chimney',7,-1,1,'Rotate iron flue dampers into an unbroken draft'],
+   ['Dining Hall',-2.2,-24.4,'Sync Crystal Chimes',6,-1,2,'Match three spectral glass tones inside target bands'],
+   ['Chapel',12.8,-20.8,'Channel Bell Rope',7,-1,3,'Align stone belfry conduits from altar to spire'],
+   ['Chapel',10.2,-17.2,'Transcribe Choir Hymn',0,-1,3,'Repeat bell chord order and latch oak pew lock'],
+   ['Library',-22.4,-4.8,'Align Brass Astrolabe',6,-1,4,'Synchronize three celestial brass rings in rhythm'],
+   ['Parlor',-10.8,-5.4,'Connect Bell-Pull Wires',7,-1,5,'Route servant call conduits behind parlor wainscoting'],
+   ['Gallery',15.6,-8.8,'Sync Spectral Lantern',6,-1,6,'Tune three stained-glass prism bands to clear fog'],
+   ['Portrait Hall',15.6,5.2,'Patch Frame Hinges',7,-1,7,'Rotate gilded frame locks to silence creaking canvas'],
+   ['Attic Stairs',-11.2,8.4,'Dust Cobweb Rafters',5,-1,8,'Clear spectral silk clusters cleanly along stairwell'],
+   ['Secret Passage',-22.2,2.8,'Slide Bookcase Latch',6,-1,9,'Align three counterweight frequencies inside hidden wall'],
+   ['Basement',-15.4,23.8,'Deliver Coal Bucket',3,25,10,'Load enchanted embers here, deliver to Parlor'],
+   ['Crypt',7.2,16.8,'Seal Catacomb Niche',6,-1,11,'Match three echoing crypt chimes to seal tomb'],
+   ['Crypt',8.8,23.4,'Trace Bone Sigils',4,-1,11,'Match carved crest pairs and seal iron gate'],
+   ['Study & Manor',12.8,16.8,'Route Inked Cipher',7,-1,12,'Rotate brass desk gears into an unbroken seal'],
+   ['North Foyer',7.2,-9.2,'Polish Foyer Mirror',5,-1,100,'Clear ghostly handprints swiftly across foyer glass'],
+   ['West Hallway',-13.8,4.8,'Balance Sconce Flame',1,-1,101,'Dial gas sconce valves and hold steady candlelight'],
+   ['East Hallway',8.6,-4.2,'Wire Bellboard Relay',2,-1,102,'Patch butler bell wires and toggle hallway switches'],
+   ['South Gallery',4.2,8.8,'Deliver Wax Letter',3,18,103,'Stamp wax letter here, carry it to Study & Manor'],
+   ['South-East Hall',8.8,10.2,'Sync Manor Pendulum',6,-1,104,'Match corridor chime waves inside three target rings'],
+   ['West Foyer',-12.2,-12.2,'Reset Coat Rack Ward',0,-1,105,'Repeat guardian rune sequence near foyer door']
   ]
  }),
 
@@ -453,7 +512,27 @@ const maps=[
    ['Incubator Vault',11.0,17.6,'Deliver Serum Flask',3,7,11,'Synthesize serum here, carry it to Medical Lab'],
    ['Generator Core',24.2,17.6,'Charge Plasma Coils',2,-1,12,'Wire phase conduits and balance reactor breakers'],
    ['Generator Core',16.8,17.6,'Vent Arc Overload',5,-1,12,'Tap arc surges rapidly and discharge capacitor'],
-   ['Computer Lab',10.6,-12.4,'Verify Firewall Key',0,-1,3,'Enter encryption tone sequence to arm security door']
+   ['Computer Lab',10.6,-12.4,'Verify Firewall Key',0,-1,3,'Enter encryption tone sequence to arm security door'],
+   ['Chemical Lab',-21.2,-12.2,'Route Glass Pipettes',7,-1,1,'Rotate condenser tubing into an unbroken reagent loop'],
+   ['Microscope Bay',-11.2,-12.2,'Sync Laser Interferometer',6,-1,2,'Align three laser wavelengths inside calibration bands'],
+   ['Computer Lab',2.6,-12.2,'Route Fiber Backplane',7,-1,3,'Rotate optical fiber switches between server racks'],
+   ['Bio-Greenhouse',21.2,-12.2,'Sync UV Canopy Pulse',6,-1,4,'Lock grow-light frequencies across three spectrum zones'],
+   ['Scanner Room',-19.2,3.0,'Align MRI Harmonics',6,-1,5,'Match magnetic resonance waves inside green bands'],
+   ['Centrifuge Bay',-11.4,3.0,'Route Vacuum Manifold',7,-1,6,'Connect centrifuge suction manifolds and seal chamber'],
+   ['Medical Lab',7.6,3.0,'Deliver Blood Vial',3,20,7,'Label plasma sample here, bring to Chemical Lab'],
+   ['Air Filter',15.6,3.0,'Sync Ion Scrubber',6,-1,8,'Tune electrostatic filter frequencies cleanly'],
+   ['Freezer Vault',-15.6,11.8,'Clear Frost Coils',5,-1,9,'Tap ice crystals swiftly before cryo lock freezes'],
+   ['Freezer Vault',-25.2,12.2,'Route Liquid Nitrogen',7,-1,9,'Rotate insulated cryo pipes into storage manifold'],
+   ['Specimen Chamber',-11.4,11.8,'Balance Bio Pressure',1,-1,10,'Tune containment pressure sliders and hold seal'],
+   ['Incubator Vault',2.2,11.8,'Sync Warmth Pulse',6,-1,11,'Match incubator thermal waves inside three bands'],
+   ['Incubator Vault',11.8,11.8,'Check Embryo Culture',4,-1,11,'Pair bio-sample dishes and enter growth log code'],
+   ['Generator Core',21.2,11.8,'Deliver Fusion Cell',3,26,12,'Charge core cell here, bring to Scanner Room'],
+   ['North Research Spine',.2,-7.6,'Scrub Overhead Sensors',5,-1,100,'Clear dust spores quickly along research spine'],
+   ['North Research Spine',-14.2,-7.6,'Wire Corridor Locks',2,-1,100,'Connect bulkhead security wires and balance relays'],
+   ['South Containment Spine',.2,7.4,'Seal Hatch Telemetry',0,-1,101,'Repeat containment code along south corridor'],
+   ['South Containment Spine',13.6,7.4,'Route Coolant Bypass',7,-1,101,'Rotate corridor coolant pipes toward Generator Core'],
+   ['West Airlock Hall',-24.2,5.6,'Test Airlock Seals',1,-1,102,'Calibrate outer pressure gauges and lock vestibule'],
+   ['East Reactor Hall',24.2,5.6,'Sync Radiation Monitor',6,-1,103,'Align dosimeter wavelengths across three bands']
   ]
  }),
 
@@ -531,7 +610,27 @@ const maps=[
    ['Engine Room',27.2,-14.8,'Prime Steam Turbines',0,-1,10,'Repeat pressure sequence and engage drive shaft'],
    ['Engine Room',27.2,-5.2,'Vent Boiler Steam',5,-1,10,'Tap red steam valves rapidly and flush manifold'],
    ['Water Pump',27.4,3.0,'Drain Bilge Tank',1,-1,11,'Tune pump flow sliders and hold valve seal'],
-   ['Propeller Deck',27.2,14.8,'Clear Intake Grate',5,-1,12,'Clear kelp clogs quickly and restart stern prop']
+   ['Propeller Deck',27.2,14.8,'Clear Intake Grate',5,-1,12,'Clear kelp clogs quickly and restart stern prop'],
+   ['Control Bridge',-21.2,-3.2,'Sync Gyro Stabilizers',6,-1,1,'Align three ship roll gyro waves within safe arcs'],
+   ['Control Bridge',-21.2,3.2,'Route Helm Hydraulics',7,-1,1,'Rotate rudder hydraulic conduits from bridge to stern'],
+   ['Radar Deck',-16.2,-12.8,'Sync Doppler Sweep',6,-1,2,'Match three coastal radar pulse frequencies'],
+   ['Radio Room',-16.2,12.8,'Log Morse Dispatch',0,-1,3,'Repeat marine distress tone sequence into radio'],
+   ['VIP Cabins',-11.8,-7.8,'Route Suite Plumbing',7,-1,4,'Rotate hot water supply pipes across VIP deck'],
+   ['Lounge',-8.8,7.8,'Sync Stage Spotlights',6,-1,5,'Tune three dimmer waves for the ballroom show'],
+   ['Swimming Pool',3.2,-7.8,'Route Pool Circulation',7,-1,6,'Rotate deck filter conduits from skimmer to pump'],
+   ['Dining Hall',3.2,7.8,'Deliver Gala Menu',3,20,7,'Print dinner menu here, deliver to Control Bridge'],
+   ['Galley Kitchen',11.8,-7.6,'Route Dishwater Line',7,-1,8,'Connect copper galley steam lines cleanly'],
+   ['Galley Kitchen',17.8,-7.6,'Sync Oven Thermals',6,-1,8,'Lock convection oven waves across three bake zones'],
+   ['Lifeboats',11.8,7.2,'Inventory Rations',4,-1,9,'Pair emergency ration seals and confirm locker ID'],
+   ['Engine Room',22.4,-7.4,'Sync Piston Timing',6,-1,10,'Align three marine diesel cylinder timings'],
+   ['Engine Room',22.4,-14.8,'Route Fuel Manifold',7,-1,10,'Rotate bunker fuel valves to starboard turbine'],
+   ['Water Pump',22.4,-0.2,'Route Ballast Pipes',7,-1,11,'Rotate starboard ballast conduits and balance trim'],
+   ['Water Pump',22.4,6.2,'Wire Pump Relays',2,-1,11,'Patch bilge switch wires and toggle pump breakers'],
+   ['Propeller Deck',22.4,9.8,'Balance Shaft Bearing',1,-1,12,'Tune stern bearing oil gauges and hold seal'],
+   ['Propeller Deck',22.4,15.8,'Deliver Drive Bolt',3,31,12,'Inspect drive bolt here, carry to Engine Room'],
+   ['Fore Deck',-9.8,0.2,'Check Bow Mooring',0,-1,100,'Repeat deck winch whistle order and lock capstan'],
+   ['Aft Deck',10.6,0.2,'Wash Aft Promenade',5,-1,101,'Clear sea spray puddles swiftly along aft walkway'],
+   ['Aft Deck',16.8,0.2,'Align Sun Loungers',4,-1,101,'Pair umbrella tags and confirm promenade count']
   ]
  }),
 
@@ -605,7 +704,27 @@ const maps=[
    ['Quality Lab',-22.2,13.4,'Inspect Stitch Seams',5,-1,9,'Tap loose threads cleanly before inspection ends'],
    ['Production Floor',-22.2,-12.5,'Assemble Toy Heads',0,-1,10,'Repeat assembly signal and snap plush head on'],
    ['Production Floor',-22.2,-2.5,'Deliver Plush Core',3,5,10,'Stamp toy heart here, bring it to Stuffing Bay'],
-   ['North Conveyor Line',4.2,-11,'Sync North Belt Drive',1,-1,100,'Match conveyor motor speeds and engage clutch']
+   ['North Conveyor Line',4.2,-11,'Sync North Belt Drive',1,-1,100,'Match conveyor motor speeds and engage clutch'],
+   ['Control Centre',-17.2,-17.8,'Sync Robot Telemetry',6,-1,1,'Align three automation signals across conveyor bays'],
+   ['Paint Shop',-2.8,-17.8,'Route Paint Tubes',7,-1,2,'Rotate pastel pigment pipes from vat to sprayers'],
+   ['Paint Shop',2.2,-17.8,'Match Enamel Sheen',6,-1,2,'Synchronize three drying lamp frequency bands'],
+   ['Mold Press',17.2,-17.8,'Route Steam Press Line',7,-1,3,'Connect cast-iron steam conduits to mold cavity'],
+   ['Workshop',17.4,-5.4,'Sync Music Box Reed',6,-1,4,'Match three music-box chime bands cleanly'],
+   ['Workshop',17.4,-13.6,'Oil Winding Gears',5,-1,4,'Tap squeaky brass gears swiftly to lubricate axle'],
+   ['Stuffing Bay',17.4,1.6,'Route Fluff Chutes',7,-1,5,'Rotate overhead cotton blower chutes to hoppers'],
+   ['Stuffing Bay',17.4,9.4,'Check Voice Boxes',0,-1,5,'Repeat squeaker chime order before sealing plush'],
+   ['Dispatch Dock',19.2,23.2,'Deliver Toy Manifest',3,20,6,'Seal manifest clipboard here, deliver to Control Centre'],
+   ['Dispatch Dock',15.6,15.6,'Route Loading Ramp',7,-1,6,'Align hydraulic dock lift pipes into locked flow'],
+   ['Packaging Room',8.2,17.4,'Sync Shrink Tunnel',6,-1,7,'Lock three heat-shrink belt waves inside green zone'],
+   ['Storage Warehouse',-6.4,17.4,'Pair Plush Stock',4,-1,8,'Match boxed plushie tags and log shelf inventory'],
+   ['Storage Warehouse',-4.2,22.8,'Wire Forklift Charger',2,-1,8,'Connect charger leads and toggle warehouse breakers'],
+   ['Quality Lab',-17.8,5.2,'Sync Squeaker Pitch',6,-1,9,'Align acoustic test waves inside three toy pitch bands'],
+   ['Quality Lab',-17.8,12.2,'Stress-Test Button Eyes',1,-1,9,'Dial pull-gauge sliders and hold safety check'],
+   ['Production Floor',-17.8,-8.8,'Route Sewing Power',7,-1,10,'Rotate floor conduit elbows to stitcher station'],
+   ['Production Floor',-17.8,1.2,'Clear Jammed Gears',5,-1,10,'Tap snagged ribbon scraps rapidly off main spool'],
+   ['North Conveyor Line',-8.8,-7.8,'Align Diverter Gate',0,-1,100,'Repeat gate switch order along north assembly belt'],
+   ['East Conveyor Line',7.6,4.2,'Sync East Belt Rollers',6,-1,101,'Lock three roller speed waves along east line'],
+   ['South Conveyor Line',-5.2,7.6,'Route South Pneumatic',7,-1,102,'Rotate air-tube junctions along south conveyor belt']
   ]
  })
 ]
@@ -671,35 +790,44 @@ function buildChallenge(m,i,stage=0,randFn=n=>Math.floor(Math.random()*n)){
  if(!spot)return null
  const kind=spot[4]
  if(kind===3){
-  if(stage===0){
-   const seq=Array.from({length:4},()=>randFn(4))
-   return {i,kind,stage:0,seq,minMs:1800}
-  }
   const seq=Array.from({length:4},()=>randFn(4))
-  return {i,kind,stage:1,seq,minMs:1800}
+  return {i,kind,m,stage:stage===1?1:0,seq,minMs:1600}
  }
  if(kind===0){
   const seq=Array.from({length:5},()=>randFn(4))
   const locks=Array.from({length:3},()=>1+randFn(3))
-  return {i,kind,stage:0,seq,locks,minMs:2400}
+  return {i,kind,m,stage:0,seq,locks,minMs:2200}
  }
  if(kind===1){
   const seq=Array.from({length:4},()=>randFn(4))
-  return {i,kind,stage:0,seq,holdMs:1800,minMs:2400}
+  return {i,kind,m,stage:0,seq,holdMs:1600,minMs:2200}
  }
  if(kind===2){
   const seq=Array.from({length:4},()=>randFn(4))
   const relay=[1,0,1,0,1,0,1,0,1]
-  return {i,kind,stage:0,seq,relay,minMs:2400}
+  return {i,kind,m,stage:0,seq,relay,minMs:2200}
  }
  if(kind===4){
   const syms=[0,0,1,1,2,2,3,3]
   for(let k=syms.length-1;k>0;k--){const j=randFn(k+1);[syms[k],syms[j]]=[syms[j],syms[k]]}
   const seq=Array.from({length:4},()=>randFn(4))
-  return {i,kind,stage:0,syms,seq,minMs:2400}
+  return {i,kind,m,stage:0,syms,seq,minMs:2200}
+ }
+ if(kind===6){
+  const seq=Array.from({length:3},()=>randFn(4))
+  const bands=seq.map(v=>18+v*18)
+  return {i,kind,m,stage:0,seq,bands,minMs:2200}
+ }
+ if(kind===7){
+  const seq=Array.from({length:4},()=>randFn(4))
+  // 3x3 pipe solution: (0,0)E -> (0,1)EW -> (0,2)SW -> (1,2)NS -> (2,2)NW -> (2,1)EW -> (2,0)N? Let's make path corners from top-left (in W) to bottom-right (out E)
+  // Valid solution rotations mod 4: straight(NS=0,EW=1), bend(NE=0,ES=1,SW=2,NW=3)
+  const layout=[['straight',1],['straight',1],['bend',2],['bend',1],['straight',1],['bend',3],['bend',0],['straight',1],['straight',1]]
+  const rot=layout.map(([,sol])=>(sol+1+randFn(3))%4)
+  return {i,kind,m,stage:0,seq,layout,rot,minMs:2200}
  }
  const seq=Array.from({length:6},()=>randFn(6))
- return {i,kind,stage:0,seq,holdMs:1600,minMs:2400}
+ return {i,kind,m,stage:0,seq,holdMs:1400,minMs:2200}
 }
 function verifyChallengeAnswer(challenge,answer){
  if(!challenge||!answer||typeof answer!=='object')return false
@@ -709,6 +837,8 @@ function verifyChallengeAnswer(challenge,answer){
  if(challenge.kind===2)return answer.relayDone===true
  if(challenge.kind===3)return true
  if(challenge.kind===4)return answer.pairsDone===true
+ if(challenge.kind===6)return answer.syncDone===true
+ if(challenge.kind===7)return answer.pathDone===true
  return answer.purged===true
 }
 const rooms=new Map(),members=new Map(),sessions=new Map(),now=Date.now
@@ -722,6 +852,17 @@ function validateName(raw){
  check(/^[A-Za-z0-9 ]+$/.test(name),'Use letters, numbers, and spaces only')
  return name
 }
+function validateRoomName(raw,fallback='Puffy Party'){
+ if(raw===undefined||raw===null||String(raw).trim()==='')return fallback
+ check(typeof raw==='string','Enter a valid room name')
+ const name=raw.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/g,' ')
+ check(name.length>=3,'Room name must be at least 3 characters')
+ check(name.length<=28,'Room name must be 28 characters or fewer')
+ check(/^[A-Za-z0-9 '!._-]+$/.test(name),"Use letters, numbers, spaces, or ' ! . _ -")
+ return name
+}
+const randomSalt=()=>randomBytes(16).toString('hex')
+const hashSecret=(salt,secret)=>createHash('sha256').update(String(salt)+':'+String(secret)).digest('hex')
 const log=e=>{pushServerLog('error','firebase',e?.code||e?.message||'Firebase operation error',e,'firebase');console.error('Firebase operation:',e.code||e.message)}
 async function login(user){
  const {uid,firebase:{sign_in_provider:provider}}=user,ref=profiles.doc(uid)
@@ -731,14 +872,18 @@ async function login(user){
   if(snap.exists){
    const p=snap.data()
    check(p.uid===uid&&p.provider===provider,'Account type mismatch. Sign out and use a separate account.')
-   tx.update(ref,{lastLoginAt:now()})
-   return p
+   const patch={lastLoginAt:now()}
+   if(typeof p.totalKills!=='number')patch.totalKills=0
+   if(typeof p.totalDeaths!=='number')patch.totalDeaths=0
+   if(typeof p.totalPlayTimeMs!=='number')patch.totalPlayTimeMs=0
+   tx.update(ref,patch)
+   return {...p,...patch}
   }
   const guest=provider==='anonymous'
-  const p={uid,provider,accountType:guest?'Guest':'Google',displayName:guest?'Puff '+randomInt(1000,10000):clean(user.name).slice(0,16)||'Cloud friend',nameSet:false,createdAt:now(),lastLoginAt:now(),level:1,xp:0,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],equippedItems:{...basic,color:6,species:randomInt(6)},cosmetics:unlocks(1)}
+  const p={uid,provider,accountType:guest?'Guest':'Google',displayName:guest?'Puff '+randomInt(1000,10000):clean(user.name).slice(0,16)||'Cloud friend',nameSet:false,createdAt:now(),lastLoginAt:now(),level:1,xp:0,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,totalKills:0,totalDeaths:0,totalPlayTimeMs:0,achievements:[],equippedItems:{...basic,color:6,species:randomInt(6)},cosmetics:unlocks(1)}
   tx.create(ref,p);return p
  })
- sessions.set(uid,{profile,seen:now(),login:now(),requests:[],lastAction:0})
+ sessions.set(uid,{profile,seen:now(),login:now(),requests:[],lastAction:0,badPass:0,badPassUntil:0})
  return {room:members.get(uid)?.id||null}
 }
 function unlocks(level){return Object.fromEntries(Object.entries(closet).map(([k,v])=>[k,v.map((_,i)=>i).filter(i=>need(k,i)<=level)]))}
@@ -757,25 +902,33 @@ function publish(r,meta=false){
  r.pending=r.ref.update(patch).catch(e=>{log(e);if(r.seq===seq)r.retry=true;throw e})
  r.pending.catch(()=>{})
  if(meta){
-  let record={code:r.s.code,phase:r.s.phase,map:r.s.map,public:r.s.public,count:roster(r).length,updatedAt:now()}
+  let record={code:r.s.code,roomName:r.s.roomName||'Puffy Party',hostName:r.s.hostName||'',phase:r.s.phase,map:r.s.map,public:r.s.public,passProtected:Boolean(r.s.passProtected),jester:Boolean(r.s.jester),count:roster(r).length,maxPlayers:r.s.maxPlayers||MAX_PLAYERS,updatedAt:now()}
   r.meta=r.meta.then(()=>metadata.doc(r.id).set(record)).catch(log)
  }
 }
-function create(pub,map){
+function create(pub,map,opts={}){
+ const isPub=Boolean(pub)
+ const maxP=opts.maxPlayers===undefined?MAX_PLAYERS:Number(opts.maxPlayers)
+ check(Number.isInteger(maxP)&&maxP>=MIN_PLAYERS&&maxP<=MAX_PLAYERS,'Max players must be 3–10')
+ const roomName=validateRoomName(opts.roomName,isPub?'Public Party':'Private Party')
+ const rawPass=typeof opts.passkey==='string'?opts.passkey.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim():''
+ check(!(isPub&&rawPass),'Public rooms cannot have a passkey')
+ if(rawPass)check(rawPass.length>=4&&rawPass.length<=24,'Passkey must be 4–24 characters')
+ const passSecret=rawPass?(()=>{const salt=randomSalt();return {enabled:true,salt,hash:hashSecret(salt,rawPass)}})():{enabled:false,salt:'',hash:''}
  let code=''
  do{code=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(rooms.has(code))
  const id=randomUUID(),ref=rt.ref('ppLive/'+id)
- const r={s:{code,phase:'lobby',public:pub,map,players:{},jester:false},id,ref,a:{},retired:new Set(),meta:Promise.resolve(),seq:0,born:now()}
+ const r={s:{code,roomName,hostName:clean(opts.hostName||''),phase:'lobby',public:isPub,passProtected:passSecret.enabled,map,maxPlayers:maxP,players:{},jester:Boolean(opts.jester),matchKills:{},matchDeaths:{},acFlags:{},acLog:[]},id,ref,a:{},passSecret,retired:new Set(),meta:Promise.resolve(),seq:0,born:now()}
  rooms.set(code,r)
  ref.onDisconnect().remove().catch(log)
  return r
 }
 function add(r,p){
- const s=r.s,u=p.uid
- check(!members.has(u)&&s.phase==='lobby'&&roster(r).length<5,'Room full or already started')
+ const s=r.s,u=p.uid,cap=s.maxPlayers||MAX_PLAYERS
+ check(!members.has(u)&&s.phase==='lobby'&&roster(r).length<cap,'Room full or already started')
  s.players[u]={name:p.displayName,look:p.equippedItems,ready:false,connected:true,dead:false,x:0,z:0,yaw:0,anim:'idle'}
  r.a[u]={provider:p.provider,last:now()};members.set(u,r)
- if(!s.host)s.host=u
+ if(!s.host){s.host=u;s.hostName=p.displayName}
  publish(r,true)
 }
 function closeRoom(r){
@@ -795,7 +948,7 @@ function leave(r,u){
   p.dead=true;if(s.bodies)delete s.bodies[u];if(s.voted)delete s.voted[u];if(r.votes)delete r.votes[u]
  }
  if(!roster(r).some(v=>!r.a[v].left))return closeRoom(r)
- if(s.host===u)s.host=active(r)[0]||roster(r).find(v=>!r.a[v].left)
+ if(s.host===u){s.host=active(r)[0]||roster(r).find(v=>!r.a[v].left);s.hostName=s.players[s.host]?.name||s.hostName||''}
  victory(r)
  if(s.phase==='meeting'&&s.meetPhase==='voting'){
   const live=alive(r)
@@ -805,17 +958,23 @@ function leave(r,u){
 }
 const crew=a=>!['Imposter','Jester'].includes(a.role)
 function start(r){
- const s=r.s,us=roster(r),n=us.length
- check(n>=3&&n<=5&&us.every(u=>s.players[u].ready&&s.players[u].connected),'Everyone must be ready • 3–5 players')
- const roles=['Imposter','Doctor','Citizen','Reviver',s.jester?'Jester':'Citizen'].slice(0,n)
+ const s=r.s,us=roster(r),n=us.length,cap=s.maxPlayers||MAX_PLAYERS
+ check(n>=MIN_PLAYERS&&n<=cap&&us.every(u=>s.players[u].ready&&s.players[u].connected),'Everyone must be ready • 3–10 players')
+ const roles=dealRoles(n,Boolean(s.jester),randomInt)
  const assigned=dealMissions(s.map,us,randomInt)
- const t=now()
- Object.assign(s,{phase:'play',total:0,progress:0,started:t,matchRemaining:MATCH_DURATION_MS,playResumedAt:t,bodies:{},voted:{},playerDone:{},chat:[],dark:0,event:'',alarm:t+12000,round:1,meetPhase:'',meetMeta:null,voteResult:null})
+ const t=now(),playAt=t+REVEAL_MS
+ Object.assign(s,{phase:'play',total:0,progress:0,started:t,revealUntil:playAt,matchRemaining:MATCH_DURATION_MS,playResumedAt:playAt,bodies:{},voted:{},playerDone:{},chat:[],dark:0,event:'',jesterEjected:'',alarm:playAt+12000,round:1,meetPhase:'',meetMeta:null,voteResult:null,matchKills:{},matchDeaths:{},acFlags:{},acLog:[]})
  r.votes={};r.dirty?.clear()
+ const imposterUids=[]
  us.forEach((u,i)=>{
-  const a=r.a[u],role=roles.splice(randomInt(roles.length),1)[0]
+  const role=roles[i]
+  if(role==='Imposter')imposterUids.push(u)
+ })
+ us.forEach((u,i)=>{
+  const a=r.a[u],role=roles[i]
   const missions=assigned[u]||[]
-  Object.assign(a,{role,missions,done:[],carrying:null,lastVote:null,calls:1,next:t+12000,sabotage:t+15000,shield:0,revived:false})
+  const allies=role==='Imposter'?imposterUids.filter(v=>v!==u):[]
+  Object.assign(a,{role,allies,missions,done:[],carrying:null,lastVote:null,calls:1,next:playAt+12000,sabotage:playAt+15000,shield:0,guardedBy:'',guardedUntil:0,revived:false,clues:{},hackScan:null,acStrikes:0,acUntil:0,acLastStrike:0})
   if(crew(a)){s.total+=missions.length;s.playerDone[u]=0}
   spawn(r,u,i)
  })
@@ -827,8 +986,8 @@ function spawn(r,u,i){
  Object.assign(r.a[u],{moving:now(),credit:.65,challenge:null})
 }
 function secret(r,u){
- const {role,missions,done,carrying,lastVote,next,sabotage,calls,revived,shield}=r.a[u]
- return {role,missions:missions||[],done:done||[],carrying:carrying??null,lastVote:lastVote??null,next,sabotage,calls,revived,shield}
+ const {role,allies,missions,done,carrying,lastVote,next,sabotage,calls,revived,shield,guardedBy,guardedUntil,clues,hackScan}=r.a[u]
+ return {role,allies:allies||[],missions:missions||[],done:done||[],carrying:carrying??null,lastVote:lastVote??null,next,sabotage,calls,revived,shield,guardedBy:guardedBy||'',guardedUntil:guardedUntil||0,clues:clues||{},hackScan:hackScan||null}
 }
 function crewMissionStats(r,workers){
  let completed=0,total=0
@@ -846,9 +1005,10 @@ function crewMissionStats(r,workers){
 function victory(r){
  const s=r.s
  if(!['play','meeting'].includes(s.phase))return
- const us=alive(r),bad=us.filter(v=>r.a[v].role==='Imposter')
- if(!bad.length)return finish(r,'Crew','Imposter removed')
- if(us.length===1)return finish(r,'Imposter','Last player standing')
+ if(s.jesterEjected)return finish(r,'Jester',(s.players[s.jesterEjected]?.name||'Jester')+' tricked everyone!')
+ const us=alive(r),bad=us.filter(v=>r.a[v].role==='Imposter'),nonBad=us.filter(v=>r.a[v].role!=='Imposter')
+ if(!bad.length)return finish(r,'Crew','All Imposters removed')
+ if(!nonBad.length||(bad.length>=2&&bad.length>=nonBad.length))return finish(r,'Imposter',bad.length>=2?'Imposters hold the majority':'Last player standing')
  const workers=us.filter(v=>crew(r.a[v]))
  const stats=crewMissionStats(r,workers)
  s.progress=stats.completed
@@ -860,12 +1020,16 @@ function finish(r,winner,reason){
  if(s.phase==='end')return
  const us=roster(r),t=now()
  if(s.playResumedAt){s.matchRemaining=Math.max(0,(s.matchRemaining??MATCH_DURATION_MS)-Math.max(0,t-s.playResumedAt));s.playResumedAt=0}
+ const playTimeMs=Math.max(0,Math.min(660000,s.started?(t-s.started):0))
  Object.assign(s,{phase:'end',winner,reason,ended:t,roles:Object.fromEntries(us.map(u=>[u,r.a[u].role])),awards:{},saved:false,meetPhase:'',voteResult:s.voteResult||null})
  const records={}
  for(const u of us){
-  const a=r.a[u],won=!a.left&&(s.jesterEjected===u||(winner==='Crew'?a.role!=='Imposter':a.role===winner)),tasks=crew(a)?(a.done||[]).length:0
+  const a=r.a[u]
+  const won=!a.left&&(a.role==='Jester'?(winner==='Jester'&&s.jesterEjected===u):(winner==='Crew'?a.role!=='Imposter':(winner==='Imposter'&&a.role==='Imposter')))
+  const tasks=crew(a)?(a.done||[]).length:0
+  const kills=s.matchKills?.[u]||0,deaths=s.matchDeaths?.[u]||0
   const xp=a.left?0:20+tasks*5+(won?40:0)
-  records[u]={at:s.ended,role:a.role,map:s.map,won,winner,xp,tasks,abandoned:!!a.left}
+  records[u]={at:s.ended,role:a.role,map:s.map,won,winner,xp,tasks,kills,deaths,playTimeMs,abandoned:!!a.left}
   s.awards[u]=xp
  }
  r.dirty?.clear()
@@ -880,7 +1044,7 @@ function finish(r,winner,reason){
     return snaps.map((snap,i)=>{
      if(!snap.exists)return null
      const u=us[i],p=snap.data(),h=records[u],xp=(p.xp||0)+h.xp,level=1+Math.floor(xp/100)
-     const delta={xp,level,cosmetics:unlocks(level),totalMatches:(p.totalMatches||0)+1,wins:(p.wins||0)+Number(h.won),losses:(p.losses||0)+Number(!h.won),tasksCompleted:(p.tasksCompleted||0)+h.tasks,imposterWins:(p.imposterWins||0)+Number(h.won&&h.role==='Imposter'&&winner==='Imposter'),goodTeamWins:(p.goodTeamWins||0)+Number(h.won&&winner==='Crew'),achievements:[...new Set([...(p.achievements||[]),'First flight',...(h.won?['Winner']:[]),...(h.tasks>=4?['All systems go']:[])])]}
+     const delta={xp,level,cosmetics:unlocks(level),totalMatches:(p.totalMatches||0)+1,wins:(p.wins||0)+Number(h.won),losses:(p.losses||0)+Number(!h.won),tasksCompleted:(p.tasksCompleted||0)+h.tasks,imposterWins:(p.imposterWins||0)+Number(h.won&&h.role==='Imposter'&&winner==='Imposter'),goodTeamWins:(p.goodTeamWins||0)+Number(h.won&&winner==='Crew'),totalKills:(p.totalKills||0)+h.kills,totalDeaths:(p.totalDeaths||0)+h.deaths,totalPlayTimeMs:(p.totalPlayTimeMs||0)+h.playTimeMs,achievements:[...new Set([...(p.achievements||[]),'First flight',...(h.won?['Winner']:[]),...(h.tasks>=4?['All systems go']:[])])]}
      tx.update(refs[i],delta);tx.create(hist[i],h);return [u,delta]
     }).filter(Boolean)
    })
@@ -921,7 +1085,10 @@ function showResults(r){
  if(s.phase!=='meeting'||s.meetPhase!=='processing')return
  const vr=voteTarget(live,r.votes)
  const ejectedName=vr.ejected?s.players[vr.ejected]?.name:'Someone'
- vr.summary=vr.outcome==='ejected'?(ejectedName+' was voted out'):vr.outcome==='tie'?'Tie vote — no one was ejected':'No votes cast'
+ const wasImposter=Boolean(vr.ejected&&r.a[vr.ejected]?.role==='Imposter')
+ vr.ejectedName=vr.ejected?ejectedName:''
+ vr.wasImposter=wasImposter
+ vr.summary=vr.outcome==='ejected'?(ejectedName+' was '+(wasImposter?'an Imposter':'NOT an Imposter')):vr.outcome==='tie'?'Tie vote — nobody was ejected':'No votes cast — nobody was ejected'
  s.meetPhase='results'
  s.voteResult=vr
  s.until=t+MEET_RES_MS
@@ -930,9 +1097,16 @@ function showResults(r){
 function resolve(r){
  const s=r.s,t=now(),vr=s.voteResult||voteTarget(alive(r),r.votes)
  const top=vr.ejected,eject=Boolean(top&&s.players[top]&&!s.players[top].dead)
- s.event=vr.summary||(eject?s.players[top].name+' was voted out':'No one was voted out')
+ s.event=vr.summary||(eject?s.players[top].name+' was ejected':'Nobody was ejected')
  s.eventAt=t
- if(eject){s.players[top].dead=true;if(r.a[top].role==='Jester')s.jesterEjected=top}
+ if(eject){
+  s.players[top].dead=true
+  s.matchDeaths=s.matchDeaths||{};s.matchDeaths[top]=(s.matchDeaths[top]||0)+1
+  if(r.a[top].role==='Jester'){
+   s.jesterEjected=top
+   victory(r);publish(r);return
+  }
+ }
  s.phase='play';s.meetPhase='';s.round++;s.alarm=t+20000;s.chat=[];s.voted={};s.playResumedAt=t;r.dirty?.clear()
  roster(r).forEach((u,i)=>{spawn(r,u,i);r.a[u].lastVote=null;r.a[u].next=Math.max(r.a[u].next,t+10000)})
  victory(r);publish(r)
@@ -951,13 +1125,23 @@ function game(r,u,b){
  const near=(q,d)=>q&&inSight(s.map,p,q,d)
  if(op==='self')return secret(r,u)
  if(s.phase==='lobby'){
-  if(op!=='start'){check(t-(a.edit||0)>300,'Slow down');a.edit=t}
+  if(op!=='start'&&op!=='closeRoom'){check(t-(a.edit||0)>300,'Slow down');a.edit=t}
   if(op==='ready')p.ready=!p.ready
   else{
    check(s.host===u,'Only the host can do that')
    if(op==='start'){start(r);return}
+   if(op==='closeRoom'){closeRoom(r);return {closed:true}}
+   if(op==='kick'){
+    check(typeof target==='string'&&target!==u&&s.players[target]&&r.a[target]&&!r.a[target].left,'Player unavailable')
+    const kickedName=s.players[target].name||'Player'
+    s.event=kickedName+' was removed by the host';s.eventAt=t
+    leave(r,target);return
+   }
    check(op==='config'&&Number.isInteger(i)&&maps[i]&&typeof b.jester==='boolean')
-   s.map=i;s.jester=b.jester
+   const maxP=b.maxPlayers===undefined?(s.maxPlayers||MAX_PLAYERS):Number(b.maxPlayers)
+   const minCap=Math.max(MIN_PLAYERS,roster(r).length)
+   check(Number.isInteger(maxP)&&maxP>=minCap&&maxP<=MAX_PLAYERS,'Max players must be '+minCap+'–'+MAX_PLAYERS)
+   s.map=i;s.jester=b.jester;s.maxPlayers=maxP
    for(const k of roster(r))s.players[k].ready=false
   }
   publish(r,op==='config');return
@@ -979,6 +1163,10 @@ function game(r,u,b){
   publish(r);return secret(r,u)
  }
  check(s.phase==='play'&&b.round===s.round,'Round changed')
+ if(s.revealUntil&&t<s.revealUntil){
+  if(op==='move')return {correct:{x:p.x,z:p.z,yaw:p.yaw}}
+  check(false,'Role reveal in progress')
+ }
  if(op==='portal'){
   const trip=portalTrip(s.map,p,b.to,t,roster(r).sort().indexOf(u))
   check(trip,'Stand on a ready portal and choose another room')
@@ -989,8 +1177,18 @@ function game(r,u,b){
   return trip
  }
  if(op==='move'){
+  if(a.acUntil&&t<a.acUntil)return {correct:{x:p.x,z:p.z,yaw:p.yaw},cooldownUntil:a.acUntil}
   const {x,z,yaw}=b,d=dist(p,b),budget=Math.min(2.6,a.credit+(t-a.moving)*.0056)
-  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!accessible(s.map,b)||!clearMove(s.map,p,b))return {correct:{x:p.x,z:p.z,yaw:p.yaw}}
+  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!accessible(s.map,b)||!clearMove(s.map,p,b)){
+   a.acStrikes=(a.acStrikes||0)+1;a.acLastStrike=t
+   if(a.acStrikes>=3){
+    a.acUntil=t+(a.acStrikes>=6?10000:4000)
+    s.acFlags=s.acFlags||{};s.acFlags[u]={strikes:a.acStrikes,until:a.acUntil}
+    s.acLog=s.acLog||[];s.acLog.unshift({u,op:'move',reason:d>budget+.01?'speed':'solid',at:t});if(s.acLog.length>20)s.acLog.length=20
+   }
+   return {correct:{x:p.x,z:p.z,yaw:p.yaw},...(a.acUntil>t?{cooldownUntil:a.acUntil}:{})}
+  }
+  if(a.acStrikes>0&&t-(a.acLastStrike||0)>6000)a.acStrikes=Math.max(0,a.acStrikes-1)
   const anim=d>.01?'walk':'idle'
   const changed=d>.004||Math.abs(yaw-p.yaw)>.02||p.anim!==anim
   a.moving=t;a.credit=Math.max(0,budget-d)
@@ -1015,7 +1213,7 @@ function game(r,u,b){
    return ch
   }
   const c=a.challenge;a.challenge=null
-  check(c&&c.i===i&&c.round===s.round&&t-c.t>=(c.minMs||1800)&&t-c.t<120000,'Complete all mission steps carefully')
+  check(c&&c.i===i&&c.round===s.round&&t-c.t>=(c.minMs||1600)&&t-c.t<120000,'Complete all mission steps carefully')
   if(op==='stage'){
    check(isDelivery&&c.stage===0&&verifyChallengeAnswer(c,b.answer),'Retry the pickup step')
    a.carrying=i
@@ -1038,21 +1236,45 @@ function game(r,u,b){
   }else if(op==='dark'){
    check(a.role==='Imposter'&&t>=a.sabotage)
    s.dark=t+12000;a.sabotage=t+40000
+  }else if(op==='hack'){
+   check(a.role==='Hacker'&&t>=a.next,'Hack ability cooling down')
+   s.dark=0
+   a.next=t+30000
+   const counts={}
+   for(const v of alive(r)){
+    const zid=zoneAt(s.map,s.players[v])
+    const zname=maps[s.map][6].zones.find(z=>z.id===zid)?.name||'Corridor'
+    counts[zname]=(counts[zname]||0)+1
+   }
+   a.hackScan={at:t,rooms:Object.entries(counts).map(([name,count])=>({name,count}))}
   }else{
-   check(t>=a.next&&target!==u&&roster(r).includes(target))
+   check(t>=a.next&&target!==u&&roster(r).includes(target),'Ability unavailable or cooling down')
    const q=s.players[target],other=r.a[target]
    if(op==='revive'){
     check(a.role==='Reviver'&&!a.revived&&Object.hasOwn(s.bodies,target)&&near(s.bodies[target],3))
-    Object.assign(q,s.bodies[target],{dead:false});delete s.bodies[target];a.revived=true;other.shield=t+6000;victory(r)
+    Object.assign(q,s.bodies[target],{dead:false});delete s.bodies[target];a.revived=true;other.shield=t+6000;a.next=t+12000;victory(r)
    }else{
     check(!q.dead&&near(q,2.9),'Get closer to a living player')
     if(op==='protect'){
      check(a.role==='Doctor');other.shield=t+16000;a.next=t+28000
+    }else if(op==='guard'){
+     check(a.role==='Bodyguard');other.guardedBy=u;other.guardedUntil=t+25000;a.next=t+30000
+    }else if(op==='inspect'){
+     check(a.role==='Detective');a.next=t+24000
+     a.clues=a.clues||{};a.clues[target]={suspicious:other.role==='Imposter',at:t,round:s.round,name:q.name}
     }else{
-     check(op==='kill'&&a.role==='Imposter')
+     check(op==='kill'&&a.role==='Imposter'&&other.role!=='Imposter','Cannot target fellow Imposter')
      a.next=t+23000
      if(other.shield>t){other.shield=0;return {...secret(r,u),blocked:true}}
-     q.dead=true;other.challenge=null;s.bodies[target]={x:q.x,z:q.z};victory(r)
+     if(other.guardedUntil>t&&other.guardedBy&&s.players[other.guardedBy]&&!s.players[other.guardedBy].dead){
+      other.guardedUntil=0;other.guardedBy=''
+      s.event=q.name+' was saved by a Bodyguard!';s.eventAt=t
+      publish(r);return {...secret(r,u),blocked:true,bodyguardBlocked:true}
+     }
+     q.dead=true;other.challenge=null;s.bodies[target]={x:q.x,z:q.z}
+     s.matchKills=s.matchKills||{};s.matchKills[u]=(s.matchKills[u]||0)+1
+     s.matchDeaths=s.matchDeaths||{};s.matchDeaths[target]=(s.matchDeaths[target]||0)+1
+     victory(r)
     }
    }
   }
@@ -1085,15 +1307,43 @@ async function api(user,b){
   }
   return {displayName}
  }
+ if(op==='inspectCode'){
+  const code=typeof b.code==='string'?b.code.trim().toUpperCase():''
+  check(/^[A-HJ-NP-Z2-9]{6}$/.test(code),'Enter a valid 6-character room code')
+  const target=rooms.get(code)
+  check(target&&active(target).length,'Room not found or expired')
+  const ts=target.s
+  return {room:{roomId:target.id,code:ts.code,roomName:ts.roomName||'Puffy Party',hostName:ts.hostName||'',map:ts.map,count:roster(target).length,maxPlayers:ts.maxPlayers||MAX_PLAYERS,phase:ts.phase,public:ts.public,passProtected:Boolean(ts.passProtected),jester:Boolean(ts.jester)}}
+ }
  if(['public','create','join'].includes(op)){
   if(!r){
-   check(t-session.lastAction>1200,'Try again in a moment');session.lastAction=t
+   check(t-session.lastAction>900,'Try again in a moment');session.lastAction=t
    if(op==='join'){
     const code=typeof b.code==='string'?b.code.trim().toUpperCase():''
-    r=rooms.get(code);check(r&&!r.s.public&&active(r).length,'Private room unavailable')
+    const byId=typeof b.roomId==='string'?[...rooms.values()].find(x=>x.id===b.roomId):null
+    r=byId||(code?rooms.get(code):null)
+    check(r&&active(r).length,'Room not found or expired')
+    check(r.s.phase==='lobby','Match already started')
+    check(roster(r).length<(r.s.maxPlayers||MAX_PLAYERS),'Room is full')
+    if(r.passSecret?.enabled){
+     check(t>=(session.badPassUntil||0),'Too many wrong passkeys. Wait '+Math.ceil(((session.badPassUntil||0)-t)/1000)+'s')
+     const pass=typeof b.passkey==='string'?b.passkey.trim():''
+     if(!pass||hashSecret(r.passSecret.salt,pass)!==r.passSecret.hash){
+      session.badPass=(session.badPass||0)+1
+      if(session.badPass>=4){
+       const waitMs=session.badPass>=6?30000:session.badPass>=5?15000:5000
+       session.badPassUntil=t+waitMs
+      }
+      check(false,'Incorrect passkey')
+     }
+     session.badPass=0;session.badPassUntil=0
+    }
    }else if(op==='public'){
-    r=[...rooms.values()].find(x=>x.s.public&&x.s.phase==='lobby'&&roster(x).length<5&&active(x).length)||create(true,randomInt(maps.length))
-   }else{check(Number.isInteger(b.i)&&maps[b.i]);r=create(false,b.i)}
+    r=[...rooms.values()].find(x=>x.s.public&&x.s.phase==='lobby'&&roster(x).length<(x.s.maxPlayers||MAX_PLAYERS)&&active(x).length)||create(true,randomInt(maps.length),{hostName:p.displayName})
+   }else{
+    check(Number.isInteger(b.i)&&maps[b.i],'Choose a valid map')
+    r=create(Boolean(b.pub),b.i,{roomName:b.roomName,maxPlayers:b.maxPlayers,jester:b.jester,passkey:b.passkey,hostName:p.displayName})
+   }
    r.dirty??=new Set()
    add(r,p)
   }
@@ -1102,7 +1352,7 @@ async function api(user,b){
  check(r&&r.id===b.room,'Room expired')
  const a=r.a[u],q=r.s.players[u]
  a.last=t
- if(!q.connected){q.connected=true;if(!active(r).includes(r.s.host))r.s.host=u;publish(r)}
+ if(!q.connected){q.connected=true;if(!active(r).includes(r.s.host)){r.s.host=u;r.s.hostName=q.name}publish(r)}
  if(op==='ping')return {time:t}
  if(op==='leave')return leave(r,u)
  return game(r,u,b)
@@ -1278,20 +1528,43 @@ http.createServer(async(req,res)=>{
   }
   if(!useFirebase&&path==='/local/history'&&req.method==='GET'){
    const u=localTokens.get(bearer(req));check(u,'Authentication failed')
-   const docs=profiles.doc(u.uid).collection('history').list().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,10)
+   const docs=profiles.doc(u.uid).collection('history').list().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,12)
    res.end(JSON.stringify({docs}))
+   return
+  }
+  if(!useFirebase&&path==='/local/public'&&req.method==='GET'){
+   const u=localTokens.get(bearer(req));check(u,'Authentication failed')
+   const list=[...rooms.values()].filter(x=>x.s.public&&x.s.phase!=='end'&&active(x).length>0).map(x=>({
+    roomId:x.id,code:x.s.code,roomName:x.s.roomName||'Public Party',hostName:x.s.hostName||'',
+    map:x.s.map,count:roster(x).length,maxPlayers:x.s.maxPlayers||MAX_PLAYERS,
+    jester:Boolean(x.s.jester),phase:x.s.phase,updatedAt:x.born
+   })).sort((a,b)=>(b.count-a.count)||(b.updatedAt-a.updatedAt))
+   res.end(JSON.stringify({rooms:list}))
+   return
+  }
+  if(!useFirebase&&path==='/local/inspect'&&req.method==='POST'&&isJson(req)){
+   const u=localTokens.get(bearer(req));check(u,'Authentication failed')
+   const b=await readJson(req)
+   const code=typeof b.code==='string'?b.code.trim().toUpperCase():''
+   check(/^[A-HJ-NP-Z2-9]{6}$/.test(code),'Enter a valid 6-character room code')
+   const target=rooms.get(code)
+   check(target&&active(target).length,'Room not found or expired')
+   const ts=target.s
+   res.end(JSON.stringify({room:{roomId:target.id,code:ts.code,roomName:ts.roomName||'Puffy Party',hostName:ts.hostName||'',map:ts.map,count:roster(target).length,maxPlayers:ts.maxPlayers||MAX_PLAYERS,phase:ts.phase,public:ts.public,passProtected:Boolean(ts.passProtected),jester:Boolean(ts.jester)}}))
    return
   }
   if(!useFirebase&&path==='/local/ranks'&&req.method==='GET'){
    const u=localTokens.get(bearer(req));check(u,'Authentication failed')
    const by=url.searchParams.get('by')||'wins'
+   const limit=Math.min(100,Math.max(10,Number(url.searchParams.get('limit')||25)))
    check(['wins','totalMatches','xp','level','imposterWins','goodTeamWins','tasksCompleted'].includes(by),'Invalid rank category')
-   const rows=profiles.list().filter(p=>p&&p.nameSet&&(p.totalMatches||0)>0).map(p=>({
+   const all=profiles.list().filter(p=>p&&p.nameSet&&(p.totalMatches||0)>0).map(p=>({
     uid:p.uid,displayName:p.displayName,species:p.equippedItems?.species||0,color:p.equippedItems?.color||0,
     wins:p.wins||0,totalMatches:p.totalMatches||0,xp:p.xp||0,level:p.level||1,
     imposterWins:p.imposterWins||0,goodTeamWins:p.goodTeamWins||0,tasksCompleted:p.tasksCompleted||0
-   })).sort((a,b)=>(b[by]-a[by])||(b.xp-a.xp)).slice(0,12)
-   res.end(JSON.stringify({rows}))
+   })).sort((a,b)=>(b[by]-a[by])||(b.xp-a.xp))
+   const myIndex=all.findIndex(r=>r.uid===u.uid)
+   res.end(JSON.stringify({rows:all.slice(0,limit),total:all.length,myRank:myIndex>=0?myIndex+1:null}))
    return
   }
   if(!useFirebase&&path==='/local/presence'&&req.method==='POST'&&isJson(req)){

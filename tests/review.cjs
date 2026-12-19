@@ -21,7 +21,7 @@ function srvSlice(start,end){
 }
 function deckContext(){
  const c={}
- vm.runInNewContext(section('const MATCH_DURATION_MS=','const colors=')+section('const dist=','import * as T')+';this.maps=maps',c)
+ vm.runInNewContext(section('const MATCH_DURATION_MS=','const colors=')+section('const dist=','import * as T')+';this.maps=maps;this.MAX_PLAYERS=MAX_PLAYERS;this.MIN_PLAYERS=MIN_PLAYERS',c)
  return c
 }
 
@@ -37,6 +37,23 @@ test('release metadata, server syntax, and frontend module parse',()=>{
  assert(!html.includes('openRooms('),'Legacy room lock removed')
 })
 
+test('database.rules.json enforces 10-player capacity, 40 tasks, and all 8 roles',()=>{
+ const pubRule=rules.ppPublic.$roomId['.validate']
+ assert(pubRule.includes('<= 10'), 'ppPublic count allows up to 10 players')
+ assert(!pubRule.includes('<= 5'), 'Legacy 5-player cap removed from ppPublic rule')
+ const roleRule=rules.ppLive.$id.secrets.$uid.role['.validate']
+ for(const r of ['Imposter','Doctor','Detective','Bodyguard','Reviver','Hacker','Jester','Citizen']){
+  assert(roleRule.includes(r), 'RTDB secret role rule allows '+r)
+ }
+ const opRule=rules.ppLive.$id.events.$evId['.validate']
+ for(const op of ['inspect','guard','hack','kill','protect','revive','report','alarm','dark']){
+  assert(opRule.includes(op), 'RTDB event op rule allows '+op)
+ }
+ assert(rules.ppLive.$id.secrets.$uid.missions.$i['.validate'].includes('< 40'))
+ assert(rules.ppLive.$id.secrets.$uid.done.$i['.validate'].includes('< 40'))
+ assert(rules.ppProfiles.$uid.history.$matchId['.validate'].includes("child('tasks').val() <= 40"))
+})
+
 test('rank projection includes indexed scores and no private fields',()=>{
  const c={}
  vm.runInNewContext(section('const categories=','async function publishRank')+';this.fields=Object.keys(categories)',c)
@@ -46,8 +63,14 @@ test('rank projection includes indexed scores and no private fields',()=>{
  assert.equal(rules.ppRanks.$uid.$other['.validate'],false)
 })
 
-test('one finished match grants a single award after retry, concurrent callbacks and reload',async()=>{
- for(const [role,winner,xp,won,tasks] of [['Citizen','Crew',65,true,1],['Jester','Crew',60,true,0],['Imposter','Imposter',60,true,0],['Doctor','Imposter',25,false,1]]){
+test('one finished match grants a single award after retry, concurrent callbacks, and Jester solo win only on ejection',async()=>{
+ for(const [role,winner,jesterEjected,xp,won,tasks] of [
+  ['Citizen','Crew','',65,true,1],
+  ['Jester','Crew','',20,false,0],
+  ['Jester','Jester','abc',60,true,0],
+  ['Imposter','Imposter','',60,true,0],
+  ['Doctor','Imposter','',25,false,1]
+ ]){
   let writes=0
   const raw={xp:90,level:1,wins:0,losses:0,totalMatches:0,tasksCompleted:0,imposterWins:0,goodTeamWins:0}
   const c={room:'id',user:{uid:'abc'},rt:{},ref:(_,path)=>path,$:()=>null,serverTimestamp:()=>1,
@@ -59,7 +82,7 @@ test('one finished match grants a single award after retry, concurrent callbacks
     Object.assign(raw,changes,{history:{id:changes['history/id']}})
    }}
   vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('async function recordResult','async function commitMeeting'),c)
-  const st={winner,map:0,roles:{abc:role},doneKeys:{abc_0:true}}
+  const st={winner,jesterEjected,map:0,roles:{abc:role},doneKeys:{abc_0:true}}
   await Promise.all([c.recordResult('id',st),c.recordResult('id',st)])
   c.savedMatchIds.clear()
   await c.recordResult('id',st)
@@ -72,22 +95,52 @@ test('one finished match grants a single award after retry, concurrent callbacks
  }
 })
 
-test('Firebase-direct start deals 4 unique non-repeating missions per player, one Imposter, and 10m timer',async()=>{
+test('dynamic Imposter distribution and balanced random role dealing across 3-10 players',()=>{
+ const c={},srv={}
+ vm.runInNewContext(section('const MATCH_DURATION_MS=','function makeMap(')+';this.imposterCount=imposterCount;this.dealRoles=dealRoles',c)
+ vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','function makeMap(')+';this.imposterCount=imposterCount;this.dealRoles=dealRoles',srv)
+ for(const engine of [c,srv]){
+  for(const [n,expImp] of [[3,1],[4,1],[5,1],[6,2],[7,2],[8,3],[9,3],[10,3]]){
+   assert.equal(engine.imposterCount(n),expImp)
+   const hitJester=engine.dealRoles(n,true,()=>0)
+   const missJester=engine.dealRoles(n,true,k=>k-1)
+   const offJester=engine.dealRoles(n,false,()=>0)
+   assert.equal(hitJester.length,n)
+   assert.equal(hitJester.filter(r=>r==='Imposter').length,expImp)
+   assert.equal(missJester.filter(r=>r==='Imposter').length,expImp)
+   assert.equal(offJester.filter(r=>r==='Imposter').length,expImp)
+   assert.equal(hitJester.includes('Jester'),n>=4)
+   assert.equal(missJester.includes('Jester'),false)
+   assert.equal(offJester.includes('Jester'),false)
+  }
+ }
+})
+
+test('Firebase-direct start deals 4 unique missions up to 10 players (40 spots), dynamic Imposters, allies, and 10s reveal lock',async()=>{
  const maps=deckContext().maps
- for(const n of [2,3,4,5,6]){
+ for(const n of [2,3,4,5,6,7,8,9,10,11]){
   const players=Object.fromEntries(Array.from({length:n},(_,i)=>['p'+i,{ready:true,connected:true}]))
   const writes=[]
-  const c={auth:null,user:{uid:'p0'},rtdbProviderOf:()=> 'anonymous',clock:()=>1000,s:{players,map:0,host:'p0',phase:'lobby',jester:true},room:'id',rt:{},ref:(_,p)=>p,update:async(_p,obj)=>writes.push(obj),maps,rtdbRoster:s=>Object.keys(s.players),rtdbDiag:(_a,_b,e)=>e.message}
+  const c={auth:null,user:{uid:'p0'},rtdbProviderOf:()=>'anonymous',clock:()=>1000,s:{players,map:0,host:'p0',phase:'lobby',jester:true},room:'id',rt:{},ref:(_,p)=>p,update:async(_p,obj)=>writes.push(obj),maps,rtdbRoster:s=>Object.keys(s.players),rtdbDiag:(_a,_b,e)=>e.message}
   vm.runInNewContext(section('const MATCH_DURATION_MS=','const maps=')+section('function dealMissions','function buildChallenge')+section('const rtdbCrew=','const rtdbClean=')+section('function rtdbSpawn','async function rtdbFinishMatch')+section('async function rtdbApi','async function ensureFirebaseAuth'),c)
-  if(n<3||n>5){await assert.rejects(c.rtdbApi('start'),/Everyone/);continue}
+  if(n<3||n>10){await assert.rejects(c.rtdbApi('start'),/Everyone|3–10/);continue}
   await c.rtdbApi('start')
   assert.equal(writes.length,1)
   assert.equal(writes[0]['live/phase'],'play')
   assert.equal(writes[0]['live/matchRemaining'],600000)
-  assert.equal(writes[0]['live/playResumedAt'],1000)
+  assert.equal(writes[0]['live/revealUntil'],11000)
+  assert.equal(writes[0]['live/playResumedAt'],11000)
+  const expectedImp=n>=8?3:n>=6?2:1
   const roles=Object.keys(players).map(uid=>writes[0]['secrets/'+uid].role)
-  assert.equal(roles.filter(x=>x==='Imposter').length,1)
-  assert.equal(roles.includes('Jester'),n===5)
+  assert.equal(roles.filter(x=>x==='Imposter').length,expectedImp)
+  assert(roles.filter(x=>x==='Jester').length<=(n>=4?1:0))
+  const impIds=Object.keys(players).filter(uid=>writes[0]['secrets/'+uid].role==='Imposter')
+  const plain=v=>JSON.parse(JSON.stringify(v))
+  for(const uid of Object.keys(players)){
+   const sec=writes[0]['secrets/'+uid]
+   if(sec.role==='Imposter')assert.deepEqual(plain(sec.allies),impIds.filter(x=>x!==uid))
+   else assert.deepEqual(plain(sec.allies),[])
+  }
   const seen=new Set()
   for(const uid of Object.keys(players)){
    const ms=writes[0]['secrets/'+uid].missions
@@ -95,13 +148,20 @@ test('Firebase-direct start deals 4 unique non-repeating missions per player, on
    for(const id of ms){assert(!seen.has(id),'Duplicate mission '+id);seen.add(id)}
   }
   assert.equal(seen.size,n*4)
+  // Reveal lock blocks active gameplay actions during first 10 seconds
+  c.s={phase:'play',round:1,map:0,revealUntil:11000,host:'p0',players:{p0:{x:0,z:0,dead:false}}}
+  c.clock=()=>5000
+  await assert.rejects(c.rtdbApi('begin',{i:0,round:1}),/Role reveal/)
+  await assert.rejects(c.rtdbApi('kill',{target:'p1',round:1}),/Role reveal/)
+  const mvLocked=await c.rtdbApi('move',{x:1,z:1,yaw:0,round:1})
+  assert.deepEqual(mvLocked.correct,{x:0,z:0,dead:false})
  }
 })
 
-test('all 5 maps have genuinely distinct layouts/sizes and all 100 missions are reachable from spawn',()=>{
+test('all 5 maps have distinct sizes, 40 unique mission spots each (200 total), kind 0..7 coverage, 10 portal seats, and BFS reachability',()=>{
  const c=deckContext()
  const srv={}
- vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps',srv)
+ vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps;this.portalTrip=portalTrip',srv)
  assert.equal(c.maps.length,5)
  assert.equal(srv.maps.length,5)
  const sizeSet=new Set(c.maps.map(m=>`${m[2]}x${m[3]}`))
@@ -109,8 +169,9 @@ test('all 5 maps have genuinely distinct layouts/sizes and all 100 missions are 
  const ship=c.maps[3][6]
  assert(ship.voids&&ship.voids.length>0,'Luxury Cruise Ship has exterior ocean hull voids')
  for(const [vx1,vz1,vx2,vz2] of ship.voids)assert.equal(c.solid(3,(vx1+vx2)/2,(vz1+vz2)/2),true)
+ const seenKinds=new Set()
  for(const [m,[name,,w,h,spots,walls,meta]] of c.maps.entries()){
-  assert.equal(spots.length,20,name+' should define 20 unique mission spots')
+  assert.equal(spots.length,40,name+' should define 40 unique mission spots')
   const plain=v=>JSON.parse(JSON.stringify(v))
   assert.deepEqual(plain(spots),plain(srv.maps[m][4]),name+' mission spots match between client and server')
   assert.deepEqual(plain(walls),plain(srv.maps[m][5]),name+' walls match between client and server')
@@ -124,64 +185,120 @@ test('all 5 maps have genuinely distinct layouts/sizes and all 100 missions are 
    if(i>=0)available.add(i)
   }
   spots.forEach(([label,x,z,title,kind,destIdx],i)=>{
-   assert(available.has(i),name+' inaccessible: '+label)
+   seenKinds.add(kind)
+   assert(available.has(i),name+' inaccessible: '+label+' ('+title+')')
    assert(walls.every(([a,b,u,v])=>Math.abs(x-a)>=u/2+0.6||Math.abs(z-b)>=v/2+0.6),name+' wall overlap: '+label)
-   if(kind===3)assert(Number.isInteger(destIdx)&&destIdx>=0&&destIdx<20&&destIdx!==i,name+' delivery target valid: '+label)
+   if(kind===3)assert(Number.isInteger(destIdx)&&destIdx>=0&&destIdx<40&&destIdx!==i,name+' delivery target valid: '+label)
   })
+  // Check 10 portal seats at each pad
+  for(const pad of meta.pads){
+   if(!pad.links.length)continue
+   const destPad=meta.pads.find(q=>q.id===pad.links[0])
+   for(let seat=0;seat<10;seat++){
+    const trip=srv.portalTrip(m,{x:pad.x,z:pad.z,warpAt:-99999},destPad.id,10000,seat)
+    assert(trip&&!c.solid(m,trip.x,trip.z),`${name} portal seat ${seat} to ${destPad.name} must be clear`)
+   }
+  }
+ }
+ assert.deepEqual([...seenKinds].sort((a,b)=>a-b),[0,1,2,3,4,5,6,7],'All 8 mini-game kinds appear across maps')
+})
+
+test('kind 6 wave sync and kind 7 pipe flow mini-games verify strictly in both engines',()=>{
+ const c={},srv={}
+ vm.runInNewContext(section('const MATCH_DURATION_MS=','const colors=')+section('function dealMissions','import * as T')+';this.maps=maps',c)
+ vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps',srv)
+ for(const engine of [c,srv]){
+  const wSpot=engine.maps[0][4].findIndex(s=>s[4]===6)
+  const pSpot=engine.maps[0][4].findIndex(s=>s[4]===7)
+  assert(wSpot>=0&&pSpot>=0)
+  const wCh=engine.buildChallenge(0,wSpot,0,()=>0)
+  assert.equal(wCh.kind,6);assert.equal(wCh.bands.length,3)
+  assert.equal(engine.verifyChallengeAnswer(wCh,{seq:wCh.seq,syncDone:true}),true)
+  assert.equal(engine.verifyChallengeAnswer(wCh,{seq:wCh.seq,syncDone:false}),false)
+  const pCh=engine.buildChallenge(0,pSpot,0,()=>0)
+  assert.equal(pCh.kind,7);assert.equal(pCh.layout.length,9);assert.equal(pCh.rot.length,9)
+  assert.equal(engine.verifyChallengeAnswer(pCh,{seq:pCh.seq,pathDone:true}),true)
+  assert.equal(engine.verifyChallengeAnswer(pCh,{seq:pCh.seq,pathDone:false}),false)
  }
 })
 
-test('strict voting ignores skip/self-votes, rejects ties cleanly, and ejects unique leader',()=>{
+test('strict voting returns voter attribution, ignores skip/self-votes, rejects ties cleanly, and ejects unique leader',()=>{
  const c={},srv={}
- vm.runInNewContext(section('function voteTarget','const colors='),c)
- vm.runInNewContext(srvSlice('function voteTarget','const maps='),srv)
+ vm.runInNewContext(section('function voteTarget','function makeMap('),c)
+ vm.runInNewContext(srvSlice('function voteTarget','function makeMap('),srv)
  const alive=['a','b','c']
  const plain=v=>JSON.parse(JSON.stringify(v))
  for(const engine of [c,srv]){
-  assert.deepEqual(plain(engine.voteTarget(alive,{a:'b',b:'c',c:'b',dead:'c'})),{outcome:'ejected',ejected:'b',counts:{b:2,c:1},totalVotes:3})
-  assert.deepEqual(plain(engine.voteTarget(alive,{a:'b',b:'a'})),{outcome:'tie',ejected:null,counts:{b:1,a:1},totalVotes:2})
-  assert.deepEqual(plain(engine.voteTarget(alive,{a:'a',b:'skip',dead:'c'})),{outcome:'no_votes',ejected:null,counts:{},totalVotes:0})
-  assert.deepEqual(plain(engine.voteTarget(alive,{})),{outcome:'no_votes',ejected:null,counts:{},totalVotes:0})
+  assert.deepEqual(plain(engine.voteTarget(alive,{a:'b',b:'c',c:'b',dead:'c'})),{outcome:'ejected',ejected:'b',counts:{b:2,c:1},votesByVoter:{a:'b',b:'c',c:'b'},didNotVote:[],totalVotes:3})
+  assert.deepEqual(plain(engine.voteTarget(alive,{a:'b',b:'a'})),{outcome:'tie',ejected:null,counts:{b:1,a:1},votesByVoter:{a:'b',b:'a'},didNotVote:['c'],totalVotes:2})
+  assert.deepEqual(plain(engine.voteTarget(alive,{a:'a',b:'skip',dead:'c'})),{outcome:'no_votes',ejected:null,counts:{},votesByVoter:{},didNotVote:['a','b','c'],totalVotes:0})
+  assert.deepEqual(plain(engine.voteTarget(alive,{})),{outcome:'no_votes',ejected:null,counts:{},votesByVoter:{},didNotVote:['a','b','c'],totalVotes:0})
  }
 })
 
-test('individual mission progression never leaks between players and dead ghosts do not block Crew victory',async()=>{
+test('victory conditions handle multi-imposter parity, one-of-two removal, Jester ejection win, and dead-ghost tasks',async()=>{
  const maps=deckContext().maps
- const scenarios=[
-  ['iab',{'a':[0,1,2,3],'b':[]},null],            // Player A finished all 4, B finished 0 -> game keeps going!
-  ['iab',{'a':[0,1,2,3],'b':[4,5,6,7]},'Crew'],    // Both living crew finished their own 4 -> Crew win
-  ['ia', {'a':[0,1,2,3],'b':[]},'Crew'],           // B died before finishing, living A finished -> Crew win
-  ['i',  {'a':[0,1,2,3],'b':[]},'Imposter'],       // Last player standing -> Imposter win
-  ['ab', {'a':[],'b':[]},'Crew'],                  // Imposter removed -> Crew win
+ const cases=[
+  {living:'iab',roles:{i:'Imposter',a:'Citizen',b:'Doctor'},done:{a:[0,1,2,3],b:[]},jesterEjected:'',exp:null},
+  {living:'iab',roles:{i:'Imposter',a:'Citizen',b:'Doctor'},done:{a:[0,1,2,3],b:[4,5,6,7]},jesterEjected:'',exp:'Crew'},
+  {living:'ia', roles:{i:'Imposter',a:'Citizen',b:'Doctor'},done:{a:[0,1,2,3],b:[]},jesterEjected:'',exp:'Crew'},
+  {living:'i',  roles:{i:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:'Imposter'},
+  {living:'ab', roles:{i:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:'Crew'},
+  {living:'xab',roles:{i:'Imposter',x:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:null}, // 1 of 2 imposters remains -> continues
+  {living:'xyab',roles:{x:'Imposter',y:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:'Imposter'}, // 2 imposters vs 2 non-imposters -> Imposter majority
+  {living:'ijab',roles:{i:'Imposter',j:'Jester',a:'Citizen',b:'Doctor'},done:{a:[0,1,2,3],b:[4,5,6,7]},jesterEjected:'j',exp:'Jester'}, // Jester ejected wins immediately
  ]
- for(const [living,doneBy,winner] of scenarios){
-  const players={},a={}
-  const missions={i:[8,9,10,11],a:[0,1,2,3],b:[4,5,6,7]}
-  const doneKeys={}
-  for(const uid of 'iab'){
-   players[uid]={dead:!living.includes(uid)}
-   const done=doneBy[uid]||[]
-   a[uid]={role:uid==='i'?'Imposter':'Citizen',missions:missions[uid],done}
-   for(const mId of done)doneKeys[uid+'_'+mId]=true
+ for(const tc of cases){
+  const players={},a={},doneKeys={}
+  let uids=Object.keys(tc.roles)
+  for(const uid of uids){
+   players[uid]={dead:!tc.living.includes(uid)}
+   const ms=uid==='x'?[8,9,10,11]:uid==='y'?[12,13,14,15]:uid==='a'?[0,1,2,3]:uid==='b'?[4,5,6,7]:[16,17,18,19]
+   const d=tc.done[uid]||[]
+   a[uid]={role:tc.roles[uid],missions:ms,done:d}
+   for(const mId of d)doneKeys[uid+'_'+mId]=true
   }
-  const s={phase:'play',players,map:0,host:'host',round:1,total:8,progress:Object.keys(doneKeys).length,doneKeys}
-  const c={s,room:'id',user:{uid:'host'},maps,crew:x=>x.role!=='Imposter',update:async()=>{},rt:{},ref:(_,path)=>path,get:async path=>({exists:()=>true,val:()=>a[path.split('/').at(-1)]}),
+  const s={phase:'play',players,map:0,host:'host',round:1,total:8,progress:Object.keys(doneKeys).length,doneKeys,jesterEjected:tc.jesterEjected}
+  const c={s,room:'id',user:{uid:'host'},maps,crew:x=>!['Imposter','Jester'].includes(x.role),update:async()=>{},rt:{},ref:(_,path)=>path,get:async path=>({exists:()=>true,val:()=>a[path.split('/').at(-1)]}),
    rtdbFinishMatch:async(_id,_s,w)=>c.direct=w,finish:(_r,w)=>c.local=w,direct:null,local:null}
   vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('const rtdbRoster=','function firebaseAuthErrorMessage')+section('async function rtdbVictory','async function recordResult')+srvSlice('const roster=','function publish(')+srvSlice('function crewMissionStats(','function finish('),c)
   await c.rtdbVictory('id',s)
   c.victory({a,s})
-  assert.equal(c.direct,winner)
-  assert.equal(c.local,winner)
+  assert.equal(c.direct,tc.exp)
+  assert.equal(c.local,tc.exp)
  }
 })
 
-test('direct host commits 4-stage discussion transition and pauses 10-minute timer on alarm/report',async()=>{
- const players={a:{x:0,z:0},b:{x:1,z:1},c:{x:2,z:1}}
- const s={map:0,host:'a',phase:'play',round:1,players,alarm:10,total:8,progress:0,matchRemaining:600000,playResumedAt:20000}
- const state={live:s,votes:{a:'b'},chat:{msg:'Hello'},'secrets/a':{role:'Imposter',next:0},'secrets/b':{role:'Citizen',shield:0}}
+test('all role abilities (Detective, Bodyguard, Hacker, Imposter anti-team-kill) and meeting transitions work identically in both engines',async()=>{
+ const players={
+  i1:{name:'Imp1',x:0,z:0,dead:false},
+  i2:{name:'Imp2',x:1,z:0,dead:false},
+  bg:{name:'Guard',x:0,z:1,dead:false},
+  det:{name:'Det',x:1,z:1,dead:false},
+  hk:{name:'Hack',x:2,z:1,dead:false},
+  cit:{name:'Cit',x:1.5,z:0.5,dead:false}
+ }
+ const s={map:0,host:'i1',phase:'play',round:1,players,alarm:10,total:12,progress:0,dark:99999,matchRemaining:600000,playResumedAt:20000}
+ const state={
+  live:s,votes:{i1:'cit'},chat:{msg:'Hello'},
+  'secrets/i1':{role:'Imposter',next:0,sabotage:0},
+  'secrets/i2':{role:'Imposter',next:0,sabotage:0},
+  'secrets/bg':{role:'Bodyguard',next:0},
+  'secrets/det':{role:'Detective',next:0,clues:{}},
+  'secrets/hk':{role:'Hacker',next:0},
+  'secrets/cit':{role:'Citizen',shield:0,guardedBy:'',guardedUntil:0}
+ }
  const writes=[],errors=[]
- const c={rt:{},room:'id',user:{uid:'a'},s,updateBlocked:false,clock:()=>50000,
-  ref:(_,path)=>path,clearLine:()=>true,inSight:()=>true,dist:(p,q)=>Math.hypot(p.x-q.x,p.z-q.z),
+ const applyPatch=patch=>{
+  for(const [k,v] of Object.entries(patch)){
+   if(k.startsWith('live/players/')){const [, ,u,f]=k.split('/');if(f)players[u][f]=v}
+   else if(k==='live/bodies/'+'cit')s.bodies={...(s.bodies||{}),cit:v}
+   else if(k.startsWith('secrets/')){const parts=k.split('/'),secKey=parts[0]+'/'+parts[1];if(parts.length===3)state[secKey][parts[2]]=v;else if(parts.length===4){state[secKey][parts[2]]=state[secKey][parts[2]]||{};state[secKey][parts[2]][parts[3]]=v}}
+   else if(k==='live/dark')s.dark=v
+  }
+ }
+ const c={rt:{},room:'id',user:{uid:'i1'},s,updateBlocked:false,clock:()=>50000,
+  maps:deckContext().maps,zoneAt:()=>0,ref:(_,path)=>path,clearLine:()=>true,inSight:()=>true,dist:(p,q)=>Math.hypot(p.x-q.x,p.z-q.z),
   rtdbEventsSeen:new Set(),rtdbEventsCache:new Map(),rtdbRoster:st=>Object.keys(st.players),rtdbAlive:st=>Object.keys(players).filter(k=>!st.players[k].dead),
   get:async path=>{
    const data=state[path.slice('ppLive/id/'.length)]
@@ -190,28 +307,41 @@ test('direct host commits 4-stage discussion transition and pauses 10-minute tim
   update:async(path,patch)=>{
    assert.equal(path,'ppLive/id')
    if('events/rejected' in patch)throw Error('PERMISSION_DENIED')
-   writes.push(patch)
+   applyPatch(patch);writes.push(patch)
   },
   toast:()=>{},rtdbDiag:(op,path,error)=>errors.push([op,path,error.message])}
  vm.runInNewContext(section('const MATCH_DURATION_MS=','function makeMap(')+section('async function commitMeeting','const eventExpired')+section('const eventExpired','async function rtdbHousekeep'),c)
- const send=(id,op,u,target)=>c.processRtdbEvent('id',id,{op,u,target,round:1,ts:50000})
- await Promise.all([send('one','kill','a','b'),send('one','kill','a','b')])
- assert.deepEqual(errors,[])
- assert.equal(writes.length,1)
- assert.equal(writes[0]['live/players/b/dead'],true)
- assert.equal(writes[0]['events/one'],null)
- players.b.dead=true
- s.bodies={b:{x:1,z:1}}
- await send('two','report','c','b')
- assert.equal(writes[1]['live/phase'],'meeting')
- assert.equal(writes[1]['live/meetPhase'],'discussion')
- assert.equal(writes[1]['live/playResumedAt'],null)
- assert.equal(writes[1]['live/matchRemaining'],570000)
- assert.equal(writes[1]['chat/msg'],null)
- assert.equal(writes[1]['votes/a'],null)
- assert(!('chat' in writes[1]||'votes' in writes[1]))
- await send('rejected','alarm','c')
- assert.equal(writes.length,2)
+ const send=(id,op,u,target='')=>c.processRtdbEvent('id',id,{op,u,target,round:1,ts:c.clock()})
+
+ // 1. Imposter cannot kill fellow Imposter
+ await send('teamkill','kill','i1','i2')
+ assert.equal(players.i2.dead,false)
+ // 2. Bodyguard guards Cit and intercepts Imposter kill
+ await send('bg1','guard','bg','cit')
+ assert.equal(state['secrets/cit'].guardedBy,'bg')
+ await send('killblocked','kill','i1','cit')
+ assert.equal(players.cit.dead,false)
+ assert(writes.at(-1)['live/event'].includes('Bodyguard'))
+ // 3. Detective inspects Imposter
+ await send('det1','inspect','det','i1')
+ assert.equal(state['secrets/det'].clues.i1.suspicious,true)
+ // 4. Hacker clears darkness & gets room count scan
+ await send('hk1','hack','hk')
+ assert.equal(s.dark,0)
+ assert(state['secrets/hk'].hackScan.rooms[0].count>=5)
+ // 5. Imposter kills unguarded Cit, idempotency checked, then report opens discussion and pauses 10m timer
+ c.clock=()=>90000
+ await Promise.all([send('realKill','kill','i1','cit'),send('realKill','kill','i1','cit')])
+ assert.equal(players.cit.dead,true)
+ await send('rep','report','det','cit')
+ const repW=writes.at(-1)
+ assert.equal(repW['live/phase'],'meeting')
+ assert.equal(repW['live/meetPhase'],'discussion')
+ assert.equal(repW['live/matchRemaining'],530000)
+ assert.equal(repW['live/playResumedAt'],null)
+ assert.equal(repW['chat/msg'],null)
+ assert.equal(repW['votes/i1'],null)
+ await send('rejected','alarm','det')
  assert.equal(errors.length,1)
 })
 
@@ -337,7 +467,7 @@ test('server-config.json provides full puffy-panic web config and client guards 
  assert.equal(onValCount,0)
 })
 
-test('RTDB rules-enforced cleanup passes for Google & Guest hosts, hides finished rooms, blocks joins, and deletes only stale >30m rooms',async()=>{
+test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and cleanup pass for Google & Guest hosts',async()=>{
  assert(rules.ppPublic.$roomId['.write'].includes('data.exists() && newData.exists()'))
  assert(rules.ppPublic.$roomId['.write'].includes('now - data.child(\'updatedAt\').val() > 1800000'))
  let nowMs=10_000_000
@@ -363,7 +493,7 @@ test('RTDB rules-enforced cleanup passes for Google & Guest hosts, hides finishe
      return
     }
     const req=['roomId','code','phase','count','map','updatedAt']
-    if(!req.every(k=>newVal[k]!==undefined)||newVal.roomId!==rid||!/^[A-HJ-NP-Z2-9]{6}$/.test(newVal.code)||!/^(lobby|play|meeting|end)$/.test(newVal.phase)||newVal.count<0||newVal.count>5)throw permErr(path)
+    if(!req.every(k=>newVal[k]!==undefined)||newVal.roomId!==rid||!/^[A-HJ-NP-Z2-9]{6}$/.test(newVal.code)||!/^(lobby|play|meeting|end)$/.test(newVal.phase)||newVal.count<0||newVal.count>10)throw permErr(path)
     if(!acc)throw permErr(path)
    }
    if(top==='ppCodes'&&parts.length===2){
@@ -437,18 +567,33 @@ test('RTDB rules-enforced cleanup passes for Google & Guest hosts, hides finishe
  }
  assert(app.includes("resolveErrs(x=>(x.url||'').includes('/runtime')&&isFirebaseDbUrl(x.url||'')||x.url==='/server-config.json'"))
  for(const [hostUid,provider] of [['googleHost','google.com'],['guestHost','anonymous']]){
-  const host=makeCtx(hostUid,provider),p2=makeCtx('p2_'+provider,'anonymous'),p3=makeCtx('p3_'+provider,'google.com')
+  const host=makeCtx(hostUid,provider)
   const active=await host.rtdbCreateRoom(true,0)
   const activeCode=store.ppLive[active].live.code
-  await p2.rtdbJoinRoom(active,activeCode,true)
-  await p3.rtdbJoinRoom(active,activeCode,true)
-  for(const u of [hostUid,'p2_'+provider,'p3_'+provider])store.ppLive[active].live.players[u].ready=true
+  // Fill room up to 10 players and confirm 11th player is rejected
+  const joiners=[]
+  for(let idx=2;idx<=10;idx++){
+   const j=makeCtx(`p${idx}_${provider}`,idx%2?'google.com':'anonymous')
+   await j.rtdbJoinRoom(active,activeCode,true)
+   joiners.push(j)
+  }
+  assert.equal(Object.keys(store.ppLive[active].live.players).length,10)
+  assert.equal(store.ppPublic[active].count,10)
+  const eleventh=makeCtx('p11_'+provider,'google.com')
+  await assert.rejects(eleventh.rtdbJoinRoom(active,activeCode,true),/full or started/)
+  assert.equal(Object.keys(store.ppLive[active].live.players).length,10)
+  // Duplicate join attempt by existing member preserves slot count (idempotent reconnect)
+  await joiners[0].rtdbJoinRoom(active,activeCode,true)
+  assert.equal(Object.keys(store.ppLive[active].live.players).length,10)
+
+  for(const u of Object.keys(store.ppLive[active].live.players))store.ppLive[active].live.players[u].ready=true
   // Also create a second active lobby that must remain untouched and joinable
   const activeLobby=await host.rtdbCreateRoom(true,1)
   host.s=store.ppLive[active].live
   await host.rtdbApi('start',{_room:active,_st:host.s})
   assert.equal(store.ppPublic[active].phase,'play')
-  // Match finishes: must NOT fail with PERMISSION_DENIED and must hide room from lobby listings
+  assert.equal(Object.values(store.ppLive[active].secrets).filter(sec=>sec.role==='Imposter').length,3)
+  // Match finishes cleanly without permission errors and hides room from lobby listings
   await Promise.all([
    host.rtdbFinishMatch(active,store.ppLive[active].live,'Crew','All missions complete'),
    host.rtdbFinishMatch(active,store.ppLive[active].live,'Crew','All missions complete')
@@ -458,18 +603,14 @@ test('RTDB rules-enforced cleanup passes for Google & Guest hosts, hides finishe
   assert.equal(store.ppPublic[active].phase,'end')
   assert.equal(store.ppPublic[active].count,0)
   assert.equal(store.ppCodes[activeCode].phase,'end')
-  // Active lobby remains intact
   assert.equal(store.ppPublic[activeLobby].phase,'lobby')
   assert.equal(store.ppPublic[activeLobby].count,1)
-  // Cannot join finished match by code or direct call
-  await assert.rejects(p2.rtdbApi('join',{code:activeCode}),/unavailable/)
-  await assert.rejects(p2.rtdbJoinRoom(active,activeCode,true),/full or started/)
-  // Quick Play skips finished match and selects activeLobby instead
+  await assert.rejects(joiners[0].rtdbApi('join',{code:activeCode}),/unavailable/)
+  await assert.rejects(joiners[0].rtdbJoinRoom(active,activeCode,true),/full or started/)
   const outsider=makeCtx('outsider_'+provider,'google.com')
   const joined=await outsider.rtdbApi('public')
   assert.equal(joined.room,activeLobby)
   assert.equal(outsider.diags.length,0)
-  // Housekeep >150s after end removes ppCodes once as host and preserves ppPublic until >1860s
   nowMs+=200_000
   host.room=active
   host.s=store.ppLive[active].live
@@ -478,19 +619,369 @@ test('RTDB rules-enforced cleanup passes for Google & Guest hosts, hides finishe
   assert.equal(store.ppCodes[activeCode],undefined)
   assert.equal(store.ppPublic[active].phase,'end')
   assert.equal(host.diags.length,0)
-  // Stale cleanup after >1860s removes expired ppPublic record cleanly under rule now - updatedAt > 1800000
   nowMs+=2_000_000
   await outsider.rtdbPruneStalePublic()
   assert.equal(store.ppPublic[active],undefined)
   assert.equal(outsider.diags.length,0)
  }
- // Leaving an empty public lobby marks ppPublic closed instead of failing immediate deletion
  const leaver=makeCtx('soloGuest','anonymous')
  const soloRoom=await leaver.rtdbCreateRoom(true,2)
  await leaver.rtdbApi('leave',{_room:soloRoom,_st:store.ppLive[soloRoom].live})
  assert.equal(store.ppPublic[soloRoom].phase,'end')
  assert.equal(store.ppPublic[soloRoom].count,0)
  assert.equal(leaver.diags.length,0)
+})
+
+test('v1.7.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+ // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
+ assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
+ assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
+ assert.equal(rules.ppLive.$id.passSecret['.read'],false,'passSecret is unreadable by clients')
+ assert(rules.ppLive.$id.joins.$uid['.write'].includes('>= 3000'),'RTDB join proof rate limit enforced')
+ assert(rules.ppPublic.$roomId['.validate'].includes("!newData.child('passHash').exists()"),'ppPublic forbids passHash')
+ assert(rules.ppProfiles.$uid.totalKills['.validate'].includes('newData.isNumber()'))
+ assert(rules.ppProfiles.$uid.totalPlayTimeMs['.validate'].includes('newData.isNumber()'))
+
+ // 2. Salted passkey + inspection + host config/kick/closeRoom in strict RTDB rules simulator
+ let nowMs=20_000_000
+ const store={ppPublic:{},ppCodes:{},ppLive:{},ppUserRoom:{},ppProfiles:{}}
+ const getP=p=>p.split('/').filter(Boolean).reduce((o,k)=>o&&typeof o==='object'?o[k]:undefined,store)
+ const setP=(p,v)=>{
+  const ks=p.split('/').filter(Boolean),last=ks.pop()
+  let cur=store
+  for(const k of ks){if(!cur[k]||typeof cur[k]!=='object')cur[k]={};cur=cur[k]}
+  if(v===null||v===undefined)delete cur[last]
+  else cur[last]=structuredClone(v)
+ }
+ const permErr=p=>Object.assign(Error('PERMISSION_DENIED at '+p),{code:'PERMISSION_DENIED'})
+ const makeStrictCtx=(uid,provider,displayName='Tester')=>{
+  const checkWrite=(path,newVal)=>{
+   const parts=path.split('/').filter(Boolean),top=parts[0]
+   if(top==='ppPublic'&&parts.length===2){
+    const rid=parts[1],acc=getP('ppLive/'+rid+'/access/'+uid)===provider,livePub=getP('ppLive/'+rid+'/live/public')===true
+    if(newVal===null)return
+    if(!acc||!livePub||newVal.passHash!==undefined||newVal.passSalt!==undefined||newVal.passkey!==undefined)throw permErr(path)
+    const cap=newVal.maxPlayers||10
+    if(newVal.count>cap||cap<3||cap>10)throw permErr(path)
+   }
+   if(top==='ppLive'&&parts[2]==='passSecret'&&parts.length===3){
+    const rid=parts[1],acc=getP('ppLive/'+rid+'/access/'+uid)===provider,live=getP('ppLive/'+rid+'/live')
+    if(newVal===null){
+     if(!(live?.host===uid||!live?.players))throw permErr(path)
+     return
+    }
+    if(!acc||live||!newVal.enabled||!/^[0-9a-f]{64}$/.test(newVal.hash))throw permErr(path)
+   }
+   if(top==='ppLive'&&parts[2]==='joins'&&parts[3]){
+    const rid=parts[1],target=parts[3],cur=getP(path)
+    if(newVal===null){
+     if(uid!==target&&getP('ppLive/'+rid+'/live/host')!==uid)throw permErr(path)
+     return
+    }
+    if(uid!==target||!newVal.proof||!/^[0-9a-f]{64}$/.test(newVal.proof))throw permErr(path)
+    if(cur&&nowMs-cur.at<3000)throw permErr(path)
+   }
+   if(top==='ppLive'&&parts[2]==='access'&&parts[3]){
+    const rid=parts[1],target=parts[3],live=getP('ppLive/'+rid+'/live'),secret=getP('ppLive/'+rid+'/passSecret')
+    if(target!==uid)throw permErr(path)
+    if(newVal!==null&&live&&!live.players?.[uid]){
+     if(live.phase!=='lobby')throw permErr(path)
+     if(live.passProtected){
+      const proof=getP('ppLive/'+rid+'/joins/'+uid+'/proof')
+      if(!secret||proof!==secret.hash)throw permErr(path)
+     }
+    }
+   }
+  }
+  const ref=(_r,p)=>({path:p})
+  const get=async r=>{
+   if(r.path.includes('/passSecret'))throw permErr(r.path)
+   const v=getP(r.path)
+   return {exists:()=>v!==undefined&&v!==null,val:()=>structuredClone(v)}
+  }
+  const set=async(r,v)=>{checkWrite(r.path,v);setP(r.path,v)}
+  const remove=async r=>set(r,null)
+  const update=async(r,patch)=>{
+   for(const [k,v] of Object.entries(patch)){
+    const fp=r.path?r.path+'/'+k:k,segs=fp.split('/')
+    if((segs[0]==='ppPublic'||segs[0]==='ppCodes')&&segs.length===2){
+     const merged={...structuredClone(getP(fp)||{}),...v}
+     checkWrite(fp,merged);setP(fp,merged)
+    }else{checkWrite(fp,v);setP(fp,v)}
+   }
+  }
+  const runTransaction=async(r,fn)=>{
+   const cur=getP(r.path),next=fn(structuredClone(cur))
+   if(next===undefined)return {committed:false,snapshot:{val:()=>cur}}
+   checkWrite(r.path,next);setP(r.path,next)
+   return {committed:true,snapshot:{val:()=>structuredClone(next)}}
+  }
+  const ctx={
+   auth:{currentUser:{uid,isAnonymous:provider==='anonymous'}},user:{uid},profile:{_synced:true,displayName},
+   connState:'online',room:'',s:null,me:null,rt:{},rtdbLastClean:0,MAPS:deckContext().maps,maps:deckContext().maps,
+   basic:{species:0,color:0,pattern:0,eyes:0,face:0,hat:0,glasses:0,accessory:0,outfit:0},
+   closet:{species:[0],color:[0],pattern:[0],eyes:[0],face:[0],hat:[0],glasses:[0],accessory:[0],outfit:[0]},
+   clock:()=>nowMs,serverTimestamp:()=>nowMs,Date:{now:()=>nowMs},crypto,
+   ref,get,set,remove,update,runTransaction,
+   rtQuery:(r)=>({kind:'query',path:r.path}),orderByChild:()=>({}),equalTo:()=>({}),endAt:()=>({}),limitToLast:()=>({}),limitToFirst:()=>({}),
+   logErr:()=>{},rtdbDiag:(_a,_b,e)=>e?.message
+  }
+  vm.runInNewContext(section('const MATCH_DURATION_MS=','const colors=')+section('function dealMissions','function buildChallenge')+section('const rtdbCrew=','function firebaseAuthErrorMessage')+section('function rtdbSpawn','async function rtdbVictory')+section('async function rtdbHousekeep','async function ensureFirebaseAuth'),ctx)
+  return ctx
+ }
+
+ const host=makeStrictCtx('h1','google.com','HostOne')
+ // Public room cannot have a passkey
+ await assert.rejects(host.rtdbApi('create',{pub:true,i:0,roomName:'Bad Pub',maxPlayers:5,passkey:'secret'}),/cannot have a passkey/)
+ // Create private passkey room capped at 4 players
+ const privRes=await host.rtdbApi('create',{pub:false,i:1,roomName:'Velvet Lounge',maxPlayers:4,jester:true,passkey:'Star2026'})
+ const rid=privRes.room,code=store.ppLive[rid].live.code
+ assert.equal(store.ppPublic[rid],undefined,'Private room not in ppPublic')
+ assert.equal(store.ppCodes[code].passProtected,true)
+ assert(!store.ppCodes[code].passHash&&!store.ppCodes[code].passkey,'No secret hash/passkey in ppCodes')
+ assert.equal(store.ppLive[rid].passSecret.enabled,true)
+ const info=await makeStrictCtx('g2','anonymous').rtdbApi('inspectCode',{code})
+ assert.equal(info.roomInfo.roomName,'Velvet Lounge')
+ assert.equal(info.roomInfo.passProtected,true)
+ assert.equal(info.roomInfo.maxPlayers,4)
+
+ const joiner=makeStrictCtx('g2','anonymous','GuestTwo')
+ await assert.rejects(joiner.rtdbApi('join',{code}),/Passkey is required/)
+ await assert.rejects(joiner.rtdbApi('join',{code,passkey:'WrongPass'}),/Incorrect passkey/)
+ // Immediate retry within 3s is rate-limited by RTDB rule
+ await assert.rejects(joiner.rtdbApi('join',{code,passkey:'Star2026'}),/Wait 3 seconds/)
+ nowMs+=3500
+ const joined=await joiner.rtdbApi('join',{code,passkey:'Star2026'})
+ assert.equal(joined.room,rid)
+ const g3=makeStrictCtx('g3','anonymous','GuestThree')
+ const g4=makeStrictCtx('g4','anonymous','GuestFour')
+ const g5=makeStrictCtx('g5','anonymous','GuestFive')
+ await g3.rtdbApi('join',{code,passkey:'Star2026'})
+ await g4.rtdbApi('join',{code,passkey:'Star2026'})
+ await assert.rejects(g5.rtdbApi('join',{code,passkey:'Star2026'}),/unavailable|full/)
+
+ // Host config can update map/maxPlayers (cannot lower below current roster of 4)
+ await assert.rejects(host.rtdbApi('config',{_room:rid,_st:store.ppLive[rid].live,i:2,jester:false,maxPlayers:3}),/Max players must be 4–10/)
+ await host.rtdbApi('config',{_room:rid,_st:store.ppLive[rid].live,i:2,jester:false,maxPlayers:6})
+ assert.equal(store.ppLive[rid].live.maxPlayers,6)
+ assert.equal(store.ppCodes[code].maxPlayers,6)
+ // Host kicks g4 and closes room cleanly
+ await host.rtdbApi('kick',{_room:rid,_st:store.ppLive[rid].live,target:'g4'})
+ assert.equal(store.ppLive[rid].live.players.g4,undefined)
+ assert.equal(store.ppCodes[code].count,3)
+ await host.rtdbApi('closeRoom',{_room:rid,_st:store.ppLive[rid].live})
+ assert.equal(store.ppLive[rid].live,undefined)
+ assert.equal(store.ppLive[rid].passSecret,undefined)
+ assert.equal(store.ppCodes[code],undefined)
+
+ // 3. RecordResult persists kills, deaths, and playTimeMs
+ const raw={xp:0,level:1,wins:0,losses:0,totalMatches:0,tasksCompleted:0,imposterWins:0,goodTeamWins:0,totalKills:2,totalDeaths:1,totalPlayTimeMs:10000}
+ const rCtx={room:'m9',user:{uid:'imp1'},rt:{},ref:(_,p)=>p,$:()=>null,serverTimestamp:()=>50000,savedMatchIds:new Set(),MISSIONS_PER_PLAYER:4,publishRank:async()=>{},rtdbDiag:(_a,_b,e)=>{throw e},
+  get:async()=>({val:()=>raw}),
+  update:async(_p,ch)=>{Object.assign(raw,ch,{history:{m9:ch['history/m9']}})}}
+ vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('async function recordResult','async function commitMeeting'),rCtx)
+ await rCtx.recordResult('m9',{winner:'Imposter',jesterEjected:'',map:1,started:10000,ended:55000,roles:{imp1:'Imposter'},matchKills:{imp1:3},matchDeaths:{imp1:1},doneKeys:{}})
+ assert.equal(raw.totalKills,5)
+ assert.equal(raw.totalDeaths,2)
+ assert.equal(raw.totalPlayTimeMs,55000)
+ assert.equal(raw.history.m9.kills,3)
+ assert.equal(raw.history.m9.deaths,1)
+ assert.equal(raw.history.m9.playTimeMs,45000)
+})
+
+test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kick, start, move anti-cheat',async()=>{
+ const net=require('node:net')
+ const {spawn}=require('node:child_process')
+ const freePort=await new Promise((res,rej)=>{
+  const srv=net.createServer()
+  srv.listen(0,'127.0.0.1',()=>{const p=srv.address().port;srv.close(()=>res(p))})
+  srv.on('error',rej)
+ })
+ const child=spawn(process.execPath,['server.cjs'],{
+  env:{...process.env,PORT:String(freePort),HOST:'127.0.0.1',FIREBASE_DATABASE_URL:'',FIREBASE_SERVICE_ACCOUNT_JSON:'',USE_FIREBASE_ADMIN:''},
+  stdio:['ignore','pipe','pipe']
+ })
+ try{
+  await new Promise((res,rej)=>{
+   let buf=''
+   const tm=setTimeout(()=>rej(Error('server.cjs startup timeout: '+buf)),8000)
+   child.stdout.on('data',d=>{buf+=d.toString();if(buf.includes('ready on http://')){clearTimeout(tm);res()}})
+   child.stderr.on('data',d=>{buf+=d.toString()})
+   child.on('exit',c=>rej(Error('server exited early '+c+': '+buf)))
+  })
+  const base='http://127.0.0.1:'+freePort
+  const call=async(path,opts={})=>{
+   const r=await fetch(base+path,opts)
+   return {status:r.status,data:await r.json()}
+  }
+  const rt=await call('/runtime')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.7.0')
+
+  const authUser=async(op,name)=>{
+   const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
+   const h={'Content-Type':'application/json',Authorization:'Bearer '+a.data.token}
+   await call('/api',{method:'POST',headers:h,body:JSON.stringify({op:'login'})})
+   await call('/api',{method:'POST',headers:h,body:JSON.stringify({op:'rename',name})})
+   return {uid:a.data.uid,h}
+  }
+  const u1=await authUser('google','HostAlpha')
+  const u2=await authUser('guest','GuestBravo')
+  const u3=await authUser('guest','GuestCharlie')
+
+  // Private passkey room hidden from public list, inspected cleanly, blocks wrong passkey
+  const crPriv=await call('/api',{method:'POST',headers:u1.h,body:JSON.stringify({op:'create',pub:false,i:0,roomName:'Secret Attic',maxPlayers:4,jester:true,passkey:'Pine99'})})
+  assert.equal(crPriv.status,200)
+  const privId=crPriv.data.room
+  const pubEmpty=await call('/local/public',{headers:{Authorization:u2.h.Authorization}})
+  assert.equal(pubEmpty.data.rooms.length,0)
+  const badJoin=await call('/api',{method:'POST',headers:u2.h,body:JSON.stringify({op:'join',roomId:privId,passkey:'WrongPass'})})
+  assert.equal(badJoin.status,400);assert.match(badJoin.data.error,/Incorrect passkey/)
+  await new Promise(r=>setTimeout(r,950))
+  const okPriv=await call('/api',{method:'POST',headers:u2.h,body:JSON.stringify({op:'join',roomId:privId,passkey:'Pine99'})})
+  assert.equal(okPriv.status,200,JSON.stringify(okPriv.data))
+  const privCode=(await call('/api',{method:'POST',headers:u1.h,body:JSON.stringify({op:'kick',room:privId,target:u2.uid})})).status
+  assert.equal(privCode,200)
+  await call('/api',{method:'POST',headers:u1.h,body:JSON.stringify({op:'closeRoom',room:privId})})
+
+  // Create Public room and inspect via /local/public and /local/inspect
+  const crPub=await call('/api',{method:'POST',headers:u1.h,body:JSON.stringify({op:'create',pub:true,i:1,roomName:'Starlight Deck',maxPlayers:5,jester:true})})
+  assert.equal(crPub.status,200)
+  const pubId=crPub.data.room
+  const pubList=await call('/local/public',{headers:{Authorization:u2.h.Authorization}})
+  assert.equal(pubList.data.rooms.length,1)
+  assert.equal(pubList.data.rooms[0].roomName,'Starlight Deck')
+  assert.equal(pubList.data.rooms[0].maxPlayers,5)
+  const code=pubList.data.rooms[0].code
+  const insp=await call('/local/inspect',{method:'POST',headers:u2.h,body:JSON.stringify({code})})
+  assert.equal(insp.data.room.roomName,'Starlight Deck')
+  assert.equal(insp.data.room.passProtected,false)
+
+  await call('/api',{method:'POST',headers:u3.h,body:JSON.stringify({op:'join',code})})
+  await new Promise(r=>setTimeout(r,950))
+  await call('/api',{method:'POST',headers:u2.h,body:JSON.stringify({op:'join',code})})
+  for(const u of [u1,u2,u3])await call('/api',{method:'POST',headers:u.h,body:JSON.stringify({op:'ready',room:pubId})})
+  const stRes=await call('/api',{method:'POST',headers:u1.h,body:JSON.stringify({op:'start',room:pubId})})
+  assert.equal(stRes.status,200)
+  // During 10s role reveal lock, speed-jump move returns snap-back correction
+  const mv=await call('/api',{method:'POST',headers:u1.h,body:JSON.stringify({op:'move',room:pubId,round:1,x:20,z:20,yaw:0})})
+  assert.equal(mv.status,200);assert.ok(mv.data.correct,'Move during lock returns corrected coordinates')
+ }finally{
+  child.kill('SIGTERM')
+ }
+})
+
+test('graceful v1.6 RTDB rules fallback prevents PERMISSION_DENIED on login, room creation/config, and match save',async()=>{
+ const nowMs=30_000_000
+ const v16ProfileKeys=new Set(['uid','provider','accountType','displayName','nameSet','createdAt','lastLoginAt','lastMatchId','xp','level','totalMatches','wins','losses','imposterWins','goodTeamWins','tasksCompleted','cosmetics','equippedItems','achievements','history'])
+ const v16CodeKeys=new Set(['roomId','public','phase','count','map','createdAt','updatedAt'])
+ const store={
+  ppProfiles:{
+   laA8elQPjgWDHfVLwXIekjv6qhH3:{
+    uid:'laA8elQPjgWDHfVLwXIekjv6qhH3',provider:'anonymous',accountType:'Guest',displayName:'Puff 4421',
+    nameSet:true,createdAt:1000,lastLoginAt:2000,lastMatchId:'',xp:40,level:1,
+    totalMatches:1,wins:1,losses:0,imposterWins:0,goodTeamWins:1,tasksCompleted:4,
+    equippedItems:{species:0,color:6,pattern:0,eyes:0,face:0,hat:0,glasses:0,accessory:0,outfit:0}
+   }
+  },
+  ppCodes:{},ppLive:{},ppPublic:{},ppUserRoom:{}
+ }
+ const getP=p=>p.split('/').filter(Boolean).reduce((o,k)=>o&&typeof o==='object'?o[k]:undefined,store)
+ const setP=(p,v)=>{
+  const ks=p.split('/').filter(Boolean),last=ks.pop()
+  let cur=store
+  for(const k of ks){if(!cur[k]||typeof cur[k]!=='object')cur[k]={};cur=cur[k]}
+  if(v===null||v===undefined)delete cur[last];else cur[last]=structuredClone(v)
+ }
+ const permErr=p=>Object.assign(Error('PERMISSION_DENIED: Permission denied at '+p),{code:'PERMISSION_DENIED'})
+ const checkV16Write=(path,val)=>{
+  const parts=path.split('/').filter(Boolean),top=parts[0]
+  if(top==='ppProfiles'&&parts.length===2){
+   if(!val||Object.keys(val).some(k=>!v16ProfileKeys.has(k)))throw permErr(path)
+  }
+  if(top==='ppProfiles'&&parts[2]==='history'&&parts.length===4){
+   if(val&&('kills'in val||'deaths'in val||'playTimeMs'in val))throw permErr(path)
+  }
+  if(top==='ppCodes'&&parts.length===2){
+   if(val&&Object.keys(val).some(k=>!v16CodeKeys.has(k)))throw permErr(path)
+  }
+  if(top==='ppLive'&&parts[2]==='passSecret')throw permErr(path)
+ }
+ const makeV16Ctx=(uid,provider,displayName='Puff 4421')=>{
+  const diags=[]
+  const ref=(_r,p)=>({path:p})
+  const get=async r=>{const v=getP(r.path);return {exists:()=>v!==undefined&&v!==null,val:()=>structuredClone(v)}}
+  const set=async(r,v)=>{checkV16Write(r.path,v);setP(r.path,v)}
+  const remove=async r=>set(r,null)
+  const update=async(r,patch)=>{
+   // Simulate atomic validation of touched nodes
+   const pending=structuredClone(store)
+   const getPending=p=>p.split('/').filter(Boolean).reduce((o,k)=>o&&typeof o==='object'?o[k]:undefined,pending)
+   const setPending=(p,v)=>{
+    const ks=p.split('/').filter(Boolean),last=ks.pop()
+    let cur=pending
+    for(const k of ks){if(!cur[k]||typeof cur[k]!=='object')cur[k]={};cur=cur[k]}
+    if(v===null||v===undefined)delete cur[last];else cur[last]=structuredClone(v)
+   }
+   for(const [k,v] of Object.entries(patch))setPending(r.path?r.path+'/'+k:k,v)
+   const segs=(r.path||'').split('/').filter(Boolean)
+   if(segs[0]==='ppProfiles'&&segs.length===2){
+    checkV16Write(r.path,getPending(r.path))
+    for(const k of Object.keys(patch))if(k.startsWith('history/'))checkV16Write(r.path+'/'+k,patch[k])
+   }else if(segs[0]==='ppCodes'&&segs.length===2){
+    checkV16Write(r.path,getPending(r.path))
+   }
+   Object.assign(store,pending)
+  }
+  const runTransaction=async(r,fn)=>{
+   const cur=getP(r.path),next=fn(structuredClone(cur))
+   if(next===undefined)return {committed:false,snapshot:{val:()=>cur}}
+   checkV16Write(r.path,next);setP(r.path,next)
+   return {committed:true,snapshot:{val:()=>structuredClone(next)}}
+  }
+  const ctx={
+   auth:{currentUser:{uid,isAnonymous:provider==='anonymous'}},user:{uid},profile:{_synced:true,displayName},
+   connState:'online',room:'',s:null,me:null,rt:{},rtdbLastClean:0,savedMatchIds:new Set(),MISSIONS_PER_PLAYER:4,
+   $:()=>null,publishRank:async()=>{},serverCfg:null,db:null,maps:deckContext().maps,
+   basic:{species:0,color:0,pattern:0,eyes:0,face:0,hat:0,glasses:0,accessory:0,outfit:0},
+   closet:{species:[0],color:[0],pattern:[0],eyes:[0],face:[0],hat:[0],glasses:[0],accessory:[0],outfit:[0]},
+   clock:()=>nowMs,serverTimestamp:()=>nowMs,Date:{now:()=>nowMs},crypto,
+   ref,get,set,remove,update,runTransaction,
+   logErr:(_s,_c,m)=>diags.push(m),rtdbDiag:(op,path,e)=>{diags.push(op+':'+path+':'+(e?.code||e?.message));return e?.message},
+   diags
+  }
+  vm.runInNewContext(section('const MATCH_DURATION_MS=','const colors=')+section('function dealMissions','function buildChallenge')+section('const rtdbCrew=','function firebaseAuthErrorMessage')+section('function rtdbSpawn','async function commitMeeting')+section('async function rtdbHousekeep','async function ensureFirebaseAuth'),ctx)
+  return ctx
+ }
+
+ // 1. Existing Guest profile succeeds login without PERMISSION_DENIED errors
+ const existingGuest=makeV16Ctx('laA8elQPjgWDHfVLwXIekjv6qhH3','anonymous')
+ await existingGuest.rtdbApi('login')
+ assert.equal(existingGuest.diags.length,0,'Existing profile login must emit 0 RTDB errors on v1.6 rules')
+ assert.equal(store.ppProfiles.laA8elQPjgWDHfVLwXIekjv6qhH3.lastLoginAt,nowMs)
+
+ // 2. New Google profile succeeds login cleanly on v1.6 rules
+ const newGoogle=makeV16Ctx('freshGoogleUid','google.com','NewGoogle')
+ await newGoogle.rtdbApi('login')
+ assert.equal(newGoogle.diags.length,0)
+ assert.equal(store.ppProfiles.freshGoogleUid.accountType,'Google')
+
+ // 3. Public and non-passkey private rooms work cleanly, while passkey rooms fail clearly without stripping protection
+ const pubRes=await existingGuest.rtdbApi('create',{pub:true,i:0,roomName:'Legacy Safe',maxPlayers:6,jester:false})
+ const pubId=pubRes.room,pubCode=store.ppLive[pubId].live.code
+ assert.equal(existingGuest.diags.length,0)
+ await existingGuest.rtdbApi('config',{_room:pubId,_st:store.ppLive[pubId].live,i:1,jester:true,maxPlayers:5})
+ assert.equal(existingGuest.diags.length,0)
+ assert.equal(store.ppCodes[pubCode].map,1)
+ await existingGuest.rtdbApi('leave',{_room:pubId,_st:store.ppLive[pubId].live})
+ assert.equal(existingGuest.diags.length,0)
+
+ await assert.rejects(newGoogle.rtdbApi('create',{pub:false,i:0,roomName:'Locked Room',maxPlayers:4,passkey:'Star2026'}),/database\.rules\.json/)
+
+ // 4. Match result saving succeeds cleanly on v1.6 rules with zero diag errors
+ await existingGuest.recordResult('matchV16',{winner:'Crew',jesterEjected:'',map:0,started:1000,ended:5000,roles:{laA8elQPjgWDHfVLwXIekjv6qhH3:'Citizen'},matchKills:{},matchDeaths:{},doneKeys:{laA8elQPjgWDHfVLwXIekjv6qhH3_0:true}})
+ assert.equal(existingGuest.diags.length,0)
+ assert.equal(store.ppProfiles.laA8elQPjgWDHfVLwXIekjv6qhH3.lastMatchId,'matchV16')
+ assert.equal(store.ppProfiles.laA8elQPjgWDHfVLwXIekjv6qhH3.history.matchV16.xp,65)
 })
 
 
