@@ -1,0 +1,9 @@
+{
+  "currentVersion": "1.2.0",
+  "latestVersion": "1.2.0",
+  "minSupportedVersion": "1.2.0",
+  "mandatory": false,
+  "releaseNotes": "Added server health & diagnostics endpoints, exponential backoff reconnection, mandatory/optional update checks, live redacted Error Logs with copy & download, and FIREBASE_DATABASE_URL support.",
+  "updateUrl": "/",
+  "publishedAt": "2026-12-19T00:00:00Z"
+}

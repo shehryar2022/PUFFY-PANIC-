@@ -1,7 +1,16 @@
 // PUFFY PANIC | run a single authority process behind HTTPS.
 'use strict'
 const http=require('node:http'),fs=require('node:fs'),{randomInt,randomUUID}=require('node:crypto')
-const projectId=process.env.FIREBASE_PROJECT_ID||'puffy-panic',databaseURL=(process.env.DATABASE_URL||'').trim().replace(/\/+$/,'')
+const projectId=process.env.FIREBASE_PROJECT_ID||'puffy-panic',databaseURL=(process.env.FIREBASE_DATABASE_URL||process.env.DATABASE_URL||'').trim().replace(/\/+$/,'')
+const startedAt=Date.now()
+const redact=v=>String(v??'').replace(/Bearer\s+[A-Za-z0-9._-]+/gi,'Bearer [REDACTED]').replace(/(token|password|secret|apiKey|credential|authorization)=[^&\s"']+/gi,'$1=[REDACTED]').replace(/AIza[0-9A-Za-z_-]{20,}/g,'[REDACTED_KEY]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[REDACTED_EMAIL]').replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,'[REDACTED_JWT]').slice(0,1200)
+const serverLogs=[]
+const pushServerLog=(severity,category,message,err=null,component='server.cjs',meta={})=>{
+ const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts:new Date().toISOString(),severity,category,message:redact(message),component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(meta.url?{url:redact(meta.url)}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
+ serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
+}
+let versionInfo={currentVersion:'1.2.0',latestVersion:'1.2.0',minSupportedVersion:'1.2.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const useFirebase=hasFirebaseUrl&&Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS||process.env.USE_FIREBASE_ADMIN==='1')
 const firebaseConfig=useFirebase&&process.env.FIREBASE_API_KEY?{
@@ -108,9 +117,16 @@ function createLocalFirebase(){
 let admin
 if(useFirebase){
  admin=require('firebase-admin')
- admin.initializeApp({projectId,databaseURL})
+ try{
+  admin.initializeApp({projectId,databaseURL})
+  pushServerLog('info','firebase','Firebase Admin initialized for '+projectId+' ('+databaseURL+')')
+ }catch(e){
+  pushServerLog('critical','firebase','Firebase Admin initialization failed: '+(e?.code||e?.message),e)
+  throw e
+ }
 }else{
- console.log('Puffy Panic running in local in-memory mode (no DATABASE_URL/credentials configured)')
+ console.log('Puffy Panic running in local in-memory mode (no FIREBASE_DATABASE_URL/credentials configured)')
+ pushServerLog('warning','firebase','Running in local in-memory mode (no FIREBASE_DATABASE_URL/GOOGLE_APPLICATION_CREDENTIALS configured)')
  admin=createLocalFirebase()
 }
 const db=admin.firestore(),rt=admin.database(),profiles=db.collection('ppPlayers'),metadata=db.collection('ppRooms')
@@ -164,7 +180,7 @@ function validateName(raw){
  check(/^[A-Za-z0-9 ]+$/.test(name),'Use letters, numbers, and spaces only')
  return name
 }
-const log=e=>console.error('Firebase operation:',e.code||e.message)
+const log=e=>{pushServerLog('error','firebase',e?.code||e?.message||'Firebase operation error',e,'firebase');console.error('Firebase operation:',e.code||e.message)}
 async function login(user){
  const {uid,firebase:{sign_in_provider:provider}}=user,ref=profiles.doc(uid)
  check(!sessions.has(uid)||now()-sessions.get(uid).login>250,'Please reconnect in a moment')
@@ -521,10 +537,12 @@ setInterval(()=>{
 const icon=fs.readFileSync(__dirname+'/puff.png')
 const manifest=fs.readFileSync(__dirname+'/manifest.webmanifest')
 const small=fs.readFileSync(__dirname+'/small.png')
-const runtimePayload=JSON.stringify(useFirebase?{mode:'firebase',databaseURL,firebaseConfig}:{mode:'local',databaseURL:''})
-const files={'/sw.js':['application/javascript; charset=utf-8',worker],'/':['text/html; charset=utf-8',html],'/index.html':['text/html; charset=utf-8',html],'/runtime':['application/json; charset=utf-8',runtimePayload],'/puff.png':['image/png',icon],'/small.png':['image/png',small],'/manifest.webmanifest':['application/manifest+json; charset=utf-8',manifest]}
+const versionBuf=fs.existsSync(__dirname+'/version.json')?fs.readFileSync(__dirname+'/version.json'):Buffer.from(JSON.stringify(versionInfo))
+const runtimePayload=JSON.stringify(useFirebase?{mode:'firebase',databaseURL,firebaseConfig,version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion}:{mode:'local',databaseURL:'',version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion})
+const files={'/sw.js':['application/javascript; charset=utf-8',worker],'/':['text/html; charset=utf-8',html],'/index.html':['text/html; charset=utf-8',html],'/runtime':['application/json; charset=utf-8',runtimePayload],'/version.json':['application/json; charset=utf-8',versionBuf],'/puff.png':['image/png',icon],'/small.png':['image/png',small],'/manifest.webmanifest':['application/manifest+json; charset=utf-8',manifest]}
 const allowedOrigins=new Set(['https://puffy-panic.vercel.app',...(process.env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim().replace(/\/+$/,'')).filter(Boolean)])
 const isAllowedOrigin=o=>Boolean(o&&(allowedOrigins.has(o)||/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)))
+const isLoopback=addr=>addr==='127.0.0.1'||addr==='::1'||addr==='::ffff:127.0.0.1'
 const buckets=new Map()
 setInterval(()=>buckets.clear(),60000).unref()
 const readJson=async req=>{let body='';for await(const chunk of req){body+=chunk;check(body.length<4096)}return JSON.parse(body||'{}')}
@@ -544,6 +562,22 @@ http.createServer(async(req,res)=>{
  }
  if(req.method==='OPTIONS'){res.statusCode=isAllowedOrigin(origin)?204:403;res.end();return}
  const url=new URL(req.url,'http://localhost'),path=url.pathname
+ if((req.method==='GET'||req.method==='HEAD')&&path==='/health'){
+  const health=JSON.stringify({ok:true,version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion,mode:useFirebase?'firebase':'local',uptimeSec:Math.floor((Date.now()-startedAt)/1000),rooms:rooms.size,activePlayers:members.size,firebaseConfigured:useFirebase,firebaseUrl:hasFirebaseUrl?databaseURL:'',startedAt:new Date(startedAt).toISOString()})
+  res.setHeader('Content-Type','application/json; charset=utf-8')
+  if(req.method==='HEAD'){res.end();return}
+  res.end(health);return
+ }
+ if(req.method==='GET'&&path==='/diagnostics'){
+  res.setHeader('Content-Type','application/json; charset=utf-8')
+  let allowed=isLoopback(req.socket.remoteAddress||'')
+  if(!allowed){
+   try{await admin.auth().verifyIdToken(bearer(req));allowed=true}catch{}
+  }
+  if(!allowed){res.statusCode=401;res.end(JSON.stringify({error:'Authentication required for server diagnostics'}));return}
+  res.end(JSON.stringify({ok:true,version:versionInfo.currentVersion,mode:useFirebase?'firebase':'local',uptimeSec:Math.floor((Date.now()-startedAt)/1000),logs:serverLogs}))
+  return
+ }
  if((req.method==='GET'||req.method==='HEAD')&&Object.hasOwn(files,path)){let [mime,data]=files[path];res.setHeader('Content-Type',mime);if(path==='/sw.js')res.setHeader('Service-Worker-Allowed','/');if(req.method==='HEAD'){res.end();return}res.end(data);return}
  if(!useFirebase&&path==='/local/events'&&req.method==='GET'){
   const token=url.searchParams.get('token')||'',roomId=url.searchParams.get('room')||''
@@ -623,4 +657,4 @@ http.createServer(async(req,res)=>{
   const out=await api(user,b)
   res.end(JSON.stringify({time:now(),...out}))
  }catch(e){if(!e.expected)log(e);res.statusCode=400;res.end(JSON.stringify({error:e.expected?e.message:'Service unavailable. Retry shortly.'}))}
-}).on('error',e=>{console.error('Server listen failed:',e.code||e.message);process.exit(1)}).listen(Number(process.env.PORT||3000),process.env.HOST||'0.0.0.0',()=>{console.log('Puffy Panic authority ready on http://'+(process.env.HOST||'0.0.0.0')+':'+(process.env.PORT||3000))})
+}).on('error',e=>{pushServerLog('critical','server','Server listen failed: '+(e.code||e.message),e);console.error('Server listen failed:',e.code||e.message);process.exit(1)}).listen(Number(process.env.PORT||3000),process.env.HOST||'0.0.0.0',()=>{const msg='Puffy Panic authority v'+versionInfo.currentVersion+' ready on http://'+(process.env.HOST||'0.0.0.0')+':'+(process.env.PORT||3000)+' ('+(useFirebase?'firebase':'local')+')';pushServerLog('info','server',msg);console.log(msg)})

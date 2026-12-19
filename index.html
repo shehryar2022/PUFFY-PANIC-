@@ -101,6 +101,27 @@ body.no-particles #stars{display:none!important}
 .editName{padding:4px 8px;min-height:28px;border-radius:14px;box-shadow:none;background:#f3efff;margin-left:4px}.editName svg{width:15px;height:15px}
 .nameErr{color:#c9336e;font-size:13px;min-height:18px}
 @media(max-width:520px){.grid4{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+#connBar{margin:12px auto 0;max-width:354px;background:#fffcffeb;border:2px solid #f0b6cd;border-radius:20px;padding:10px 14px;font-size:13px;color:#5a336e;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;box-shadow:0 4px 12px #514c9920;pointer-events:auto}
+#connBar.connecting{border-color:#d5c7ff;color:#46377d}
+#connBar button{padding:7px 12px;min-height:32px;font-size:12px;border-radius:14px;box-shadow:0 3px #c5b9ee}
+#errBadge{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:12;padding:8px 13px;min-height:36px;border-radius:20px;background:linear-gradient(#ffafc7,#ff6d9f);color:#fff;font-size:12px;box-shadow:0 4px #c94474,0 8px 18px #3a206538;pointer-events:auto}
+body.mobile #errBadge{bottom:auto;top:max(62px,calc(env(safe-area-inset-top) + 48px));right:max(10px,env(safe-area-inset-right))}
+#logDrawer{position:fixed;top:0;right:0;bottom:0;width:min(96vw,470px);max-height:var(--vvh,100dvh);background:#fffcfffa;border-left:4px solid #fff;box-shadow:-12px 0 42px #2a185545;z-index:25;display:flex;flex-direction:column;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) 14px;pointer-events:auto;overflow:hidden}
+#logList{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;overscroll-behavior:contain}
+.logItem{background:#f5f0ff;border:2px solid #e6dcff;border-radius:18px;padding:10px 12px;font-size:12px;cursor:pointer;text-align:left}
+.logItem.sel{border-color:#7950df;background:#efe7ff}
+.logMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:#6d619b;margin-bottom:4px}
+.sev{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;text-transform:uppercase;color:#fff;background:#7553de}
+.sev-critical{background:#d42a68}.sev-error{background:#ef5d8a}.sev-warning{background:#e69b2f}.sev-info{background:#5a8de6}
+.logMsg{color:#3c2f6e;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}
+.logPre{user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;background:#261d4a;color:#f4efff;border-radius:12px;padding:9px;margin-top:8px;font:500 11px/1.4 ui-monospace,monospace;max-height:180px;overflow:auto}
+.logActions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.logActions button,.logTabs button{padding:8px 8px;min-height:34px;font-size:11px;border-radius:14px;box-shadow:0 3px #c5b9ee}
+.logFilters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.logFilters input,.logFilters select{padding:7px 10px;font-size:12px;border-radius:12px}
+.updMeta{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;font-size:13px}
+.updMeta .tile{padding:10px;text-align:center}
+@media(max-width:520px){#logDrawer{width:100vw;border-left:none}.logActions{grid-template-columns:repeat(2,1fr)}}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -291,7 +312,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 </head><body>
-<canvas id="world"></canvas><div id="stars"></div><div id="labels"></div><div id="shade"></div><main id="ui"></main><div id="pop"></div><div id="notice" role="status"></div>
+<canvas id="world"></canvas><div id="stars"></div><div id="labels"></div><div id="shade"></div><main id="ui"></main><div id="pop"></div><div id="notice" role="status"></div><button id="errBadge" data-do="logs" hidden aria-label="Open error logs"></button><aside id="logDrawer" hidden aria-label="Error logs"></aside>
 <script type="text/plain" id="worker">
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
@@ -363,7 +384,192 @@ opt.low=opt.preset==='low'
 let maxHz=60
 const isMobileUI=()=>opt.touchMode==='on'?true:opt.touchMode==='off'?false:(coarsePtr&&hasTouch&&(!finePtr||innerWidth<=900))
 const touch=hasTouch
-const apiBase=(()=>{try{const p=new URLSearchParams(location.search);if(p.has('server')){const q=(p.get('server')||'').trim().replace(/\/+$/,'');if(/^https?:\/\/[^/\s]+/i.test(q)){localStorage.setItem('ppServer',q);return q}if(!q)localStorage.removeItem('ppServer')}const s=(localStorage.getItem('ppServer')||'').trim().replace(/\/+$/,'');if(/^https?:\/\/[^/\s]+/i.test(s))return s}catch{}return ''})()
+const APP_VERSION='1.2.0'
+let apiBase=(()=>{try{const p=new URLSearchParams(location.search);if(p.has('server')){const q=(p.get('server')||'').trim().replace(/\/+$/,'');if(/^https?:\/\/[^/\s]+/i.test(q)){localStorage.setItem('ppServer',q);return q}if(!q)localStorage.removeItem('ppServer')}const s=(localStorage.getItem('ppServer')||'').trim().replace(/\/+$/,'');if(/^https?:\/\/[^/\s]+/i.test(s))return s}catch{}return ''})()
+const nativeFetch=window.fetch.bind(window)
+const redact=v=>String(v??'').replace(/Bearer\s+[A-Za-z0-9._-]+/gi,'Bearer [REDACTED]').replace(/(token|password|secret|apiKey|credential|authorization)=[^&\s"']+/gi,'$1=[REDACTED]').replace(/AIza[0-9A-Za-z_-]{20,}/g,'[REDACTED_KEY]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[REDACTED_EMAIL]').replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,'[REDACTED_JWT]').slice(0,1500)
+const safeUrl=raw=>{try{const u=new URL(raw,location.href);['token','key','apiKey','auth','secret','password'].forEach(k=>{if(u.searchParams.has(k))u.searchParams.set(k,'[REDACTED]')});return u.origin===location.origin?u.pathname+u.search:u.origin+u.pathname+u.search}catch{return redact(raw)}}
+let errLogs=[],srvLogs=[],srvLogMsg='',selectedLogId='',logTab='frontend',logFilterSev='all',logFilterCat='all',logSearch='',unreadErr=0
+try{const saved=JSON.parse(localStorage.ppErrLogs||'[]');if(Array.isArray(saved))errLogs=saved.slice(0,80)}catch{}
+const saveErrLogs=()=>{try{localStorage.ppErrLogs=JSON.stringify(errLogs.slice(0,80))}catch{}}
+function updateErrBadge(){
+ const b=$('errBadge');if(!b)return
+ const cnt=errLogs.filter(x=>x.state==='active'&&(x.severity==='critical'||x.severity==='error')).length
+ if(cnt>0){b.hidden=false;b.textContent='! '+cnt+(cnt===1?' error':' errors')}else b.hidden=true
+}
+function logErr(severity,category,message,meta={}){
+ const msg=redact(message||'Unknown error'),nowMs=Date.now()
+ const dup=errLogs[0]
+ if(dup&&dup.category===category&&dup.message===msg&&nowMs-(Date.parse(dup.ts)||0)<2000)return
+ const entry={id:'fe_'+nowMs+'_'+Math.random().toString(36).slice(2,6),ts:new Date(nowMs).toISOString(),severity,category,message:msg,version:APP_VERSION,component:meta.component||'app',sourceSide:'frontend',state:'active',...(meta.status?{status:meta.status}:{}),...(meta.url?{url:safeUrl(meta.url)}:{}),...(meta.source?{source:redact(meta.source)}:{}),...(meta.stack?{stack:redact(String(meta.stack).split('\n').slice(0,8).join('\n'))}:{})}
+ errLogs.unshift(entry);if(errLogs.length>80)errLogs.length=80
+ if(severity==='critical'||severity==='error')unreadErr++
+ saveErrLogs();updateErrBadge()
+ if(!$('logDrawer').hidden)renderLogs()
+}
+addEventListener('error',e=>{
+ if(e.target&&e.target!==window&&(e.target.src||e.target.href)){
+  const u=e.target.src||e.target.href
+  logErr('error','asset','Failed to load resource: '+(e.target.tagName||'ASSET'),{url:u,component:'dom'})
+  return
+ }
+ logErr('critical','js',e.message||'JavaScript runtime error',{source:(e.filename||'')+(e.lineno?':'+e.lineno+(e.colno?':'+e.colno:''):''),stack:e.error?.stack,component:'window'})
+},true)
+addEventListener('unhandledrejection',e=>{
+ const r=e.reason,msg=r?.message||String(r||'Unhandled promise rejection')
+ const cat=/auth|firebase/i.test(msg)?'firebase':/network|fetch|timeout/i.test(msg)?'network':'js'
+ logErr('error',cat,msg,{stack:r?.stack,component:'promise'})
+})
+const safeFetch=async(input,init)=>{
+ const urlStr=typeof input==='string'?input:input?.url||''
+ const isDiag=urlStr.includes('/diagnostics')
+ try{
+  const res=await nativeFetch(input,init)
+  if(!res.ok&&!isDiag){
+   const sev=res.status>=500?'critical':res.status===404||res.status===401||res.status===403?'error':'warning'
+   const cat=urlStr.includes('/runtime')||urlStr.includes('/health')?'server':urlStr.includes('/api')?'multiplayer':urlStr.includes('/version.json')?'update':'network'
+   logErr(sev,cat,'HTTP '+res.status+' '+res.statusText,{status:res.status,url:urlStr,component:'fetch'})
+  }
+  return res
+ }catch(err){
+  if(!isDiag&&err?.name!=='AbortError'){
+   logErr('error',urlStr.includes('/runtime')?'server':'network',err?.message||'Network request failed',{url:urlStr,component:'fetch',stack:err?.stack})
+  }else if(!isDiag&&err?.name==='AbortError'){
+   logErr('warning','network','Request timed out',{url:urlStr,component:'fetch'})
+  }
+  throw err
+ }
+}
+const cmpVer=(a,b)=>{const pa=String(a||'0').split('.').map(n=>parseInt(n,10)||0),pb=String(b||'0').split('.').map(n=>parseInt(n,10)||0);for(let i=0;i<Math.max(pa.length,pb.length);i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)<(pb[i]||0)?-1:1}return 0}
+let versionState={latestVersion:APP_VERSION,minSupportedVersion:APP_VERSION,mandatory:false,releaseNotes:'',updateUrl:'/'},updateBlocked=false,optionalUpdate=false,swReg=null,updBusy=false
+let connState='connecting',connMsg='Connecting to multiplayer server…',retryAttempt=0,retryTimer=null,runtimeMode='',initRunning=false
+function renderConnBar(){
+ const el=$('connBar');if(!el)return
+ if(connState==='online'&&!optionalUpdate){el.hidden=true;return}
+ el.hidden=false
+ el.className=connState==='connecting'?'connecting':''
+ if(connState==='outdated'){el.innerHTML='<span>Update required · v'+esc(versionState.minSupportedVersion)+'</span><button data-do="doUpdate" class="gold">Update</button>';return}
+ if(connState==='online'&&optionalUpdate){el.innerHTML='<span>Update v'+esc(versionState.latestVersion)+' available</span><button data-do="doUpdate" class="primary">Update</button>';return}
+ el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span>'+(connState==='connecting'?'':'<button data-do="retryConn" class="primary">Retry</button>')
+}
+function showUpdateScreen(failedMsg=''){
+ modal='update';releaseKeys()
+ const optOnly=!updateBlocked
+ pop.innerHTML='<div class="overlay"><div role="dialog" aria-label="Game update" class="card col"><div class="between"><h2>'+(updateBlocked?'Update required':'Update available')+'</h2>'+(optOnly?circle('close','close','Close'):'')+'</div><p>'+(updateBlocked?'This version of Puffy Panic is no longer supported. Update now to continue playing safely.':'A newer version of Puffy Panic is ready.')+'</p><div class="updMeta"><div class="tile"><small>Installed</small><div style="font:700 20px Bubble">v'+esc(APP_VERSION)+'</div></div><div class="tile"><small>'+(updateBlocked?'Required':'Latest')+'</small><div style="font:700 20px Bubble;color:var(--purple)">v'+esc(updateBlocked?versionState.minSupportedVersion:versionState.latestVersion)+'</div></div></div>'+(versionState.releaseNotes?'<div class="tile"><small>What changed</small><p style="font-size:13px;margin-top:4px">'+esc(versionState.releaseNotes)+'</p></div>':'')+(failedMsg?'<p class="nameErr">'+esc(failedMsg)+'</p>':'')+'<button data-do="doUpdate" class="gold">'+(failedMsg?'Retry update':'Update now')+'</button>'+(optOnly?'<button data-do="close">Later</button>':'')+'</div></div>'
+}
+async function performUpdate(){
+ if(updBusy)return;updBusy=true
+ const attemptKey='ppUpdateAttempt'
+ const target=versionState.latestVersion||versionState.minSupportedVersion||''
+ try{
+  if(!navigator.onLine)throw Error('You are offline. Reconnect to update.')
+  if(sessionStorage.getItem(attemptKey)===target){
+   sessionStorage.removeItem(attemptKey)
+   throw Error('The newest version did not load yet. Clear browser cache or try again shortly.')
+  }
+  if('caches' in window){
+   const keys=await caches.keys()
+   await Promise.all(keys.filter(k=>k.startsWith('pp-shell-')).map(k=>caches.delete(k)))
+  }
+  if(swReg){
+   await swReg.update().catch(()=>{})
+   swReg.waiting?.postMessage({type:'SKIP_WAITING'})
+  }
+  sessionStorage.setItem(attemptKey,target)
+  const next=new URL(versionState.updateUrl||'/',location.origin)
+  next.searchParams.set('_v',target)
+  next.searchParams.set('_r',String(Date.now()))
+  location.replace(next.pathname+next.search)
+ }catch(e){
+  updBusy=false
+  logErr('error','update','Update failed: '+e.message,{component:'updater'})
+  showUpdateScreen(e.message)
+ }
+}
+async function checkVersion(manual=false){
+ try{
+  const res=await nativeFetch('/version.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(6000)})
+  if(!res.ok)throw Error('Version check HTTP '+res.status)
+  const v=await res.json()
+  versionState={...versionState,...v}
+  try{if(cmpVer(APP_VERSION,v.minSupportedVersion)>=0)sessionStorage.removeItem('ppUpdateAttempt')}catch{}
+  updateBlocked=cmpVer(APP_VERSION,v.minSupportedVersion)<0
+  optionalUpdate=!updateBlocked&&cmpVer(APP_VERSION,v.latestVersion)<0
+  if(updateBlocked){connState='outdated';connMsg='Update required (v'+v.minSupportedVersion+')';showUpdateScreen()}
+  else if(manual&&optionalUpdate)showUpdateScreen()
+  else if(manual)toast('You are on the latest version (v'+APP_VERSION+')')
+  renderConnBar()
+ }catch(e){
+  if(manual)toast('Could not check updates: '+e.message)
+  logErr('warning','update','Version check skipped: '+e.message,{url:'/version.json',component:'updater'})
+ }
+}
+async function fetchServerLogs(){
+ if(!apiBase&&location.hostname.endsWith('.vercel.app')){srvLogs=[];srvLogMsg='No server.cjs host connected. Server logs require a reachable authority server.';return}
+ try{
+  const headers={};if(user)try{headers.Authorization='Bearer '+await user.getIdToken()}catch{}
+  const res=await nativeFetch(apiBase+'/diagnostics',{headers,cache:'no-store',signal:AbortSignal.timeout(6000)})
+  if(res.status===401){srvLogs=[];srvLogMsg='Sign in to view server diagnostics (or view from localhost).';return}
+  if(!res.ok){srvLogs=[];srvLogMsg='Server diagnostics unavailable (HTTP '+res.status+').';return}
+  const d=await res.json()
+  srvLogs=Array.isArray(d.logs)?d.logs:[]
+  srvLogMsg='Server v'+(d.version||'?')+' · '+(d.mode||'?')+' · uptime '+(d.uptimeSec||0)+'s'
+ }catch(e){
+  srvLogs=[];srvLogMsg='Server unreachable: '+redact(e.message)
+ }
+}
+function formatLogs(list,label){
+ const hdr=['PUFFY PANIC ERROR REPORT','Version: v'+APP_VERSION,'Generated: '+new Date().toISOString(),'Source: '+label,'Server mode: '+(runtimeMode||'unreachable'),'Connection: '+connState+(apiBase?' ('+safeUrl(apiBase)+')':' (same-origin)'),'Platform: '+(isMobileUI()?'Mobile':'Desktop')+' | '+navigator.userAgent,'Entries: '+list.length,'----------------------------------------']
+ const body=list.map((x,i)=>['#'+(i+1)+' ['+x.severity.toUpperCase()+'] ['+x.category+'] '+x.ts,'Message: '+x.message,'Component: '+x.component+' | State: '+(x.state||'active')+' | Version: v'+(x.version||APP_VERSION),x.status?'HTTP Status: '+x.status:'',x.url?'URL: '+x.url:'',x.source?'Source: '+x.source:'',x.stack?'Stack:\n'+x.stack:'',''].filter(Boolean).join('\n'))
+ return hdr.concat(body).join('\n')
+}
+async function copyText(txt,okMsg){
+ try{await navigator.clipboard.writeText(txt);toast(okMsg)}
+ catch{
+  const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select()
+  try{document.execCommand('copy');toast(okMsg)}catch{toast('Copy failed — use Download Report')}
+  ta.remove()
+ }
+}
+function downloadReport(){
+ const list=logTab==='server'?srvLogs:errLogs
+ const txt=formatLogs(list,logTab==='server'?'server.cjs':'frontend')
+ const blob=new Blob([txt],{type:'text/plain;charset=utf-8'})
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='puffy-panic-'+logTab+'-logs-v'+APP_VERSION+'.txt';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)
+ toast('Error report downloaded')
+}
+function renderLogs(){
+ const d=$('logDrawer');if(!d||d.hidden)return
+ const src=logTab==='server'?srvLogs:errLogs
+ const q=logSearch.trim().toLowerCase()
+ const filtered=src.filter(x=>(logFilterSev==='all'||x.severity===logFilterSev)&&(logFilterCat==='all'||x.category===logFilterCat)&&(!q||JSON.stringify(x).toLowerCase().includes(q)))
+ const cats=[...new Set([...errLogs,...srvLogs].map(x=>x.category))].sort()
+ d.innerHTML='<div class="between"><h3>Error logs</h3><div class="row" style="gap:6px"><small>v'+esc(APP_VERSION)+'</small>'+circle('closeLogs','close','Close')+'</div></div>'+
+ '<div class="row logTabs" style="gap:6px"><button data-do="logTab:frontend" class="grow '+(logTab==='frontend'?'primary':'')+'">Frontend ('+errLogs.length+')</button><button data-do="logTab:server" class="grow '+(logTab==='server'?'primary':'')+'">Server ('+srvLogs.length+')</button></div>'+
+ (logTab==='server'?'<small>'+esc(srvLogMsg||'Click Refresh to fetch server diagnostics.')+'</small>':'')+
+ '<div class="logFilters"><select id="lfSev"><option value="all">All severities</option>'+['critical','error','warning','info'].map(s=>'<option value="'+s+'" '+(logFilterSev===s?'selected':'')+'>'+s+'</option>').join('')+'</select><select id="lfCat"><option value="all">All categories</option>'+cats.map(c=>'<option value="'+esc(c)+'" '+(logFilterCat===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>'+
+ '<input id="lfSearch" placeholder="Search errors…" value="'+esc(logSearch)+'" style="padding:8px 12px;font-size:12px">'+
+ '<div class="logActions"><button data-do="copyAllLogs">Copy all</button><button data-do="copySelLog">Copy selected</button><button data-do="copyCritLogs">Copy critical</button><button data-do="dlLogs">Download</button><button data-do="refreshLogs" class="primary">Refresh</button><button data-do="clearLogs" class="rose">Clear</button></div>'+
+ '<div id="logList">'+(filtered.length?filtered.map(x=>'<div class="logItem '+(selectedLogId===x.id?'sel':'')+'" data-logid="'+esc(x.id)+'"><div class="logMeta"><span class="sev sev-'+esc(x.severity)+'">'+esc(x.severity)+'</span><span>'+esc(x.category)+'</span>'+(x.status?'<span>HTTP '+esc(x.status)+'</span>':'')+'<span>'+esc((x.ts||'').replace('T',' ').slice(0,19))+'</span></div><div class="logMsg">'+esc(x.message)+'</div>'+(selectedLogId===x.id?'<pre class="logPre">'+esc(formatLogs([x],x.sourceSide||logTab))+'</pre>':'')+'</div>').join(''):'<div class="tile" style="text-align:center"><small>No matching logs recorded.</small></div>')+'</div>'
+ $('lfSev').onchange=e=>{logFilterSev=e.target.value;renderLogs()}
+ $('lfCat').onchange=e=>{logFilterCat=e.target.value;renderLogs()}
+ $('lfSearch').oninput=e=>{logSearch=e.target.value;const pos=e.target.selectionStart;renderLogs();const el=$('lfSearch');if(el){el.focus();el.setSelectionRange(pos,pos)}}
+ d.querySelectorAll('.logItem').forEach(el=>{el.onclick=()=>{selectedLogId=selectedLogId===el.dataset.logid?'':el.dataset.logid;renderLogs()}})
+}
+async function openLogs(){
+ unreadErr=0;$('logDrawer').hidden=false;renderLogs()
+ await fetchServerLogs();if(!$('logDrawer').hidden)renderLogs()
+}
+function serverDialog(){
+ dialog('server','Server address','<p class="small">Connect this game to a running free-tier <b>server.cjs</b> authority host (leave blank to use the same origin).</p><form id="srvForm" class="col"><input id="srvInput" type="url" placeholder="https://your-server-host.example" value="'+esc(apiBase)+'"><div class="row"><button type="button" data-do="srvClear">Use same host</button><button type="submit" class="primary grow">Save & connect</button></div></form><div class="tile"><small>Status: <b>'+esc(connState)+'</b>'+(runtimeMode?' · Mode: '+esc(runtimeMode):'')+'<br>'+esc(connMsg)+'</small></div>')
+ $('srvForm').onsubmit=e=>{
+  e.preventDefault()
+  const v=$('srvInput').value.trim().replace(/\/+$/,'')
+  if(v&&!/^https?:\/\/[^/\s]+/i.test(v))return toast('Enter a valid http:// or https:// URL')
+  apiBase=v;try{v?localStorage.setItem('ppServer',v):localStorage.removeItem('ppServer')}catch{}
+  close();retryAttempt=0;connectServer(true)
+ }
+}
 function toast(msg){clearTimeout(toastTimer);$('notice').textContent=msg;toastTimer=setTimeout(()=>$('notice').textContent='',3500)}
 let audio
 function beep(f=550){
@@ -708,7 +914,8 @@ function title(page){
  const login=page==='login'
  ui.innerHTML=topbar(login?'<div class="pill">'+icon('people')+'3–5 players</div>':badge())+'<div id="hero">'+logo+'<div class="tag">Cute Looks. Dangerous Secrets.</div><div class="choices col">'+(login?
  btn('google',google+'CONTINUE WITH GOOGLE')+btn('guest','PLAY AS GUEST','ghost','primary'):
- btn('public','Quick play','play','gold')+'<div class="row">'+btn('create','Create','plus','grow primary')+btn('join','Join','people','grow')+'</div><div class="row">'+btn('closet','Closet','shirt','grow')+btn('stats','Stats','trophy','grow')+'</div>')+'</div>'+(login?'<div class="small">One imposter. Who’s hiding in the fluff?</div>':'')+'</div>'
+ btn('public','Quick play','play','gold')+'<div class="row">'+btn('create','Create','plus','grow primary')+btn('join','Join','people','grow')+'</div><div class="row">'+btn('closet','Closet','shirt','grow')+btn('stats','Stats','trophy','grow')+'</div>')+'</div><div id="connBar" hidden></div>'+(login?'<div class="small">One imposter. Who’s hiding in the fluff?</div>':'')+'</div>'
+ renderConnBar()
 }
 function nameDialog(first=false){
  const cur=profile?.displayName||''
@@ -765,7 +972,7 @@ function settings(){
  const isFull=!!document.fullscreenElement
  const isStandalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)
- dialog('settings','Settings','<label>Camera sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1" value="'+opt.sensitivity+'"></label>'+btn('gfx','Graphics · '+opt.preset.toUpperCase(),'star')+btn('sound','Sound · '+(opt.sound?'On':'Off'),opt.sound?'sound':'mute')+(document.fullscreenEnabled?btn('full',isFull?'Exit fullscreen':'Fullscreen','full'):'')+(user&&profile?btn('rename','Player name · '+esc(profile.displayName),'edit'):'')+(!isStandalone&&installEvent?btn('install','Install game','plus'):!isStandalone&&isIOS?btn('iosInstall','Install on iOS','plus'):'')+(room?btn('confirmLeave','Leave room','back','rose'):user?'<p class="small">'+esc(profile?.accountType||'Signed in')+' account</p>'+btn('logout','Sign out','back','rose'):''))
+ dialog('settings','Settings','<label>Camera sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1" value="'+opt.sensitivity+'"></label>'+btn('gfx','Graphics · '+opt.preset.toUpperCase(),'star')+btn('sound','Sound · '+(opt.sound?'On':'Off'),opt.sound?'sound':'mute')+btn('logs','Error logs'+(errLogs.length?' ('+errLogs.length+')':''),'flag')+btn('server','Server address · '+(connState==='online'?'Online':'Offline'),'people')+btn('checkUpd',(optionalUpdate?'Update available · v'+esc(versionState.latestVersion):'Version v'+esc(APP_VERSION)+' · Check updates'),'star')+(document.fullscreenEnabled?btn('full',isFull?'Exit fullscreen':'Fullscreen','full'):'')+(user&&profile?btn('rename','Player name · '+esc(profile.displayName),'edit'):'')+(!isStandalone&&installEvent?btn('install','Install game','plus'):!isStandalone&&isIOS?btn('iosInstall','Install on iOS','plus'):'')+(room?btn('confirmLeave','Leave room','back','rose'):user?'<p class="small">'+esc(profile?.accountType||'Signed in')+' account</p>'+btn('logout','Sign out','back','rose'):''))
  $('sens').oninput=e=>{opt.sensitivity=Number(e.target.value);remember()}
 }
 function remember(){try{localStorage.ppOptions=JSON.stringify(opt)}catch{}}
@@ -1149,9 +1356,10 @@ function frame(t){
  R.render(scene,cam)
 }
 async function api(op,fields={}){
+ if(updateBlocked)throw Error('Update required to continue playing.')
  if(!user)throw Error('Sign in first')
  const token=await user.getIdToken(),start=Date.now()
- const res=await fetch(apiBase+'/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({op,room,round,...fields}),signal:AbortSignal.timeout(12000)})
+ const res=await safeFetch(apiBase+'/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({op,room,round,...fields}),signal:AbortSignal.timeout(12000)})
  const data=await res.json()
  if(data.error)throw Error(data.error)
  if(op==='ping'||op==='login'||op==='self')offset=data.time-(Date.now()+start)/2
@@ -1213,9 +1421,25 @@ async function act(id){
  beep()
  switch(op){
   case 'google':case 'guest':
-   if(!auth||!rt)throw Error('Start the included server and check the database URL.')
+   if(updateBlocked)return showUpdateScreen()
+   if(!auth||!rt){connectServer(true);throw Error('Multiplayer authority server (server.cjs) is not reachable. Check the connection status below or set Server address in Settings.')}
    if(user)return signed(user)
-   return op==='google'?signInWithPopup(auth,new GoogleAuthProvider()):signInAnonymously(auth)
+   return (op==='google'?signInWithPopup(auth,new GoogleAuthProvider()):signInAnonymously(auth)).catch(e=>{logErr('error','auth',(op==='google'?'Google':'Guest')+' sign-in failed: '+(e?.code||e?.message),{component:'auth',stack:e?.stack});throw e})
+  case 'reconnect':if(user)return signed(user);return connectServer(true)
+  case 'retryConn':retryAttempt=0;return connectServer(true)
+  case 'logs':return openLogs()
+  case 'closeLogs':$('logDrawer').hidden=true;return
+  case 'logTab':logTab=x;selectedLogId='';renderLogs();if(x==='server'){await fetchServerLogs();renderLogs()}return
+  case 'copyAllLogs':return copyText(formatLogs(logTab==='server'?srvLogs:errLogs,logTab),'Copied '+(logTab==='server'?'server':'frontend')+' logs')
+  case 'copySelLog':{const src=logTab==='server'?srvLogs:errLogs,it=src.find(v=>v.id===selectedLogId)||src[0];return it?copyText(formatLogs([it],logTab),'Copied selected error'):toast('No error selected')}
+  case 'copyCritLogs':{const cr=(logTab==='server'?srvLogs:errLogs).filter(v=>v.severity==='critical'||v.severity==='error');return cr.length?copyText(formatLogs(cr,logTab),'Copied '+cr.length+' critical/error logs'):toast('No critical errors')}
+  case 'dlLogs':return downloadReport()
+  case 'refreshLogs':await fetchServerLogs();renderLogs();return toast('Logs refreshed')
+  case 'clearLogs':if(logTab==='frontend'){errLogs=[];saveErrLogs();updateErrBadge()}else srvLogs=[];selectedLogId='';renderLogs();return toast('Logs cleared')
+  case 'server':return serverDialog()
+  case 'srvClear':apiBase='';try{localStorage.removeItem('ppServer')}catch{};close();retryAttempt=0;return connectServer(true)
+  case 'checkUpd':return checkVersion(true)
+  case 'doUpdate':return performUpdate()
   case 'logout':
    if(user.isAnonymous)return dialog('logout','Leave this guest?','<p>Signing out ends access to this guest on this device. Google uses a separate account. Your progress cannot transfer.</p>'+btn('close','Keep playing','play','primary')+btn('signout','End guest session','','rose'))
   case 'signout':return signOut(auth)
@@ -1230,7 +1454,7 @@ async function act(id){
   case 'install':if(installEvent){await installEvent.prompt();installEvent=null}return settings()
   case 'iosInstall':return dialog('iosInstall','Install on iOS','<div class="tile"><p>1. Tap the <b>Share</b> button in Safari.</p><p>2. Scroll down and tap <b>Add to Home Screen</b>.</p></div>'+btn('settings','Back','back','primary'))
   case 'quality':opt.preset=opt.preset==='low'?'high':'low';Object.assign(opt,gfxPresets[opt.preset]);remember();applyGfx();return settings()
-  case 'close':if(modal==='exit'&&s?.phase==='meeting'){screen='';return meeting()}return close()
+  case 'close':if(updateBlocked)return;if(modal==='exit'&&s?.phase==='meeting'){screen='';return meeting()}return close()
   case 'stats':return stats()
   case 'home':return title('home')
   case 'closet':draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
@@ -1312,8 +1536,8 @@ async function signed(u){
      else if(profile.nameSet===false)nameDialog(true)
     }
    }else if(screen==='home'&&!modal&&!room)title('home')
-  },()=>toast('Cannot read profile. Check Firestore rules.'))
- }catch(e){dialog('retry','Connection paused','<p>'+esc(e.message)+'</p>'+btn('guest','Reconnect','play','primary')+btn('logout','Sign out','back'),false,true)}
+  },e=>{logErr('error','firebase','Cannot read profile: '+(e?.code||e?.message),{component:'firestore'});toast('Cannot read profile. Check Firestore rules.')})
+ }catch(e){logErr('error','server','Login sync failed: '+e.message,{component:'signed'});dialog('retry','Connection paused','<p>'+esc(e.message)+'</p>'+btn('reconnect','Reconnect','play','primary')+btn('logout','Sign out','back'),false,true)}
 }
 for(let i=0;i<50;i++){
  const el=document.createElement('i');el.className='spark';el.style.cssText='left:'+((i*43.7)%100)+'%;top:'+((i*17.36)%100)+'%;width:'+(5+i*13%18)+'px;animation-delay:-'+i*.28+'s';$('stars').append(el)
@@ -1360,7 +1584,7 @@ function setupLocalAdapter(){
  const postLocal=async(url,body)=>{
   const headers={'Content-Type':'application/json'}
   if(curToken)headers.Authorization='Bearer '+curToken
-  const res=await fetch(apiBase+url,{method:'POST',headers,body:JSON.stringify(body)})
+  const res=await safeFetch(apiBase+url,{method:'POST',headers,body:JSON.stringify(body)})
   const data=await res.json()
   if(data.error)throw Error(data.error)
   return data
@@ -1397,7 +1621,7 @@ function setupLocalAdapter(){
  orderBy=()=>null
  limit=()=>null
  getDocs=async()=>{
-  const res=await fetch(apiBase+'/local/history',{headers:{Authorization:'Bearer '+curToken}})
+  const res=await safeFetch(apiBase+'/local/history',{headers:{Authorization:'Bearer '+curToken}})
   const data=await res.json()
   return {docs:(data.docs||[]).map(d=>({data:()=>d}))}
  }
@@ -1440,32 +1664,64 @@ function setupLocalAdapter(){
  serverTimestamp=()=>Date.now()
  auth={local:true};db={local:true};rt={local:true}
 }
-async function init(){
- if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('/sw.js').catch(()=>{})
- if(location.protocol==='file:')throw Error('Open through the included server to play online.')
- const rtRes=await fetch(apiBase+'/runtime')
- const rtType=rtRes.headers.get('content-type')||''
- if(!rtRes.ok||!rtType.includes('application/json'))throw Error('Multiplayer authority server (server.cjs) is not reachable'+(apiBase?' at '+apiBase:' at this host. Pass ?server=https://<authority-host> to connect.'))
- const runtime=await rtRes.json()
- if(runtime.mode==='firebase'&&runtime.firebaseConfig?.apiKey&&runtime.databaseURL){
-  const [fApp,fAuth,fDb,fFs]=await Promise.all([
-   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
-   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),
-   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'),
-   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')
-  ])
-  ;({initializeApp}=fApp)
-  ;({getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}=fAuth)
-  ;({getDatabase,ref,onValue,onDisconnect,set,remove,serverTimestamp}=fDb)
-  ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
-  const app=initializeApp(runtime.firebaseConfig)
-  auth=getAuth(app);rt=getDatabase(app,runtime.databaseURL);db=getFirestore(app)
-  await setPersistence(auth,browserLocalPersistence)
-  onAuthStateChanged(auth,signed)
- }else{
-  setupLocalAdapter()
-  onAuthStateChanged(auth,signed)
- }
+async function connectServer(manual=false){
+ if(initRunning)return
+ initRunning=true
+ clearTimeout(retryTimer);retryTimer=null
+ connState='connecting';connMsg='Connecting to multiplayer server…';renderConnBar()
+ try{
+  if(location.protocol==='file:')throw Error('Open through the included server to play online.')
+  const rtRes=await safeFetch(apiBase+'/runtime',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+  const rtType=rtRes.headers.get('content-type')||''
+  if(!rtRes.ok||!rtType.includes('application/json'))throw Error('Multiplayer authority server (server.cjs) is not reachable'+(apiBase?' at '+apiBase:' at this host. Set Server address in Settings or pass ?server=https://<authority-host>.'))
+  const runtime=await rtRes.json()
+  if(runtime.minSupportedVersion&&cmpVer(APP_VERSION,runtime.minSupportedVersion)<0){
+   versionState.minSupportedVersion=runtime.minSupportedVersion
+   versionState.latestVersion=runtime.version||runtime.minSupportedVersion
+   updateBlocked=true;connState='outdated';connMsg='Update required (v'+runtime.minSupportedVersion+')';renderConnBar();showUpdateScreen();return
+  }
+  runtimeMode=runtime.mode||'local'
+  if(runtime.mode==='firebase'&&runtime.firebaseConfig?.apiKey&&runtime.databaseURL){
+   if(!auth||auth.local){
+    const [fApp,fAuth,fDb,fFs]=await Promise.all([
+     import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+     import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),
+     import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'),
+     import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')
+    ])
+    ;({initializeApp}=fApp)
+    ;({getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}=fAuth)
+    ;({getDatabase,ref,onValue,onDisconnect,set,remove,serverTimestamp}=fDb)
+    ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
+    const app=initializeApp(runtime.firebaseConfig)
+    auth=getAuth(app);rt=getDatabase(app,runtime.databaseURL);db=getFirestore(app)
+    await setPersistence(auth,browserLocalPersistence)
+    onAuthStateChanged(auth,signed)
+   }
+  }else if(!auth){
+   setupLocalAdapter()
+   onAuthStateChanged(auth,signed)
+  }
+  retryAttempt=0;connState='online';connMsg='Connected ('+runtimeMode+')';renderConnBar()
+  if(manual)toast('Connected to multiplayer server')
+  checkVersion(false)
+ }catch(e){
+  connState='offline';connMsg='Server unreachable'+(retryAttempt?' (retry '+retryAttempt+')':'')
+  renderConnBar()
+  logErr('error','server',e.message,{url:apiBase+'/runtime',component:'connectServer'})
+  if(manual||retryAttempt===0)toast('Online service unavailable · '+e.message)
+  const delays=[2000,4000,8000,15000,30000]
+  const delay=delays[Math.min(retryAttempt,delays.length-1)]
+  retryAttempt++
+  retryTimer=setTimeout(()=>connectServer(false),delay)
+ }finally{initRunning=false}
 }
-init().catch(e=>toast('Online service unavailable · '+e.message))
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ navigator.serviceWorker.register('/sw.js').then(r=>{swReg=r}).catch(e=>logErr('warning','pwa','Service worker registration failed: '+e.message,{url:'/sw.js',component:'pwa'}))
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkVersion(false);if(connState==='offline')connectServer(false)}})
+addEventListener('online',()=>{checkVersion(false);if(connState==='offline'){retryAttempt=0;connectServer(false)}})
+updateErrBadge()
+checkVersion(false)
+connectServer(false)
 </script></body></html>
