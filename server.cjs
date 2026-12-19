@@ -551,7 +551,26 @@ const manifest=fs.readFileSync(__dirname+'/manifest.webmanifest')
 const small=fs.readFileSync(__dirname+'/small.png')
 const versionBuf=fs.existsSync(__dirname+'/version.json')?fs.readFileSync(__dirname+'/version.json'):Buffer.from(JSON.stringify(versionInfo))
 const firebaseMeta={projectId,databaseURL:hasFirebaseUrl?databaseURL:'',rtdbConfigured:hasFirebaseUrl,adminConfigured:activeFirebase,webConfigPresent:Boolean(firebaseConfig)}
-const serverConfigPayload=JSON.stringify({authorityServerUrl:'',selfHosted:true,firebaseProjectId:projectId,firebaseDatabaseUrl:hasFirebaseUrl?databaseURL:'',transport:'sse+http'})
+let diskCfg=null
+try{diskCfg=JSON.parse(fs.readFileSync(__dirname+'/server-config.json','utf8'))}catch{}
+const diskWebCfg=diskCfg?.firebaseConfig&&diskCfg.firebaseConfig.apiKey&&diskCfg.firebaseConfig.appId?{
+ apiKey:String(diskCfg.firebaseConfig.apiKey),
+ authDomain:String(diskCfg.firebaseConfig.authDomain||projectId+'.firebaseapp.com'),
+ databaseURL:String(diskCfg.firebaseConfig.databaseURL||diskCfg.firebaseDatabaseUrl||databaseURL||'').replace(/\/+$/,''),
+ projectId:String(diskCfg.firebaseConfig.projectId||projectId),
+ storageBucket:String(diskCfg.firebaseConfig.storageBucket||projectId+'.firebasestorage.app'),
+ messagingSenderId:String(diskCfg.firebaseConfig.messagingSenderId||''),
+ appId:String(diskCfg.firebaseConfig.appId),
+ ...(diskCfg.firebaseConfig.measurementId?{measurementId:String(diskCfg.firebaseConfig.measurementId)}:{})
+}:null
+const serverConfigPayload=JSON.stringify(diskWebCfg?{
+ mode:'firebase-direct',
+ selfHosted:false,
+ firebaseProjectId:diskWebCfg.projectId,
+ firebaseDatabaseUrl:diskWebCfg.databaseURL,
+ firebaseConfig:diskWebCfg,
+ transport:'firebase-rtdb'
+}:{authorityServerUrl:'',selfHosted:true,firebaseProjectId:projectId,firebaseDatabaseUrl:hasFirebaseUrl?databaseURL:'',transport:'sse+http'})
 const runtimePayload=JSON.stringify(activeFirebase?{mode:'firebase',transport:'firebase-rtdb+http',databaseURL,firebaseConfig,firebase:firebaseMeta,version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion}:{mode:'local',transport:'sse+http',databaseURL:'',firebase:firebaseMeta,version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion})
 const files={'/sw.js':['application/javascript; charset=utf-8',worker],'/':['text/html; charset=utf-8',html],'/index.html':['text/html; charset=utf-8',html],'/server-config.json':['application/json; charset=utf-8',serverConfigPayload],'/runtime':['application/json; charset=utf-8',runtimePayload],'/version.json':['application/json; charset=utf-8',versionBuf],'/puff.png':['image/png',icon],'/small.png':['image/png',small],'/manifest.webmanifest':['application/manifest+json; charset=utf-8',manifest]}
 const allowedOrigins=new Set(['https://puffy-panic.vercel.app',...(process.env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim().replace(/\/+$/,'')).filter(Boolean)])
@@ -566,7 +585,7 @@ http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
  if(process.env.NODE_ENV==='production')res.setHeader('X-Frame-Options','SAMEORIGIN')
- res.setHeader('Referrer-Policy','no-referrer')
+ res.setHeader('Referrer-Policy','strict-origin-when-cross-origin')
  const origin=req.headers.origin||''
  if(isAllowedOrigin(origin)){
   res.setHeader('Access-Control-Allow-Origin',origin)

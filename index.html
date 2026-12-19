@@ -357,12 +357,13 @@ function clearLine(m,a,b,pad=.57){
 }
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-let initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence
+let initializeApp,getApps,getApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence
 let getDatabase,ref,get,update,onValue,onChildAdded,onDisconnect,set,remove,push,runTransaction,serverTimestamp,rtQuery,orderByChild,limitToLast
 let getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs
 const $=s=>document.getElementById(s),ui=$('ui'),pop=$('pop'),canvas=$('world'),tau=Math.PI*2,clock=()=>Date.now()+offset
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-let auth,db,rt,user,profile,legacyProfile=null,rtdbDirect=false,room='',s,me,offset=0,screen='',draft,tab='species',online={},stopRoom=[],stopProfile,modal='',actionKey='',task,toastTimer
+let auth,db,rt,fbApp=null,user,profile,legacyProfile=null,rtdbDirect=false,room='',s,me,offset=0,screen='',draft,tab='species',online={},stopRoom=[],stopProfile,modal='',actionKey='',task,toastTimer
+let authListenerBound=false,authReadyPromise=null,authState='idle',dbReady=false,rtdbConnSub=null,profileSyncState='',redirectChecked=false
 let localChallenge=null,lastChatAt=0,savedMatchIds=new Set(),rtdbEventsSeen=new Set(),rtdbHostBusy=false,rtdbRoomChat=[],rtdbLastClean=0
 const hasTouch=navigator.maxTouchPoints>0,coarsePtr=matchMedia('(pointer:coarse)').matches,finePtr=matchMedia('(pointer:fine)').matches
 const gfxPresets={
@@ -487,11 +488,12 @@ let connState='connecting',connMsg='Connecting to multiplayer server…',retryAt
 const RETRY_DELAYS=[3000,6000,12000,24000,45000,60000],MAX_AUTO_RETRIES=6,MIN_RETRY_GAP_MS=4000
 function renderConnBar(){
  const el=$('connBar');if(!el)return
- if(connState==='online'&&!optionalUpdate){el.hidden=true;return}
+ if(connState==='online'&&!optionalUpdate&&profileSyncState!=='offline'){el.hidden=true;return}
  el.hidden=false
  el.className=connState==='connecting'?'connecting':''
  if(connState==='outdated'){el.innerHTML='<span>Update required · v'+esc(versionState.minSupportedVersion)+'</span><button data-do="doUpdate" class="gold">Update</button>';return}
- if(connState==='online'&&optionalUpdate){el.innerHTML='<span>Update v'+esc(versionState.latestVersion)+' available</span><button data-do="doUpdate" class="primary">Update</button>';return}
+ if(connState==='online'&&optionalUpdate&&profileSyncState!=='offline'){el.innerHTML='<span>Update v'+esc(versionState.latestVersion)+' available</span><button data-do="doUpdate" class="primary">Update</button>';return}
+ if(profileSyncState==='offline'&&user){el.innerHTML='<span style="flex:1;min-width:0">Signed in · Multiplayer sync paused</span><button data-do="retryConn" class="primary">Retry</button>';return}
  if(connState==='unconfigured'){el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span>'+((rtdbDirect||serverCfg?.mode==='firebase-direct')?'<button data-do="logs" class="primary">Details</button>':'<button data-do="server" class="primary">Set server</button>');return}
  el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span>'+(connState==='connecting'?'':'<button data-do="retryConn" class="primary">Retry</button>')
 }
@@ -1018,9 +1020,10 @@ function settings(){
  const isFull=!!document.fullscreenElement
  const isStandalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)
- const connLabel=rtdbDirect?'Firebase RTDB · '+(connState==='online'?'Connected':connState==='unconfigured'?'Setup needed':'Offline'):'Server address · '+(connState==='online'?'Online':'Offline')
- const connBtn=rtdbDirect?btn('logs',connLabel,'people'):btn('server',connLabel,'people')
- dialog('settings','Settings','<label>Camera sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1" value="'+opt.sensitivity+'"></label>'+btn('gfx','Graphics · '+opt.preset.toUpperCase(),'star')+btn('sound','Sound · '+(opt.sound?'On':'Off'),opt.sound?'sound':'mute')+btn('logs','Error logs'+(errLogs.length?' ('+errLogs.length+')':''),'flag')+connBtn+btn('checkUpd',(optionalUpdate?'Update available · v'+esc(versionState.latestVersion):'Version v'+esc(APP_VERSION)+' · Check updates'),'star')+(document.fullscreenEnabled?btn('full',isFull?'Exit fullscreen':'Fullscreen','full'):'')+(user&&profile?btn('rename','Player name · '+esc(profile.displayName),'edit'):'')+(!isStandalone&&installEvent?btn('install','Install game','plus'):!isStandalone&&isIOS?btn('iosInstall','Install on iOS','plus'):'')+(room?btn('confirmLeave','Leave room','back','rose'):user?'<p class="small">'+esc(profile?.accountType||'Signed in')+' account</p>'+btn('logout','Sign out','back','rose'):''))
+ const connLabel=(rtdbDirect||serverCfg?.mode==='firebase-direct')?'Firebase RTDB · '+(connState==='online'?'Connected':connState==='unconfigured'?'Setup needed':'Offline'):'Server address · '+(connState==='online'?'Online':'Offline')
+ const connBtn=(rtdbDirect||serverCfg?.mode==='firebase-direct')?btn('logs',connLabel,'people'):btn('server',connLabel,'people')
+ const acctInfo=user?'<p class="small">'+esc(profile?.accountType||(user.isAnonymous?'Guest':'Google'))+' account'+(profile?._synced===false?' · Sync paused':'')+'</p>':''
+ dialog('settings','Settings','<label>Camera sensitivity <input id="sens" type="range" min=".3" max="2.5" step=".1" value="'+opt.sensitivity+'"></label>'+btn('gfx','Graphics · '+opt.preset.toUpperCase(),'star')+btn('sound','Sound · '+(opt.sound?'On':'Off'),opt.sound?'sound':'mute')+btn('logs','Error logs'+(errLogs.length?' ('+errLogs.length+')':''),'flag')+connBtn+(user&&profile?._synced===false?btn('retryConn','Retry multiplayer sync','play','primary'):'')+btn('checkUpd',(optionalUpdate?'Update available · v'+esc(versionState.latestVersion):'Version v'+esc(APP_VERSION)+' · Check updates'),'star')+(document.fullscreenEnabled?btn('full',isFull?'Exit fullscreen':'Fullscreen','full'):'')+(user&&profile?btn('rename','Player name · '+esc(profile.displayName),'edit'):'')+(!isStandalone&&installEvent?btn('install','Install game','plus'):!isStandalone&&isIOS?btn('iosInstall','Install on iOS','plus'):'')+(room?btn('confirmLeave','Leave room','back','rose'):user?acctInfo+btn('logout','Sign out','back','rose'):''))
  $('sens').oninput=e=>{opt.sensitivity=Number(e.target.value);remember()}
 }
 function remember(){try{localStorage.ppOptions=JSON.stringify(opt)}catch{}}
@@ -1049,12 +1052,14 @@ async function stats(){
   try{
    let rows=[]
    if(rtdbDirect){
+    if(!rt||profile?._synced===false){if($('history'))$('history').textContent='Multiplayer sync paused — tap Retry to load saved history';return}
     const hs=await get(rtQuery(ref(rt,'ppProfiles/'+user.uid+'/history'),orderByChild('at'),limitToLast(10)))
     if(hs.exists())rows=Object.values(hs.val()||{}).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,10)
     if(!rows.length&&db&&!db.local){
      try{const fq=await getDocs(query(collection(db,'ppPlayers',user.uid,'history'),orderBy('at','desc'),limit(10)));rows=fq.docs.map(d=>d.data())}catch{}
     }
    }else{
+    if(!db){if($('history'))$('history').textContent='Match history unavailable while offline';return}
     let q=await getDocs(query(collection(db,'ppPlayers',user.uid,'history'),orderBy('at','desc'),limit(10)))
     rows=q.docs.map(d=>d.data())
    }
@@ -1418,7 +1423,11 @@ function frame(t){
 async function api(op,fields={}){
  if(updateBlocked)throw Error('Update required to continue playing.')
  if(!user)throw Error('Sign in first')
- if(rtdbDirect)return rtdbApi(op,fields)
+ if(rtdbDirect){
+  if(!rt)throw Error('Multiplayer service is temporarily unavailable. Check your connection and tap Retry.')
+  return rtdbApi(op,fields)
+ }
+ if(!auth)throw Error('Multiplayer service is temporarily unavailable.')
  const token=await user.getIdToken(),start=Date.now()
  const res=await safeFetch(apiBase+'/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({op,room,round,...fields}),signal:AbortSignal.timeout(12000)})
  const data=await res.json()
@@ -1525,18 +1534,52 @@ async function act(id){
  if(op==='pad')return pad(i)
  beep()
  switch(op){
-  case 'google':case 'guest':
+  case 'google':case 'guest':{
    if(updateBlocked)return showUpdateScreen()
-   if(!auth||!rt){
-    if(rtdbDirect||serverCfg?.mode==='firebase-direct')throw Error('Add your public firebaseConfig (apiKey, messagingSenderId, appId) to server-config.json first.')
-    if(connState==='unconfigured'){serverDialog();throw Error('Set your authority server HTTPS URL first.')}
-    connectServer(true)
-    throw Error('Multiplayer service is not reachable. Check the connection status below.')
+   if(!auth){
+    try{await discoverServerConfig(AbortSignal.timeout(5000))}catch{}
+    const fc=serverCfg?.firebaseConfig||{}
+    if(fc.apiKey&&fc.appId){
+     try{await ensureFirebaseAuth(fc,serverCfg?.mode==='firebase-direct')}catch(e){
+      const msg=firebaseAuthErrorMessage(e,op)
+      logErr('error','auth','Firebase Auth init failed: '+(e?.code||e?.message),{component:'auth',stack:e?.stack})
+      throw Error(msg)
+     }
+    }
+   }
+   if(!auth){
+    if(serverCfg?.mode==='firebase-direct'||isStaticHost||serverCfg?.selfHosted===false){
+     const msg='Firebase web config is missing in server-config.json (apiKey, messagingSenderId, appId). Add your puffy-panic Web app values from Firebase Console — no external server needed.'
+     logErr('warning','firebase',msg,{url:'/server-config.json',component:'auth'})
+     throw Error(msg)
+    }
+    await connectServer(true)
+    if(!auth)throw Error('Sign-in service is not ready yet. Check the connection status below.')
    }
    if(user)return signed(user)
-   return (op==='google'?signInWithPopup(auth,new GoogleAuthProvider()):signInAnonymously(auth)).catch(e=>{logErr('error','auth',(op==='google'?'Google':'Guest')+' sign-in failed: '+(e?.code||e?.message),{component:'auth',stack:e?.stack});throw e})
+   try{
+    if(op==='google'){
+     const provider=new GoogleAuthProvider()
+     if(typeof provider.setCustomParameters==='function')provider.setCustomParameters({prompt:'select_account'})
+     try{
+      return await signInWithPopup(auth,provider)
+     }catch(pe){
+      if(typeof signInWithRedirect==='function'&&(pe?.code==='auth/popup-blocked'||pe?.code==='auth/operation-not-supported-in-this-environment')){
+       toast('Popup blocked. Redirecting to Google sign-in…')
+       return await signInWithRedirect(auth,provider)
+      }
+      throw pe
+     }
+    }
+    return await signInAnonymously(auth)
+   }catch(e){
+    const msg=firebaseAuthErrorMessage(e,op)
+    logErr('error','auth',(op==='google'?'Google':'Guest')+' sign-in failed: '+(e?.code||e?.message),{component:'auth',stack:e?.stack})
+    throw Error(msg)
+   }
+  }
   case 'reconnect':if(user)return signed(user);return connectServer(true)
-  case 'retryConn':retryAttempt=0;retriesPaused=false;return connectServer(true)
+  case 'retryConn':retryAttempt=0;retriesPaused=false;await connectServer(true);if(user&&profile?._synced===false)return signed(user);return
   case 'logs':return openLogs()
   case 'closeLogs':$('logDrawer').hidden=true;return
   case 'logTab':logTab=x;selectedLogId='';renderLogs();if(x==='server'){await fetchServerLogs();renderLogs()}return
@@ -1551,8 +1594,9 @@ async function act(id){
   case 'checkUpd':return checkVersion(true)
   case 'doUpdate':return performUpdate()
   case 'logout':
+   if(!user)return title('login')
    if(user.isAnonymous)return dialog('logout','Leave this guest?','<p>Signing out ends access to this guest on this device. Google uses a separate account. Your progress cannot transfer.</p>'+btn('close','Keep playing','play','primary')+btn('signout','End guest session','','rose'))
-  case 'signout':return signOut(auth)
+  case 'signout':if(auth)return signOut(auth);return title('login')
   case 'help':return info()
   case 'settings':return settings()
   case 'rename':return nameDialog(false)
@@ -1629,42 +1673,92 @@ document.addEventListener('click',async e=>{
  finally{if(lock){busy=false;el.disabled=false}}
 })
 async function signed(u){
- stopProfile?.();detach();user=u;profile=null;legacyProfile=null
+ stopProfile?.();stopProfile=null;detach();user=u;profile=null;legacyProfile=null;profileSyncState=''
  if(!u){if(screen!=='login')title('login');return}
+ const openFallbackLobby=(reason)=>{
+  if(user!==u)return
+  if(!profile){
+   profile=makeSessionProfile(u)
+   profileSyncState='offline'
+   title('home')
+  }
+  renderConnBar()
+  if(reason)toast(reason)
+ }
+ if(rtdbDirect){
+  if(!rt){
+   const dbUrl=serverCfg?.firebaseConfig?.databaseURL||serverCfg?.firebaseDatabaseUrl||''
+   if(fbApp&&dbUrl){
+    try{await ensureFirebaseDatabases(dbUrl)}catch{}
+   }
+  }
+  if(!rt){
+   logErr('warning','firebase','Signed in successfully, but Realtime Database is temporarily unavailable. Opened lobby without blocking.',{component:'signed'})
+   openFallbackLobby('Signed in · Multiplayer temporarily unavailable')
+   return
+  }
+  const waitTimer=setTimeout(()=>{if(user===u&&!profile)openFallbackLobby('Signed in · Syncing profile in background…')},2200)
+  try{
+   const result=await Promise.race([api('login'),new Promise((_,rej)=>setTimeout(()=>rej(Error('Database sync timed out')),6000))])
+   clearTimeout(waitTimer)
+   if(user!==u)return
+   stopProfile=onValue(ref(rt,'ppProfiles/'+u.uid),snap=>{
+    if(user!==u||!snap.exists())return
+    const raw=snap.val(),wasFirst=!profile||profile._synced===false
+    profile=enrichProfile(raw)
+    profile._synced=true
+    profileSyncState='synced'
+    renderConnBar()
+    if(wasFirst&&!room){
+     if(result?.room)watch(result.room)
+     else{
+      title('home')
+      const code=new URLSearchParams(location.search).get('join')
+      if(code){history.replaceState({},'','/');joinDialog(code)}
+      else if(profile.nameSet===false)nameDialog(true)
+     }
+    }else if(screen==='home'&&!modal&&!room)title('home')
+   },e=>{
+    logErr('error','firebase','Cannot read RTDB profile: '+(e?.code||e?.message),{component:'rtdb'})
+    openFallbackLobby('Signed in · Check Realtime Database rules to sync progress')
+   })
+  }catch(e){
+   clearTimeout(waitTimer)
+   logErr('warning','firebase','Login profile sync paused: '+e.message,{component:'signed'})
+   if(user===u&&profile?._synced===false){
+    openFallbackLobby()
+   }else{
+    openFallbackLobby('Signed in · Multiplayer sync paused')
+   }
+  }
+  return
+ }
  try{
   const result=await api('login')
   if(user!==u)return
-  if(rtdbDirect){
-   stopProfile=onValue(ref(rt,'ppProfiles/'+u.uid),snap=>{
-    if(user!==u||!snap.exists())return
-    const raw=snap.val(),first=!profile
-    profile=enrichProfile(raw)
-    if(first){
-     if(result.room)watch(result.room)
-     else{
-      title('home')
-      const code=new URLSearchParams(location.search).get('join')
-      if(code){history.replaceState({},'','/');joinDialog(code)}
-      else if(profile.nameSet===false)nameDialog(true)
-     }
-    }else if(screen==='home'&&!modal&&!room)title('home')
-   },e=>{logErr('error','firebase','Cannot read RTDB profile: '+(e?.code||e?.message),{component:'rtdb'});toast('Cannot read profile. Check Realtime Database rules.')})
-  }else{
-   stopProfile=onSnapshot(doc(db,'ppPlayers',u.uid),snap=>{
-    if(user!==u||!snap.exists())return
-    let first=!profile;profile=snap.data()
-    if(first){
-     if(result.room)watch(result.room)
-     else{
-      title('home')
-      const code=new URLSearchParams(location.search).get('join')
-      if(code){history.replaceState({},'','/');joinDialog(code)}
-      else if(profile.nameSet===false)nameDialog(true)
-     }
-    }else if(screen==='home'&&!modal&&!room)title('home')
-   },e=>{logErr('error','firebase','Cannot read profile: '+(e?.code||e?.message),{component:'firestore'});toast('Cannot read profile. Check Firestore rules.')})
-  }
- }catch(e){logErr('error','server','Login sync failed: '+e.message,{component:'signed'});dialog('retry','Connection paused','<p>'+esc(e.message)+'</p>'+btn('reconnect','Reconnect','play','primary')+btn('logout','Sign out','back'),false,true)}
+  stopProfile=onSnapshot(doc(db,'ppPlayers',u.uid),snap=>{
+   if(user!==u||!snap.exists())return
+   const wasFirst=!profile||profile._synced===false
+   profile={...snap.data(),_synced:true}
+   profileSyncState='synced'
+   renderConnBar()
+   if(wasFirst&&!room){
+    if(result.room)watch(result.room)
+    else{
+     title('home')
+     const code=new URLSearchParams(location.search).get('join')
+     if(code){history.replaceState({},'','/');joinDialog(code)}
+     else if(profile.nameSet===false)nameDialog(true)
+    }
+   }else if(screen==='home'&&!modal&&!room)title('home')
+  },e=>{
+   logErr('error','firebase','Cannot read profile: '+(e?.code||e?.message),{component:'firestore'})
+   openFallbackLobby('Signed in · Profile sync paused')
+  })
+ }catch(e){
+  logErr('warning','server','Login sync paused: '+e.message,{component:'signed'})
+  openFallbackLobby('Signed in · Multiplayer server temporarily unavailable')
+ }
 }
 for(let i=0;i<50;i++){
  const el=document.createElement('i');el.className='spark';el.style.cssText='left:'+((i*43.7)%100)+'%;top:'+((i*17.36)%100)+'%;width:'+(5+i*13%18)+'px;animation-delay:-'+i*.28+'s';$('stars').append(el)
@@ -1807,6 +1901,32 @@ const rtdbUuid=()=>crypto?.randomUUID?crypto.randomUUID():'r_'+Date.now().toStri
 const rtdbRoster=obj=>Object.keys(obj?.players||{})
 const rtdbAlive=obj=>rtdbRoster(obj).filter(u=>!obj.players[u].dead)
 const rtdbActive=obj=>rtdbRoster(obj).filter(u=>obj.players[u].connected!==false)
+function firebaseAuthErrorMessage(err,method){
+ const code=String(err?.code||'').trim()
+ const label=method==='google'?'Google':'Guest'
+ switch(code){
+  case 'auth/unauthorized-domain':return 'Add "'+location.hostname+'" to Firebase Console → Authentication → Settings → Authorized domains.'
+  case 'auth/operation-not-allowed':return label+' sign-in is disabled. Enable it in Firebase Console → Authentication → Sign-in method.'
+  case 'auth/invalid-api-key':return 'Invalid Firebase apiKey in server-config.json.'
+  case 'auth/configuration-not-found':return 'Firebase Authentication is not configured yet for project puffy-panic.'
+  case 'auth/app-not-authorized':return 'This web app is not authorized to use Firebase Authentication.'
+  case 'auth/popup-blocked':return 'Popup blocked by browser. Allow popups or try again.'
+  case 'auth/popup-closed-by-user':return 'Google sign-in popup was closed before completing.'
+  case 'auth/cancelled-popup-request':return 'Sign-in popup was cancelled. Tap again to continue.'
+  case 'auth/network-request-failed':return 'Network error reaching Firebase Authentication. Check your internet connection.'
+  case 'auth/too-many-requests':return 'Too many sign-in attempts. Wait a moment and try again.'
+  case 'auth/account-exists-with-different-credential':return 'This email uses a different sign-in method. Guest and Google accounts remain separate.'
+  case 'auth/user-disabled':return 'This account has been disabled.'
+  case 'auth/web-storage-unsupported':return 'Browser storage is blocked. Enable cookies/storage and reload.'
+  case 'auth/internal-error':return 'Firebase Authentication returned an internal error. Check provider setup and authorized domains.'
+  default:return err?.message||(label+' sign-in failed'+(code?' ('+code+')':''))
+ }
+}
+function makeSessionProfile(u){
+ const guest=Boolean(u?.isAnonymous)
+ const cleanName=guest?'Guest '+String(u?.uid||'').slice(-4).toUpperCase():(rtdbClean(u?.displayName).slice(0,16)||'Cloud friend')
+ return {uid:u.uid,provider:guest?'anonymous':'google.com',accountType:guest?'Guest':'Google',displayName:cleanName,nameSet:true,xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0,achievements:[],cosmetics:rtdbUnlocks(1),equippedItems:{...basic,color:guest?1:0,species:0},_synced:false}
+}
 function enrichProfile(raw){
  const merged={...raw}
  if(legacyProfile){
@@ -2240,24 +2360,74 @@ async function rtdbApi(op,f={}){
  }
  throw Error('Action unavailable')
 }
-async function ensureFirebaseClient(cfg,dbUrl,directMode=false){
- if(!cfg?.apiKey||!dbUrl)return false
- if(auth&&!auth.local)return true
- const [fApp,fAuth,fDb,fFs]=await Promise.all([
-  import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
-  import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),
+async function ensureFirebaseAuth(cfg,directMode=true){
+ if(!cfg?.apiKey||!cfg?.appId)return false
+ if(auth&&!auth.local){
+  if(directMode)rtdbDirect=true
+  return true
+ }
+ if(authReadyPromise)return authReadyPromise
+ authReadyPromise=(async()=>{
+  const [fApp,fAuth]=await Promise.all([
+   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')
+  ])
+  ;({initializeApp,getApps,getApp}=fApp)
+  ;({getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}=fAuth)
+  const appCfg={
+   apiKey:cfg.apiKey,
+   authDomain:cfg.authDomain||((cfg.projectId||'puffy-panic')+'.firebaseapp.com'),
+   projectId:cfg.projectId||'puffy-panic',
+   ...(cfg.storageBucket?{storageBucket:cfg.storageBucket}:{}),
+   ...(cfg.messagingSenderId?{messagingSenderId:cfg.messagingSenderId}:{}),
+   appId:cfg.appId,
+   ...(cfg.measurementId?{measurementId:cfg.measurementId}:{}),
+   ...(cfg.databaseURL?{databaseURL:String(cfg.databaseURL).replace(/\/+$/,'')}:{})
+  }
+  fbApp=getApps?.().length?getApp():initializeApp(appCfg)
+  auth=getAuth(fbApp)
+  if(directMode)rtdbDirect=true
+  try{await setPersistence(auth,browserLocalPersistence)}catch(e){logErr('warning','auth','Auth persistence fallback: '+(e?.code||e?.message),{component:'auth'})}
+  if(!redirectChecked&&typeof getRedirectResult==='function'){
+   redirectChecked=true
+   getRedirectResult(auth).catch(e=>{
+    const msg=firebaseAuthErrorMessage(e,'google')
+    logErr('error','auth','Redirect sign-in failed: '+(e?.code||e?.message),{component:'auth'})
+    toast(msg)
+   })
+  }
+  if(!authListenerBound){
+   authListenerBound=true
+   onAuthStateChanged(auth,signed)
+  }
+  authState='ready'
+  return true
+ })()
+ try{return await authReadyPromise}finally{authReadyPromise=null}
+}
+async function ensureFirebaseDatabases(dbUrl){
+ if(!fbApp||!dbUrl)return false
+ if(dbReady&&rt)return true
+ const cleanUrl=String(dbUrl).replace(/\/+$/,'')
+ const [fDb,fFs]=await Promise.all([
   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'),
   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')
  ])
- ;({initializeApp}=fApp)
- ;({getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}=fAuth)
  ;({getDatabase,ref,get,update,onValue,onChildAdded,onDisconnect,set,remove,push,runTransaction,serverTimestamp,query:rtQuery,orderByChild,limitToLast}=fDb)
  ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
- const app=initializeApp({...cfg,databaseURL:dbUrl})
- auth=getAuth(app);rt=getDatabase(app,dbUrl);db=getFirestore(app)
- rtdbDirect=Boolean(directMode)
- await setPersistence(auth,browserLocalPersistence)
- onAuthStateChanged(auth,signed)
+ rt=getDatabase(fbApp,cleanUrl)
+ try{db=getFirestore(fbApp)}catch{db=null}
+ dbReady=true
+ return true
+}
+async function ensureFirebaseClient(cfg,dbUrl,directMode=false){
+ const authOk=await ensureFirebaseAuth({...cfg,...(dbUrl?{databaseURL:dbUrl}:{})},directMode)
+ if(!authOk)return false
+ if(dbUrl){
+  try{await ensureFirebaseDatabases(dbUrl)}catch(e){
+   logErr('warning','firebase','Realtime Database init deferred: '+(e?.code||e?.message),{component:'firebase'})
+  }
+ }
  return true
 }
 async function discoverServerConfig(signal){
@@ -2304,9 +2474,9 @@ async function connectServer(manual=false){
   if(ac.signal.aborted)return
   if(!apiBase&&serverCfg?.mode==='firebase-direct'){
    const fc=serverCfg.firebaseConfig||{}
-   const dbUrl=fc.databaseURL||serverCfg.firebaseDatabaseUrl||''
-   runtimeMode='firebase';runtimeTransport='firebase-rtdb'
-   if(!fc.apiKey||!fc.appId||!dbUrl){
+   const dbUrl=(fc.databaseURL||serverCfg.firebaseDatabaseUrl||'').replace(/\/+$/,'')
+   runtimeMode='firebase';runtimeTransport='firebase-rtdb';rtdbDirect=true
+   if(!fc.apiKey||!fc.appId){
     connState='unconfigured'
     connMsg='Add public firebaseConfig (apiKey, messagingSenderId, appId) to server-config.json.'
     renderConnBar()
@@ -2314,18 +2484,30 @@ async function connectServer(manual=false){
     if(manual)toast('Add public firebaseConfig to server-config.json')
     return
    }
-   await ensureFirebaseClient(fc,dbUrl,true)
-   onValue(ref(rt,'.info/connected'),snap=>{
-    if(snap.val()){
-     connState='online';connMsg='Connected (Firebase Realtime Database)';renderConnBar()
-     resolveErrs(x=>x.category==='server'||x.category==='network'||x.component==='connectServer')
-    }else if(connState==='online'){
-     connState='offline';connMsg='Reconnecting to Firebase…';renderConnBar()
-    }
-   })
-   retryAttempt=0;retriesPaused=false;connState='online';connMsg='Connected (Firebase Realtime Database)';renderConnBar()
-   resolveErrs(x=>(x.category==='server'||x.category==='network')&&(x.component==='connectServer'||(x.url||'').includes('/runtime')))
-   if(manual)toast('Connected to Firebase Realtime Database')
+   await ensureFirebaseAuth({...fc,...(dbUrl?{databaseURL:dbUrl}:{})},true)
+   if(!dbUrl){
+    connState='offline';connMsg='Auth ready · Realtime Database URL missing';renderConnBar()
+    logErr('warning','firebase','Firebase Auth is ready, but databaseURL is missing in server-config.json.',{url:'/server-config.json',component:'connectServer'})
+    return
+   }
+   try{
+    await ensureFirebaseDatabases(dbUrl)
+    rtdbConnSub?.();rtdbConnSub=null
+    rtdbConnSub=onValue(ref(rt,'.info/connected'),snap=>{
+     if(snap.val()){
+      connState='online';connMsg='Connected (Firebase Realtime Database)';renderConnBar()
+      resolveErrs(x=>x.category==='server'||x.category==='network'||x.component==='connectServer')
+     }else if(connState==='online'){
+      connState='offline';connMsg='Reconnecting to Firebase…';renderConnBar()
+     }
+    })
+    retryAttempt=0;retriesPaused=false;connState='online';connMsg='Connected (Firebase Realtime Database)';renderConnBar()
+    resolveErrs(x=>(x.category==='server'||x.category==='network')&&(x.component==='connectServer'||(x.url||'').includes('/runtime')))
+    if(manual)toast('Connected to Firebase Realtime Database')
+   }catch(dbErr){
+    connState='offline';connMsg='Signed-in ready · Multiplayer temporarily unavailable';renderConnBar()
+    logErr('warning','firebase','Realtime Database unavailable (Auth remains active): '+(dbErr?.code||dbErr?.message),{component:'connectServer'})
+   }
    checkVersion(false)
    return
   }
@@ -2356,7 +2538,7 @@ async function connectServer(manual=false){
    await ensureFirebaseClient(runtime.firebaseConfig,runtime.databaseURL,false)
   }else if(!auth){
    setupLocalAdapter()
-   onAuthStateChanged(auth,signed)
+   if(!authListenerBound){authListenerBound=true;onAuthStateChanged(auth,signed)}
   }
   retryAttempt=0;retriesPaused=false;connState='online';connMsg='Connected ('+runtimeMode+' · '+runtimeTransport+')';renderConnBar()
   resolveErrs(x=>(x.category==='server'||x.category==='network')&&(x.component==='connectServer'||(x.url||'').includes('/runtime')))
