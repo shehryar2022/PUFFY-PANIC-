@@ -1,0 +1,19 @@
+{
+  "name": "puffy-panic",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Puffy Panic — 3D multiplayer social deduction game",
+  "main": "server.cjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node server.cjs",
+    "start": "node server.cjs",
+    "build": "node -c server.cjs && echo Build ready",
+    "lint": "node -c server.cjs"
+  },
+  "dependencies": {
+    "firebase-admin": "13.10.0"
+  }
+}
