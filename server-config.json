@@ -2,17 +2,17 @@
   "mode": "firebase-direct",
   "selfHosted": false,
   "firebaseProjectId": "puffy-panic",
-  "firebaseDatabaseUrl": "https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  "firebaseDatabaseUrl": "https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app",
   "firebaseConfig": {
-    "apiKey": "",
+    "apiKey": "AIzaSyCs6haFN9rZkpMlP-YwAIZl6FiUYNTWz6M",
     "authDomain": "puffy-panic.firebaseapp.com",
-    "databaseURL": "https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app/",
+    "databaseURL": "https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app",
     "projectId": "puffy-panic",
     "storageBucket": "puffy-panic.firebasestorage.app",
-    "messagingSenderId": "",
-    "appId": "",
-    "measurementId": ""
+    "messagingSenderId": "906563095958",
+    "appId": "1:906563095958:web:330dc56292c646f16ea1b7",
+    "measurementId": "G-TDWKHR11KF"
   },
   "transport": "firebase-rtdb",
-  "note": "Paste your public web app firebaseConfig values (apiKey, messagingSenderId, appId) from Firebase Console -> Project settings -> Your apps -> Web app. Do NOT paste any Admin SDK private key or service account JSON here. No Render/Railway/Node.js server is required."
+  "note": "Public Firebase Web App configuration for puffy-panic. No Render/Railway/Node.js server or Cloud Functions required. Never place Admin SDK private keys or service account JSON in this file."
 }
