@@ -6,16 +6,21 @@ const startedAt=Date.now()
 const redact=v=>String(v??'').replace(/Bearer\s+[A-Za-z0-9._-]+/gi,'Bearer [REDACTED]').replace(/(token|password|secret|apiKey|credential|authorization)=[^&\s"']+/gi,'$1=[REDACTED]').replace(/AIza[0-9A-Za-z_-]{20,}/g,'[REDACTED_KEY]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[REDACTED_EMAIL]').replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,'[REDACTED_JWT]').slice(0,1200)
 const serverLogs=[]
 const pushServerLog=(severity,category,message,err=null,component='server.cjs',meta={})=>{
- const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts:new Date().toISOString(),severity,category,message:redact(message),component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(meta.url?{url:redact(meta.url)}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
+ const msg=redact(message),ts=new Date().toISOString(),urlStr=meta.url?redact(meta.url):''
+ const existing=serverLogs.find(x=>x.state==='active'&&x.severity===severity&&x.category===category&&x.message===msg&&(x.url||'')===urlStr)
+ if(existing){existing.count=(existing.count||1)+1;existing.lastTs=ts;existing.ts=ts;return}
+ const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
 let versionInfo={currentVersion:'1.2.0',latestVersion:'1.2.0',minSupportedVersion:'1.2.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
-const useFirebase=hasFirebaseUrl&&Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS||process.env.USE_FIREBASE_ADMIN==='1')
+const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
+const useFirebase=hasFirebaseUrl&&Boolean(hasServiceAccountJson||process.env.GOOGLE_APPLICATION_CREDENTIALS||process.env.USE_FIREBASE_ADMIN==='1')
 const firebaseConfig=useFirebase&&process.env.FIREBASE_API_KEY?{
  apiKey:process.env.FIREBASE_API_KEY,
  authDomain:process.env.FIREBASE_AUTH_DOMAIN||projectId+'.firebaseapp.com',
+ databaseURL,
  projectId,
  storageBucket:process.env.FIREBASE_STORAGE_BUCKET||projectId+'.firebasestorage.app',
  messagingSenderId:process.env.FIREBASE_MESSAGING_SENDER_ID||'',
@@ -115,10 +120,17 @@ function createLocalFirebase(){
  return {auth:()=>localAuth,firestore:()=>localDb,database:()=>localRt}
 }
 let admin
+let activeFirebase=false
 if(useFirebase){
  admin=require('firebase-admin')
  try{
-  admin.initializeApp({projectId,databaseURL})
+  const appOpts={projectId,databaseURL}
+  if(hasServiceAccountJson){
+   const sa=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON)
+   appOpts.credential=admin.credential.cert(sa)
+  }
+  admin.initializeApp(appOpts)
+  activeFirebase=true
   pushServerLog('info','firebase','Firebase Admin initialized for '+projectId+' ('+databaseURL+')')
  }catch(e){
   pushServerLog('critical','firebase','Firebase Admin initialization failed: '+(e?.code||e?.message),e)
@@ -538,8 +550,10 @@ const icon=fs.readFileSync(__dirname+'/puff.png')
 const manifest=fs.readFileSync(__dirname+'/manifest.webmanifest')
 const small=fs.readFileSync(__dirname+'/small.png')
 const versionBuf=fs.existsSync(__dirname+'/version.json')?fs.readFileSync(__dirname+'/version.json'):Buffer.from(JSON.stringify(versionInfo))
-const runtimePayload=JSON.stringify(useFirebase?{mode:'firebase',databaseURL,firebaseConfig,version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion}:{mode:'local',databaseURL:'',version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion})
-const files={'/sw.js':['application/javascript; charset=utf-8',worker],'/':['text/html; charset=utf-8',html],'/index.html':['text/html; charset=utf-8',html],'/runtime':['application/json; charset=utf-8',runtimePayload],'/version.json':['application/json; charset=utf-8',versionBuf],'/puff.png':['image/png',icon],'/small.png':['image/png',small],'/manifest.webmanifest':['application/manifest+json; charset=utf-8',manifest]}
+const firebaseMeta={projectId,databaseURL:hasFirebaseUrl?databaseURL:'',rtdbConfigured:hasFirebaseUrl,adminConfigured:activeFirebase,webConfigPresent:Boolean(firebaseConfig)}
+const serverConfigPayload=JSON.stringify({authorityServerUrl:'',selfHosted:true,firebaseProjectId:projectId,firebaseDatabaseUrl:hasFirebaseUrl?databaseURL:'',transport:'sse+http'})
+const runtimePayload=JSON.stringify(activeFirebase?{mode:'firebase',transport:'firebase-rtdb+http',databaseURL,firebaseConfig,firebase:firebaseMeta,version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion}:{mode:'local',transport:'sse+http',databaseURL:'',firebase:firebaseMeta,version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion})
+const files={'/sw.js':['application/javascript; charset=utf-8',worker],'/':['text/html; charset=utf-8',html],'/index.html':['text/html; charset=utf-8',html],'/server-config.json':['application/json; charset=utf-8',serverConfigPayload],'/runtime':['application/json; charset=utf-8',runtimePayload],'/version.json':['application/json; charset=utf-8',versionBuf],'/puff.png':['image/png',icon],'/small.png':['image/png',small],'/manifest.webmanifest':['application/manifest+json; charset=utf-8',manifest]}
 const allowedOrigins=new Set(['https://puffy-panic.vercel.app',...(process.env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim().replace(/\/+$/,'')).filter(Boolean)])
 const isAllowedOrigin=o=>Boolean(o&&(allowedOrigins.has(o)||/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)))
 const isLoopback=addr=>addr==='127.0.0.1'||addr==='::1'||addr==='::ffff:127.0.0.1'
@@ -563,7 +577,7 @@ http.createServer(async(req,res)=>{
  if(req.method==='OPTIONS'){res.statusCode=isAllowedOrigin(origin)?204:403;res.end();return}
  const url=new URL(req.url,'http://localhost'),path=url.pathname
  if((req.method==='GET'||req.method==='HEAD')&&path==='/health'){
-  const health=JSON.stringify({ok:true,version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion,mode:useFirebase?'firebase':'local',uptimeSec:Math.floor((Date.now()-startedAt)/1000),rooms:rooms.size,activePlayers:members.size,firebaseConfigured:useFirebase,firebaseUrl:hasFirebaseUrl?databaseURL:'',startedAt:new Date(startedAt).toISOString()})
+  const health=JSON.stringify({ok:true,version:versionInfo.currentVersion,minSupportedVersion:versionInfo.minSupportedVersion,mode:activeFirebase?'firebase':'local',transport:activeFirebase?'firebase-rtdb+http':'sse+http',uptimeSec:Math.floor((Date.now()-startedAt)/1000),rooms:rooms.size,activePlayers:members.size,firebaseConfigured:activeFirebase,firebaseUrl:hasFirebaseUrl?databaseURL:'',firebase:firebaseMeta,startedAt:new Date(startedAt).toISOString()})
   res.setHeader('Content-Type','application/json; charset=utf-8')
   if(req.method==='HEAD'){res.end();return}
   res.end(health);return

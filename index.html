@@ -385,7 +385,33 @@ let maxHz=60
 const isMobileUI=()=>opt.touchMode==='on'?true:opt.touchMode==='off'?false:(coarsePtr&&hasTouch&&(!finePtr||innerWidth<=900))
 const touch=hasTouch
 const APP_VERSION='1.2.0'
-let apiBase=(()=>{try{const p=new URLSearchParams(location.search);if(p.has('server')){const q=(p.get('server')||'').trim().replace(/\/+$/,'');if(/^https?:\/\/[^/\s]+/i.test(q)){localStorage.setItem('ppServer',q);return q}if(!q)localStorage.removeItem('ppServer')}const s=(localStorage.getItem('ppServer')||'').trim().replace(/\/+$/,'');if(/^https?:\/\/[^/\s]+/i.test(s))return s}catch{}return ''})()
+const isLocalHost=h=>/^(localhost|127\.0\.0\.1|\[\:\:1\])$/i.test(String(h||''))
+const isProdHttps=location.protocol==='https:'&&!isLocalHost(location.hostname)
+const isStaticHost=/\.(vercel\.app|netlify\.app|github\.io|pages\.dev)$/i.test(location.hostname)
+function normalizeServerUrl(raw){
+ const s=String(raw||'').trim().replace(/\/+$/,'')
+ if(!s)return {ok:true,url:''}
+ const mapped=s.replace(/^wss:\/\//i,'https://').replace(/^ws:\/\//i,'http://')
+ let u
+ try{u=new URL(mapped)}catch{return {ok:false,url:'',error:'Enter a valid https:// server URL'}}
+ if(!/^https?:$/i.test(u.protocol))return {ok:false,url:'',error:'Server URL must use https:// (or wss://)'}
+ if(isProdHttps&&u.protocol!=='https:')return {ok:false,url:'',error:'Production requires an https:// authority server URL'}
+ if(isProdHttps&&isLocalHost(u.hostname))return {ok:false,url:'',error:'localhost cannot be used from a production HTTPS host'}
+ return {ok:true,url:u.origin+u.pathname.replace(/\/+$/,'')}
+}
+let apiBase='',apiBaseSource='same-origin',serverCfg=null,serverCfgLoaded=false
+;(()=>{try{
+ const p=new URLSearchParams(location.search)
+ if(p.has('server')){
+  const raw=(p.get('server')||'').trim()
+  if(!raw){localStorage.removeItem('ppServer')}
+  else{const n=normalizeServerUrl(raw);if(n.ok&&n.url){localStorage.setItem('ppServer',n.url);apiBase=n.url;apiBaseSource='?server='}else console.warn('Ignored invalid ?server= URL:',n.error)}
+ }
+ if(!apiBase){
+  const saved=(localStorage.getItem('ppServer')||'').trim()
+  if(saved){const n=normalizeServerUrl(saved);if(n.ok&&n.url){apiBase=n.url;apiBaseSource='saved'}else localStorage.removeItem('ppServer')}
+ }
+}catch{}})()
 const nativeFetch=window.fetch.bind(window)
 const redact=v=>String(v??'').replace(/Bearer\s+[A-Za-z0-9._-]+/gi,'Bearer [REDACTED]').replace(/(token|password|secret|apiKey|credential|authorization)=[^&\s"']+/gi,'$1=[REDACTED]').replace(/AIza[0-9A-Za-z_-]{20,}/g,'[REDACTED_KEY]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[REDACTED_EMAIL]').replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,'[REDACTED_JWT]').slice(0,1500)
 const safeUrl=raw=>{try{const u=new URL(raw,location.href);['token','key','apiKey','auth','secret','password'].forEach(k=>{if(u.searchParams.has(k))u.searchParams.set(k,'[REDACTED]')});return u.origin===location.origin?u.pathname+u.search:u.origin+u.pathname+u.search}catch{return redact(raw)}}
@@ -398,14 +424,29 @@ function updateErrBadge(){
  if(cnt>0){b.hidden=false;b.textContent='! '+cnt+(cnt===1?' error':' errors')}else b.hidden=true
 }
 function logErr(severity,category,message,meta={}){
- const msg=redact(message||'Unknown error'),nowMs=Date.now()
- const dup=errLogs[0]
- if(dup&&dup.category===category&&dup.message===msg&&nowMs-(Date.parse(dup.ts)||0)<2000)return
- const entry={id:'fe_'+nowMs+'_'+Math.random().toString(36).slice(2,6),ts:new Date(nowMs).toISOString(),severity,category,message:msg,version:APP_VERSION,component:meta.component||'app',sourceSide:'frontend',state:'active',...(meta.status?{status:meta.status}:{}),...(meta.url?{url:safeUrl(meta.url)}:{}),...(meta.source?{source:redact(meta.source)}:{}),...(meta.stack?{stack:redact(String(meta.stack).split('\n').slice(0,8).join('\n'))}:{})}
+ const msg=redact(message||'Unknown error'),nowMs=Date.now(),ts=new Date(nowMs).toISOString()
+ const urlVal=meta.url?safeUrl(meta.url):''
+ const key=category+'|'+severity+'|'+msg+'|'+urlVal
+ const existing=errLogs.find(x=>x.state==='active'&&(x.key?x.key===key:(x.category===category&&x.severity===severity&&x.message===msg&&(x.url||'')===urlVal)))
+ if(existing){
+  existing.count=(existing.count||1)+1
+  existing.lastTs=ts;existing.ts=ts
+  if(meta.status)existing.status=meta.status
+  saveErrLogs();updateErrBadge()
+  if(!$('logDrawer').hidden)renderLogs()
+  return existing
+ }
+ const entry={id:'fe_'+nowMs+'_'+Math.random().toString(36).slice(2,6),key,ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,version:APP_VERSION,component:meta.component||'app',sourceSide:'frontend',state:'active',...(meta.status?{status:meta.status}:{}),...(urlVal?{url:urlVal}:{}),...(meta.source?{source:redact(meta.source)}:{}),...(meta.stack?{stack:redact(String(meta.stack).split('\n').slice(0,8).join('\n'))}:{})}
  errLogs.unshift(entry);if(errLogs.length>80)errLogs.length=80
  if(severity==='critical'||severity==='error')unreadErr++
  saveErrLogs();updateErrBadge()
  if(!$('logDrawer').hidden)renderLogs()
+ return entry
+}
+function resolveErrs(pred){
+ const ts=new Date().toISOString();let changed=false
+ for(const x of errLogs){if(x.state==='active'&&pred(x)){x.state='resolved';x.resolvedAt=ts;changed=true}}
+ if(changed){saveErrLogs();updateErrBadge();if(!$('logDrawer').hidden)renderLogs()}
 }
 addEventListener('error',e=>{
  if(e.target&&e.target!==window&&(e.target.src||e.target.href)){
@@ -420,29 +461,29 @@ addEventListener('unhandledrejection',e=>{
  const cat=/auth|firebase/i.test(msg)?'firebase':/network|fetch|timeout/i.test(msg)?'network':'js'
  logErr('error',cat,msg,{stack:r?.stack,component:'promise'})
 })
-const safeFetch=async(input,init)=>{
+const safeFetch=async(input,init,opts={})=>{
  const urlStr=typeof input==='string'?input:input?.url||''
  const isDiag=urlStr.includes('/diagnostics')
+ const skipLog=Boolean(opts.skipLog||isDiag)
  try{
   const res=await nativeFetch(input,init)
-  if(!res.ok&&!isDiag){
+  if(!res.ok&&!skipLog){
    const sev=res.status>=500?'critical':res.status===404||res.status===401||res.status===403?'error':'warning'
    const cat=urlStr.includes('/runtime')||urlStr.includes('/health')?'server':urlStr.includes('/api')?'multiplayer':urlStr.includes('/version.json')?'update':'network'
-   logErr(sev,cat,'HTTP '+res.status+' '+res.statusText,{status:res.status,url:urlStr,component:'fetch'})
+   logErr(sev,cat,'HTTP '+res.status+' '+(res.statusText||'Error'),{status:res.status,url:urlStr,component:'fetch'})
   }
   return res
  }catch(err){
-  if(!isDiag&&err?.name!=='AbortError'){
+  if(!skipLog&&err?.name!=='AbortError'){
    logErr('error',urlStr.includes('/runtime')?'server':'network',err?.message||'Network request failed',{url:urlStr,component:'fetch',stack:err?.stack})
-  }else if(!isDiag&&err?.name==='AbortError'){
-   logErr('warning','network','Request timed out',{url:urlStr,component:'fetch'})
   }
   throw err
  }
 }
 const cmpVer=(a,b)=>{const pa=String(a||'0').split('.').map(n=>parseInt(n,10)||0),pb=String(b||'0').split('.').map(n=>parseInt(n,10)||0);for(let i=0;i<Math.max(pa.length,pb.length);i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)<(pb[i]||0)?-1:1}return 0}
 let versionState={latestVersion:APP_VERSION,minSupportedVersion:APP_VERSION,mandatory:false,releaseNotes:'',updateUrl:'/'},updateBlocked=false,optionalUpdate=false,swReg=null,updBusy=false
-let connState='connecting',connMsg='Connecting to multiplayer server…',retryAttempt=0,retryTimer=null,runtimeMode='',initRunning=false
+let connState='connecting',connMsg='Connecting to multiplayer server…',retryAttempt=0,retryTimer=null,runtimeMode='',runtimeTransport='',initRunning=false,connAbort=null,lastConnTryAt=0,retriesPaused=false
+const RETRY_DELAYS=[3000,6000,12000,24000,45000,60000],MAX_AUTO_RETRIES=6,MIN_RETRY_GAP_MS=4000
 function renderConnBar(){
  const el=$('connBar');if(!el)return
  if(connState==='online'&&!optionalUpdate){el.hidden=true;return}
@@ -450,6 +491,7 @@ function renderConnBar(){
  el.className=connState==='connecting'?'connecting':''
  if(connState==='outdated'){el.innerHTML='<span>Update required · v'+esc(versionState.minSupportedVersion)+'</span><button data-do="doUpdate" class="gold">Update</button>';return}
  if(connState==='online'&&optionalUpdate){el.innerHTML='<span>Update v'+esc(versionState.latestVersion)+' available</span><button data-do="doUpdate" class="primary">Update</button>';return}
+ if(connState==='unconfigured'){el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span><button data-do="server" class="primary">Set server</button>';return}
  el.innerHTML='<span style="flex:1;min-width:0">'+esc(connMsg)+'</span>'+(connState==='connecting'?'':'<button data-do="retryConn" class="primary">Retry</button>')
 }
 function showUpdateScreen(failedMsg=''){
@@ -505,7 +547,7 @@ async function checkVersion(manual=false){
  }
 }
 async function fetchServerLogs(){
- if(!apiBase&&location.hostname.endsWith('.vercel.app')){srvLogs=[];srvLogMsg='No server.cjs host connected. Server logs require a reachable authority server.';return}
+ if(!apiBase&&(isStaticHost||serverCfg?.selfHosted===false)){srvLogs=[];srvLogMsg='No server.cjs host connected. Configure an HTTPS authority server URL first.';return}
  try{
   const headers={};if(user)try{headers.Authorization='Bearer '+await user.getIdToken()}catch{}
   const res=await nativeFetch(apiBase+'/diagnostics',{headers,cache:'no-store',signal:AbortSignal.timeout(6000)})
@@ -519,8 +561,8 @@ async function fetchServerLogs(){
  }
 }
 function formatLogs(list,label){
- const hdr=['PUFFY PANIC ERROR REPORT','Version: v'+APP_VERSION,'Generated: '+new Date().toISOString(),'Source: '+label,'Server mode: '+(runtimeMode||'unreachable'),'Connection: '+connState+(apiBase?' ('+safeUrl(apiBase)+')':' (same-origin)'),'Platform: '+(isMobileUI()?'Mobile':'Desktop')+' | '+navigator.userAgent,'Entries: '+list.length,'----------------------------------------']
- const body=list.map((x,i)=>['#'+(i+1)+' ['+x.severity.toUpperCase()+'] ['+x.category+'] '+x.ts,'Message: '+x.message,'Component: '+x.component+' | State: '+(x.state||'active')+' | Version: v'+(x.version||APP_VERSION),x.status?'HTTP Status: '+x.status:'',x.url?'URL: '+x.url:'',x.source?'Source: '+x.source:'',x.stack?'Stack:\n'+x.stack:'',''].filter(Boolean).join('\n'))
+ const hdr=['PUFFY PANIC ERROR REPORT','Version: v'+APP_VERSION,'Generated: '+new Date().toISOString(),'Source: '+label,'Server mode: '+(runtimeMode||connState),'Transport: '+(runtimeTransport||'n/a'),'Connection: '+connState+(apiBase?' ('+safeUrl(apiBase)+' ['+apiBaseSource+'])':' (same-origin)'),'Platform: '+(isMobileUI()?'Mobile':'Desktop')+' | '+navigator.userAgent,'Entries: '+list.length,'----------------------------------------']
+ const body=list.map((x,i)=>['#'+(i+1)+' ['+x.severity.toUpperCase()+'] ['+x.category+'] '+(x.lastTs||x.ts)+((x.count||1)>1?' (x'+x.count+')':''),'Message: '+x.message,'Component: '+x.component+' | State: '+(x.state||'active')+' | Version: v'+(x.version||APP_VERSION),(x.count||1)>1?'Occurrences: '+x.count+' | First: '+(x.firstTs||x.ts)+' | Last: '+(x.lastTs||x.ts):'',x.resolvedAt?'Resolved: '+x.resolvedAt:'',x.status?'HTTP Status: '+x.status:'',x.url?'URL: '+x.url:'',x.source?'Source: '+x.source:'',x.stack?'Stack:\n'+x.stack:'',''].filter(Boolean).join('\n'))
  return hdr.concat(body).join('\n')
 }
 async function copyText(txt,okMsg){
@@ -550,7 +592,7 @@ function renderLogs(){
  '<div class="logFilters"><select id="lfSev"><option value="all">All severities</option>'+['critical','error','warning','info'].map(s=>'<option value="'+s+'" '+(logFilterSev===s?'selected':'')+'>'+s+'</option>').join('')+'</select><select id="lfCat"><option value="all">All categories</option>'+cats.map(c=>'<option value="'+esc(c)+'" '+(logFilterCat===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>'+
  '<input id="lfSearch" placeholder="Search errors…" value="'+esc(logSearch)+'" style="padding:8px 12px;font-size:12px">'+
  '<div class="logActions"><button data-do="copyAllLogs">Copy all</button><button data-do="copySelLog">Copy selected</button><button data-do="copyCritLogs">Copy critical</button><button data-do="dlLogs">Download</button><button data-do="refreshLogs" class="primary">Refresh</button><button data-do="clearLogs" class="rose">Clear</button></div>'+
- '<div id="logList">'+(filtered.length?filtered.map(x=>'<div class="logItem '+(selectedLogId===x.id?'sel':'')+'" data-logid="'+esc(x.id)+'"><div class="logMeta"><span class="sev sev-'+esc(x.severity)+'">'+esc(x.severity)+'</span><span>'+esc(x.category)+'</span>'+(x.status?'<span>HTTP '+esc(x.status)+'</span>':'')+'<span>'+esc((x.ts||'').replace('T',' ').slice(0,19))+'</span></div><div class="logMsg">'+esc(x.message)+'</div>'+(selectedLogId===x.id?'<pre class="logPre">'+esc(formatLogs([x],x.sourceSide||logTab))+'</pre>':'')+'</div>').join(''):'<div class="tile" style="text-align:center"><small>No matching logs recorded.</small></div>')+'</div>'
+ '<div id="logList">'+(filtered.length?filtered.map(x=>'<div class="logItem '+(selectedLogId===x.id?'sel':'')+'" data-logid="'+esc(x.id)+'" style="'+(x.state==='resolved'?'opacity:.68':'')+'"><div class="logMeta"><span class="sev sev-'+esc(x.severity)+'">'+esc(x.severity)+'</span>'+(x.state==='resolved'?'<span class="sev" style="background:#3e9d68">resolved</span>':'')+((x.count||1)>1?'<span class="sev" style="background:#6f52d6">x'+esc(x.count)+'</span>':'')+'<span>'+esc(x.category)+'</span>'+(x.status?'<span>HTTP '+esc(x.status)+'</span>':'')+'<span>'+esc(((x.lastTs||x.ts)||'').replace('T',' ').slice(0,19))+'</span></div><div class="logMsg">'+esc(x.message)+'</div>'+(selectedLogId===x.id?'<pre class="logPre">'+esc(formatLogs([x],x.sourceSide||logTab))+'</pre>':'')+'</div>').join(''):'<div class="tile" style="text-align:center"><small>No matching logs recorded.</small></div>')+'</div>'
  $('lfSev').onchange=e=>{logFilterSev=e.target.value;renderLogs()}
  $('lfCat').onchange=e=>{logFilterCat=e.target.value;renderLogs()}
  $('lfSearch').oninput=e=>{logSearch=e.target.value;const pos=e.target.selectionStart;renderLogs();const el=$('lfSearch');if(el){el.focus();el.setSelectionRange(pos,pos)}}
@@ -561,13 +603,16 @@ async function openLogs(){
  await fetchServerLogs();if(!$('logDrawer').hidden)renderLogs()
 }
 function serverDialog(){
- dialog('server','Server address','<p class="small">Connect this game to a running free-tier <b>server.cjs</b> authority host (leave blank to use the same origin).</p><form id="srvForm" class="col"><input id="srvInput" type="url" placeholder="https://your-server-host.example" value="'+esc(apiBase)+'"><div class="row"><button type="button" data-do="srvClear">Use same host</button><button type="submit" class="primary grow">Save & connect</button></div></form><div class="tile"><small>Status: <b>'+esc(connState)+'</b>'+(runtimeMode?' · Mode: '+esc(runtimeMode):'')+'<br>'+esc(connMsg)+'</small></div>')
+ dialog('server','Server address','<p class="small">Vercel Hobby hosts the static frontend only. Connect to your running <b>server.cjs</b> HTTPS URL (e.g. a free Render Web Service), or leave blank on a self-hosted server.</p><form id="srvForm" class="col"><input id="srvInput" type="url" placeholder="https://puffy-panic-authority.onrender.com" value="'+esc(apiBase)+'"><div class="row"><button type="button" data-do="srvClear">Reset</button><button type="submit" class="primary grow">Save & connect</button></div></form><div class="tile"><small>Status: <b>'+esc(connState)+'</b>'+(runtimeMode?' · Mode: '+esc(runtimeMode):'')+(runtimeTransport?' · '+esc(runtimeTransport):'')+'<br>Source: <b>'+esc(apiBaseSource)+'</b><br>'+esc(connMsg)+'</small></div>')
  $('srvForm').onsubmit=e=>{
   e.preventDefault()
-  const v=$('srvInput').value.trim().replace(/\/+$/,'')
-  if(v&&!/^https?:\/\/[^/\s]+/i.test(v))return toast('Enter a valid http:// or https:// URL')
-  apiBase=v;try{v?localStorage.setItem('ppServer',v):localStorage.removeItem('ppServer')}catch{}
-  close();retryAttempt=0;connectServer(true)
+  const n=normalizeServerUrl($('srvInput').value)
+  if(!n.ok)return toast(n.error)
+  apiBase=n.url;apiBaseSource=n.url?'saved':'same-origin'
+  try{n.url?localStorage.setItem('ppServer',n.url):localStorage.removeItem('ppServer')}catch{}
+  close();retryAttempt=0;retriesPaused=false
+  if(!n.url)serverCfgLoaded=false
+  connectServer(true)
  }
 }
 function toast(msg){clearTimeout(toastTimer);$('notice').textContent=msg;toastTimer=setTimeout(()=>$('notice').textContent='',3500)}
@@ -1422,11 +1467,15 @@ async function act(id){
  switch(op){
   case 'google':case 'guest':
    if(updateBlocked)return showUpdateScreen()
-   if(!auth||!rt){connectServer(true);throw Error('Multiplayer authority server (server.cjs) is not reachable. Check the connection status below or set Server address in Settings.')}
+   if(!auth||!rt){
+    if(connState==='unconfigured'){serverDialog();throw Error('Set your authority server HTTPS URL first.')}
+    connectServer(true)
+    throw Error('Multiplayer authority server (server.cjs) is not reachable. Check the connection status below or set Server address in Settings.')
+   }
    if(user)return signed(user)
    return (op==='google'?signInWithPopup(auth,new GoogleAuthProvider()):signInAnonymously(auth)).catch(e=>{logErr('error','auth',(op==='google'?'Google':'Guest')+' sign-in failed: '+(e?.code||e?.message),{component:'auth',stack:e?.stack});throw e})
   case 'reconnect':if(user)return signed(user);return connectServer(true)
-  case 'retryConn':retryAttempt=0;return connectServer(true)
+  case 'retryConn':retryAttempt=0;retriesPaused=false;return connectServer(true)
   case 'logs':return openLogs()
   case 'closeLogs':$('logDrawer').hidden=true;return
   case 'logTab':logTab=x;selectedLogId='';renderLogs();if(x==='server'){await fetchServerLogs();renderLogs()}return
@@ -1437,7 +1486,7 @@ async function act(id){
   case 'refreshLogs':await fetchServerLogs();renderLogs();return toast('Logs refreshed')
   case 'clearLogs':if(logTab==='frontend'){errLogs=[];saveErrLogs();updateErrBadge()}else srvLogs=[];selectedLogId='';renderLogs();return toast('Logs cleared')
   case 'server':return serverDialog()
-  case 'srvClear':apiBase='';try{localStorage.removeItem('ppServer')}catch{};close();retryAttempt=0;return connectServer(true)
+  case 'srvClear':apiBase='';apiBaseSource='same-origin';serverCfgLoaded=false;try{localStorage.removeItem('ppServer')}catch{};close();retryAttempt=0;retriesPaused=false;return connectServer(true)
   case 'checkUpd':return checkVersion(true)
   case 'doUpdate':return performUpdate()
   case 'logout':
@@ -1664,16 +1713,87 @@ function setupLocalAdapter(){
  serverTimestamp=()=>Date.now()
  auth={local:true};db={local:true};rt={local:true}
 }
-async function connectServer(manual=false){
- if(initRunning)return
- initRunning=true
- clearTimeout(retryTimer);retryTimer=null
- connState='connecting';connMsg='Connecting to multiplayer server…';renderConnBar()
+async function ensureFirebaseClient(cfg,dbUrl){
+ if(!cfg?.apiKey||!dbUrl)return false
+ if(auth&&!auth.local)return true
+ const [fApp,fAuth,fDb,fFs]=await Promise.all([
+  import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+  import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),
+  import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'),
+  import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')
+ ])
+ ;({initializeApp}=fApp)
+ ;({getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}=fAuth)
+ ;({getDatabase,ref,onValue,onDisconnect,set,remove,serverTimestamp}=fDb)
+ ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
+ const app=initializeApp(cfg)
+ auth=getAuth(app);rt=getDatabase(app,dbUrl);db=getFirestore(app)
+ await setPersistence(auth,browserLocalPersistence)
+ onAuthStateChanged(auth,signed)
+ return true
+}
+async function discoverServerConfig(signal){
+ if(serverCfgLoaded)return serverCfg
+ serverCfgLoaded=true
  try{
-  if(location.protocol==='file:')throw Error('Open through the included server to play online.')
-  const rtRes=await safeFetch(apiBase+'/runtime',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+  const res=await nativeFetch('/server-config.json?t='+Date.now(),{cache:'no-store',signal})
+  if(res.ok&&(res.headers.get('content-type')||'').includes('application/json')){
+   serverCfg=await res.json()
+   if(!apiBase&&serverCfg?.authorityServerUrl){
+    const n=normalizeServerUrl(serverCfg.authorityServerUrl)
+    if(n.ok&&n.url){apiBase=n.url;apiBaseSource='server-config.json'}
+    else logErr('error','server','Invalid authorityServerUrl in server-config.json: '+n.error,{url:'/server-config.json',component:'discover'})
+   }
+   if(serverCfg?.firebaseConfig?.apiKey&&serverCfg?.firebaseDatabaseUrl){
+    ensureFirebaseClient(serverCfg.firebaseConfig,serverCfg.firebaseDatabaseUrl).catch(e=>logErr('error','firebase','Firebase init failed: '+(e?.code||e?.message),{component:'firebase'}))
+   }
+  }
+ }catch(e){
+  if(e?.name==='AbortError')throw e
+  serverCfg=null
+ }
+ return serverCfg
+}
+async function connectServer(manual=false){
+ if(location.protocol==='file:'){
+  connState='unconfigured';connMsg='Open through server.cjs to play online.';renderConnBar()
+  logErr('error','server',connMsg,{component:'connectServer'});return
+ }
+ if(!manual){
+  if(initRunning||retriesPaused)return
+  if(Date.now()-lastConnTryAt<MIN_RETRY_GAP_MS&&retryAttempt>0)return
+ }else{
+  clearTimeout(retryTimer);retryTimer=null
+  connAbort?.abort()
+  retryAttempt=0;retriesPaused=false
+ }
+ clearTimeout(retryTimer);retryTimer=null
+ const ac=new AbortController()
+ connAbort=ac
+ const timer=setTimeout(()=>ac.abort(),8000)
+ initRunning=true
+ lastConnTryAt=Date.now()
+ connState='connecting';connMsg='Connecting to multiplayer server…';renderConnBar()
+ let failedStatus=0
+ try{
+  if(!apiBase)await discoverServerConfig(ac.signal)
+  if(ac.signal.aborted)return
+  if(!apiBase&&(serverCfg?.selfHosted===false||isStaticHost)){
+   connState='unconfigured';runtimeMode='';runtimeTransport=''
+   connMsg='Authority server URL not configured for this static host.'
+   renderConnBar()
+   logErr('warning','server','Static frontend host detected with no authorityServerUrl configured. Deploy server.cjs to a free persistent Node.js host and set authorityServerUrl in server-config.json, Settings → Server address, or ?server=https://<host>.',{url:'/server-config.json',component:'connectServer'})
+   if(manual)toast('Set your authority server HTTPS URL in Settings')
+   return
+  }
+  const rtUrl=(apiBase||'')+'/runtime'
+  const rtRes=await safeFetch(rtUrl,{cache:'no-store',signal:ac.signal},{skipLog:true})
+  if(ac.signal.aborted)return
+  failedStatus=rtRes.status
   const rtType=rtRes.headers.get('content-type')||''
-  if(!rtRes.ok||!rtType.includes('application/json'))throw Error('Multiplayer authority server (server.cjs) is not reachable'+(apiBase?' at '+apiBase:' at this host. Set Server address in Settings or pass ?server=https://<authority-host>.'))
+  if(!rtRes.ok||!rtType.includes('application/json')){
+   throw Object.assign(Error('Multiplayer authority server (server.cjs) is not reachable'+(apiBase?' at '+apiBase:' at this host')+' (HTTP '+rtRes.status+').'),{status:rtRes.status})
+  }
   const runtime=await rtRes.json()
   if(runtime.minSupportedVersion&&cmpVer(APP_VERSION,runtime.minSupportedVersion)<0){
    versionState.minSupportedVersion=runtime.minSupportedVersion
@@ -1681,46 +1801,43 @@ async function connectServer(manual=false){
    updateBlocked=true;connState='outdated';connMsg='Update required (v'+runtime.minSupportedVersion+')';renderConnBar();showUpdateScreen();return
   }
   runtimeMode=runtime.mode||'local'
+  runtimeTransport=runtime.transport||(runtimeMode==='firebase'?'firebase-rtdb+http':'sse+http')
   if(runtime.mode==='firebase'&&runtime.firebaseConfig?.apiKey&&runtime.databaseURL){
-   if(!auth||auth.local){
-    const [fApp,fAuth,fDb,fFs]=await Promise.all([
-     import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
-     import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),
-     import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'),
-     import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')
-    ])
-    ;({initializeApp}=fApp)
-    ;({getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence}=fAuth)
-    ;({getDatabase,ref,onValue,onDisconnect,set,remove,serverTimestamp}=fDb)
-    ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
-    const app=initializeApp(runtime.firebaseConfig)
-    auth=getAuth(app);rt=getDatabase(app,runtime.databaseURL);db=getFirestore(app)
-    await setPersistence(auth,browserLocalPersistence)
-    onAuthStateChanged(auth,signed)
-   }
+   await ensureFirebaseClient(runtime.firebaseConfig,runtime.databaseURL)
   }else if(!auth){
    setupLocalAdapter()
    onAuthStateChanged(auth,signed)
   }
-  retryAttempt=0;connState='online';connMsg='Connected ('+runtimeMode+')';renderConnBar()
+  retryAttempt=0;retriesPaused=false;connState='online';connMsg='Connected ('+runtimeMode+' · '+runtimeTransport+')';renderConnBar()
+  resolveErrs(x=>(x.category==='server'||x.category==='network')&&(x.component==='connectServer'||(x.url||'').includes('/runtime')))
   if(manual)toast('Connected to multiplayer server')
   checkVersion(false)
  }catch(e){
-  connState='offline';connMsg='Server unreachable'+(retryAttempt?' (retry '+retryAttempt+')':'')
-  renderConnBar()
-  logErr('error','server',e.message,{url:apiBase+'/runtime',component:'connectServer'})
-  if(manual||retryAttempt===0)toast('Online service unavailable · '+e.message)
-  const delays=[2000,4000,8000,15000,30000]
-  const delay=delays[Math.min(retryAttempt,delays.length-1)]
+  if(ac!==connAbort)return
+  const isTimeout=e?.name==='AbortError'
+  const msg=isTimeout?'Connection timed out waiting for '+(apiBase||'same-origin')+'/runtime':e.message
+  const status=e?.status||failedStatus||0
   retryAttempt++
+  const exhausted=retryAttempt>=MAX_AUTO_RETRIES
+  connState='offline'
+  connMsg=exhausted?'Server unreachable (paused after '+retryAttempt+' tries)':'Server unreachable (retry '+retryAttempt+'/'+MAX_AUTO_RETRIES+')'
+  renderConnBar()
+  logErr('error','server',msg,{status:status||undefined,url:(apiBase||'')+'/runtime',component:'connectServer'})
+  if(manual||retryAttempt===1)toast('Online service unavailable · '+msg)
+  if(exhausted){retriesPaused=true;return}
+  const base=RETRY_DELAYS[Math.min(retryAttempt-1,RETRY_DELAYS.length-1)]
+  const delay=base+Math.floor(Math.random()*600)
   retryTimer=setTimeout(()=>connectServer(false),delay)
- }finally{initRunning=false}
+ }finally{
+  clearTimeout(timer)
+  if(ac===connAbort){initRunning=false;connAbort=null}
+ }
 }
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
  navigator.serviceWorker.register('/sw.js').then(r=>{swReg=r}).catch(e=>logErr('warning','pwa','Service worker registration failed: '+e.message,{url:'/sw.js',component:'pwa'}))
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkVersion(false);if(connState==='offline')connectServer(false)}})
-addEventListener('online',()=>{checkVersion(false);if(connState==='offline'){retryAttempt=0;connectServer(false)}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkVersion(false);if(connState==='offline'&&!retryTimer&&!retriesPaused)connectServer(false)}})
+addEventListener('online',()=>{checkVersion(false);if(connState==='offline'){retryAttempt=0;retriesPaused=false;connectServer(false)}})
 updateErrBadge()
 checkVersion(false)
 connectServer(false)

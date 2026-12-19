@@ -1,0 +1,8 @@
+{
+  "authorityServerUrl": "",
+  "selfHosted": false,
+  "firebaseProjectId": "puffy-panic",
+  "firebaseDatabaseUrl": "https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  "transport": "sse+http",
+  "hostingNote": "Vercel Hobby serves the static frontend only and cannot run the persistent server.cjs process. Deploy server.cjs to a free persistent Node.js host (for example Render Free via render.yaml) and set authorityServerUrl to its HTTPS URL."
+}
