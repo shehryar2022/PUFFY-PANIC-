@@ -1,18 +1,9 @@
 {
-  "mode": "firebase-direct",
-  "selfHosted": false,
-  "firebaseProjectId": "puffy-panic",
-  "firebaseDatabaseUrl": "https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app",
-  "firebaseConfig": {
-    "apiKey": "AIzaSyCs6haFN9rZkpMlP-YwAIZl6FiUYNTWz6M",
-    "authDomain": "puffy-panic.firebaseapp.com",
-    "databaseURL": "https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app",
-    "projectId": "puffy-panic",
-    "storageBucket": "puffy-panic.firebasestorage.app",
-    "messagingSenderId": "906563095958",
-    "appId": "1:906563095958:web:330dc56292c646f16ea1b7",
-    "measurementId": "G-TDWKHR11KF"
-  },
-  "transport": "firebase-rtdb",
-  "note": "Public Firebase Web App configuration for puffy-panic. No Render/Railway/Node.js server or Cloud Functions required. Never place Admin SDK private keys or service account JSON in this file."
+  "mode": "self-hosted",
+  "selfHosted": true,
+  "firebaseProjectId": "",
+  "firebaseDatabaseUrl": "",
+  "firebaseConfig": {},
+  "transport": "sse+http",
+  "note": "Runs via server.cjs on port 3000 in local in-memory mode by default, or Firebase mode when FIREBASE_* environment variables are configured."
 }

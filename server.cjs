@@ -144,214 +144,572 @@ if(useFirebase){
 const db=admin.firestore(),rt=admin.database(),profiles=db.collection('ppPlayers'),metadata=db.collection('ppRooms')
 const html=fs.readFileSync(__dirname+'/index.html')
 const worker=fs.existsSync(__dirname+'/sw.js')?fs.readFileSync(__dirname+'/sw.js'):Buffer.from(html.toString().split('id="worker">')[1]?.split('</script>')[0]||'')
-// Only explicit ballots count. A tied lead or a winning skip leaves the roster intact.
+const MATCH_DURATION_MS=600000
+const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=6000
+const MISSIONS_PER_PLAYER=4,portalCooldown=4000,hubId=0
+// Strict voting: eligible living players vote once for one OTHER living player (no self-votes, no skip).
 function voteTarget(living,votes){
- const tally=new Map()
+ const counts={}
+ let totalVotes=0
  for(const uid of living){
-  const target=votes[uid]
-  if(target==='skip'||living.includes(target))tally.set(target,(tally.get(target)||0)+1)
+  const target=votes?.[uid]
+  if(target&&target!==uid&&living.includes(target)){
+   counts[target]=(counts[target]||0)+1
+   totalVotes++
+  }
  }
- const [[top,count]=[],second]=[...tally].sort((a,b)=>b[1]-a[1])
- return top&&top!=='skip'&&count!==second?.[1]?top:null
+ if(!totalVotes)return {outcome:'no_votes',ejected:null,counts,totalVotes:0}
+ const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1])
+ const [top,topCount]=ranked[0],secondCount=ranked[1]?.[1]||0
+ if(topCount===secondCount)return {outcome:'tie',ejected:null,counts,totalVotes}
+ return {outcome:'ejected',ejected:top,counts,totalVotes}
 }
-// Perimeter rooms have walkable doors to their neighbours and to the inner hall.
-// The same geometry drives movement, sight, portal placement and both transports.
-const deckCells=[0,1,2,3,7,11,15,14,13,12,8,4]
-const hubId=12,portalCooldown=4000
-function buildDeck(name,accent,tasks,order,style){
- const walls=[],doors=[],pads=[],spots=[],cells=Array(16).fill(hubId)
- const size=11,half=22
- for(let k=0;k<12;k++){
-  const cell=deckCells[k],i=order[k],col=cell%4,row=cell>>2
-  const cx=(col-1.5)*size,cz=(row-1.5)*size
-  const sx=Math.sign(cx),sz=Math.sign(cz)
-  cells[cell]=i
-  spots[i]=[tasks[i][0],cx-1.8*sx,cz-1.8*sz,tasks[i][1]]
-  pads[i]={id:i,number:(k+11)%12+1,name:tasks[i][0],cell,cx,cz,x:cx+2.35*sx,z:cz+2.35*sz,yaw:Math.atan2(-sx,-sz)}
+function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,links,voids=[]}){
+ const walls=[],doors=[],pads=[]
+ const wallWithDoors=(vert,pos,a,b,gaps=[])=>{
+  const sorted=[...gaps].sort((u,v)=>u[0]-v[0])
+  let cur=a
+  for(const [dPos,gap=1.85] of sorted){
+   const lo=dPos-gap,hi=dPos+gap
+   if(lo-cur>.15){const mid=(cur+lo)/2,len=lo-cur;walls.push(vert?[pos,mid,.44,len]:[mid,pos,len,.44])}
+   doors.push([vert?pos:dPos,vert?dPos:pos,vert,gap])
+   cur=hi
+  }
+  if(b-cur>.15){const mid=(cur+b)/2,len=b-cur;walls.push(vert?[pos,mid,.44,len]:[mid,pos,len,.44])}
  }
- pads.push({id:hubId,number:0,name:['Launch Hall','Grand Hall','Atrium','Promenade','Clock Plaza'][style],cell:-1,cx:0,cz:0,x:0,z:0,yaw:0})
- function divider(x,z,vertical,length,open,offset=0){
-  const axis=(shift,len)=>walls.push(vertical?[x,z+shift,.42,len]:[x+shift,z,len,.42])
-  if(!open){axis(0,length);return}
-  const gap=1.85
-  const left=length/2+offset-gap,right=length/2-offset-gap
-  axis((left-length)/2,left);axis((length-right)/2,right)
-  doors.push([x+(vertical?0:offset),z+(vertical?offset:0),vertical,gap])
+ for(const [axis,pos,a,b,gaps] of lines)wallWithDoors(axis==='v',pos,a,b,gaps)
+ for(const z of zones){
+  if(z.pad===false)continue
+  const px=z.px??z.cx,pz=z.pz??z.cz
+  pads.push({id:z.id,number:z.number,name:z.name,cx:z.cx,cz:z.cz,x:px,z:pz,yaw:Math.atan2(-px,-pz),links:links[z.id]||[]})
  }
- for(let i=1;i<=3;i++)for(let j=0;j<4;j++){
-  const rim=j===0||j===3
-  if(!rim&&i===2)continue
-  const line=i*size-half,mid=(j-1.5)*size
-  const offset=((i+j+style)%2?1:-1)*.65
-  divider(line,mid,true,size,!rim||i!==2||style%2===0,offset)
-  divider(mid,line,false,size,!rim||i!==2||style%2===1,-offset)
- }
- // Sheltered hub with four archways and an outer walkway.
- for(const side of [-6,6]){
-  divider(side,0,true,12,true)
-  divider(0,side,false,12,true)
- }
- // A doorway belongs to the later of the two rooms it touches.
- const numberAt=(x,z)=>pads[cells[Math.floor((z+half)/size)*4+Math.floor((x+half)/size)]].number
- const gates=[]
- for(const [x,z,vertical,gap] of doors){
-  const dx=vertical?.5:0,dz=vertical?0:.5
-  const number=Math.max(numberAt(x-dx,z-dz),numberAt(x+dx,z+dz))
-  if(number>4)gates.push({x,z,vertical,gap,number})
- }
- const screens=[]
- for(const {cx,cz,number} of pads){
-  if(!number)continue
-  // A curved alcove shelters the station, leaving two clear routes around it.
-  const side=(style+number)%2===0
-  screens.push([cx+(side?2.55:-2.55)*Math.sign(cx),cz+(side?-2.55:2.55)*Math.sign(cz),1.1,number])
- }
- return [name,accent,half,half,spots,walls,{pads,cells,doors,gates,screens}]
-}
-function openRooms(progress){
- return Math.min(12,4+2*Math.floor(Math.max(0,progress||0)/2))
-}
-function accessible(m,p,progress){
- const id=zoneAt(m,p)
- return id===13||id>=0&&maps[m][6].pads[id].number<=openRooms(progress)
-}
-function blocked(m,x,z,pad,progress){
- const {screens,gates,pads}=maps[m][6]
- const roomPad=pads[zoneAt(m,{x,z})]
- if(roomPad?.number){
-  const dx=Math.max(0,Math.abs(x-roomPad.cx)-3.1),dz=Math.max(0,Math.abs(z-roomPad.cz)-3.1)
-  if(dx&&dz&&dx*dx+dz*dz>(2.25-pad)**2)return true
- }
- for(const [cx,cz,r] of screens)if((x-cx)**2+(z-cz)**2<(r+pad)**2)return true
- const limit=openRooms(progress)
- if(limit<12)for(const door of gates){
-  if(door.number<=limit)continue
-  const dx=Math.abs(x-door.x),dz=Math.abs(z-door.z)
-  if((door.vertical?dx:dz)<.23+pad&&(door.vertical?dz:dx)<door.gap+pad)return true
- }
- return false
+ return [name,accent,w,h,spots,walls,{pads,zones,doors,obstacles,voids,style,hubName,gates:[],screens:[]}]
 }
 function zoneAt(m,p){
- const col=Math.floor((p.x+22)/11),row=Math.floor((p.z+22)/11)
- if(col<0||col>3||row<0||row>3)return -1
- const id=maps[m][6].cells[row*4+col]
- return id===hubId&&Math.max(Math.abs(p.x),Math.abs(p.z))>6?13:id
+ const map=maps[m];if(!map)return -1
+ const [,,w,h,,,meta]=map
+ if(Math.abs(p.x)>w||Math.abs(p.z)>h)return -1
+ for(const [x1,z1,x2,z2] of meta.voids)if(p.x>=x1&&p.x<=x2&&p.z>=z1&&p.z<=z2)return -1
+ for(const z of meta.zones){
+  if(p.x>=z.x1&&p.x<=z.x2&&p.z>=z.z1&&p.z<=z.z2)return z.id
+ }
+ return 0
 }
 function sameZone(m,a,b){
  const zone=zoneAt(m,a)
  return zone>=0&&zone===zoneAt(m,b)
 }
+function accessible(m,p){
+ return zoneAt(m,p)>=0
+}
 function inSight(m,a,b,range){
  const x=a.x-b.x,z=a.z-b.z
  return x*x+z*z<=range*range&&sameZone(m,a,b)&&clearLine(m,a,b,0)
 }
-function padAt(m,p,radius=2){
- const pad=maps[m][6].pads[zoneAt(m,p)]
+function padAt(m,p,radius=2.1){
+ const id=zoneAt(m,p),meta=maps[m]?.[6]
+ if(!meta)return null
+ const pad=meta.pads.find(q=>q.id===id)
  return pad&&Math.hypot(pad.x-p.x,pad.z-p.z)<=radius?pad:null
 }
 function linked(from,to){
- return to.number>0&&Math.abs(from.number-to.number)===1
+ return Boolean(from&&to&&from.id!==to.id&&Array.isArray(from.links)&&from.links.includes(to.id))
 }
-function portalTrip(m,p,to,t,seat=0,progress=0){
- const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m][6].pads[to]
- if(!from||!pad||Math.max(from.number,pad.number)>openRooms(progress)||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
+function portalTrip(m,p,to,t,seat=0){
+ const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m]?.[6]?.pads?.find(q=>q.id===to)
+ if(!from||!pad||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
  const angle=seat*Math.PI*2/5
  const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
  if(solid(m,x,z))return null
- return {x,z,yaw:Math.atan2(pad.cx-x,pad.cz-z),anim:'idle',mvAt:t,warpAt:t}
+ return {x:+(x.toFixed(3)),z:+(z.toFixed(3)),yaw:+(Math.atan2(pad.cx-x,pad.cz-z).toFixed(3)),anim:'idle',mvAt:t,warpAt:t}
 }
 const maps=[
- buildDeck("Space Station","#72e9ff",[
-  ["Reactor","Restart core"],
-  ["Medical","Scan vitals"],
-  ["Security","Decrypt footage"],
-  ["Electrical","Route power"],
-  ["Oxygen Control","Balance oxygen"],
-  ["Airlock","Seal hatch"],
-  ["Observatory","Align telescope"],
-  ["Docking Bay","Secure clamps"],
-  ["Cargo Bay","Index cargo"],
-  ["Thrusters","Balance thrust"],
-  ["Comms","Tune beacon"],
-  ["Solar Array","Track sunlight"]
- ],[1,5,0,6,2,11,8,4,10,9,3,7],0),
- buildDeck("Haunted Mansion","#fcb1da",[
-  ["Library","Sort volumes"],
-  ["Basement","Light candles"],
-  ["Bedrooms","Seal nightmares"],
-  ["Kitchen","Mix potion"],
-  ["Secret Laboratory","Decode runes"],
-  ["Attic","Open trunk"],
-  ["Chapel","Tune chimes"],
-  ["Portrait Hall","Restore portraits"],
-  ["Gallery","Match frames"],
-  ["Parlor","Wind clock"],
-  ["Dining Room","Set table"],
-  ["Crypt","Unlock tomb"]
- ],[0,5,4,6,2,8,10,3,11,1,9,7],1),
- buildDeck("Secret Laboratory","#66ffd2",[
-  ["Chemical Lab","Blend reagents"],
-  ["Specimen Room","Stabilize pods"],
-  ["Medical","Read pulse"],
-  ["Generator","Charge coils"],
-  ["Computer Lab","Patch system"],
-  ["Freezer","Cool samples"],
-  ["Scanner","Calibrate scanner"],
-  ["Air Filter","Flush vents"],
-  ["Centrifuge","Spin tubes"],
-  ["Greenhouse","Water sprouts"],
-  ["Incubator","Warm cultures"],
-  ["Microscope","Focus lens"]
- ],[6,2,7,3,8,4,11,10,1,9,5,0],2),
- buildDeck("Luxury Cruise Ship","#ffd36c",[
-  ["Passenger Deck","Check tickets"],
-  ["Kitchen","Plate dessert"],
-  ["Swimming Pool","Clean filter"],
-  ["Engine Room","Prime turbines"],
-  ["Control Bridge","Plot course"],
-  ["Radio Room","Transmit signal"],
-  ["Radar","Scan horizon"],
-  ["Lifeboats","Load supplies"],
-  ["Galley","Stock pantry"],
-  ["Laundry","Sort linens"],
-  ["Propeller","Clear intake"],
-  ["Water Pump","Drain bilge"]
- ],[0,5,4,6,1,8,11,3,10,9,2,7],3),
- buildDeck("Toy Factory","#ff9d79",[
-  ["Production Floor","Assemble toys"],
-  ["Packaging","Wrap gifts"],
-  ["Conveyor Room","Sync belt"],
-  ["Workshop","Tune robots"],
-  ["Control Centre","Boot console"],
-  ["Storage","Sort crates"],
-  ["Paint Shop","Mix colors"],
-  ["Mold Press","Shape blocks"],
-  ["Assembly","Fit wheels"],
-  ["Quality Lab","Test springs"],
-  ["Stuffing","Fill plushies"],
-  ["Dispatch","Scan parcels"]
- ],[0,8,1,9,2,7,11,5,4,3,10,6],4)
-];
+ // 0: Space Station — Asymmetric cross-wing orbital deck (52 x 44) with ring maintenance spines
+ makeMap({
+  name:'Space Station',accent:'#72e9ff',w:26,h:22,style:0,hubName:'Command Core',
+  zones:[
+   {id:1,number:1,name:'Reactor',x1:-14,z1:-22,x2:0,z2:-13,cx:-7,cz:-17.5,px:-3.2,pz:-15.6},
+   {id:2,number:2,name:'Thrusters',x1:-26,z1:-22,x2:-14,z2:-13,cx:-20,cz:-17.5,px:-17.2,pz:-15.8},
+   {id:3,number:3,name:'Botany Lab',x1:0,z1:-22,x2:14,z2:-13,cx:7,cz:-17.5,px:3.4,pz:-15.6},
+   {id:4,number:4,name:'Oxygen Control',x1:14,z1:-22,x2:26,z2:-11,cx:20,cz:-16.5,px:17.2,pz:-14},
+   {id:5,number:5,name:'Observatory',x1:-26,z1:-13,x2:-14,z2:-2,cx:-20,cz:-7.5,px:-17.5,pz:-7.5},
+   {id:6,number:6,name:'Comms',x1:-26,z1:-2,x2:-14,z2:7,cx:-20,cz:2.5,px:-16.4,pz:2.5},
+   {id:7,number:7,name:'Electrical',x1:-26,z1:7,x2:-14,z2:15,cx:-20,cz:11,px:-16.6,pz:9.6},
+   {id:8,number:8,name:'Security',x1:-26,z1:15,x2:-12,z2:22,cx:-19,cz:18.5,px:-15.8,pz:18.5},
+   {id:9,number:9,name:'Medical',x1:14,z1:-11,x2:26,z2:2,cx:20,cz:-4.5,px:16.5,pz:-4.5},
+   {id:10,number:10,name:'Solar Array',x1:14,z1:2,x2:26,z2:13,cx:20,cz:7.5,px:17.2,pz:7.5},
+   {id:11,number:11,name:'Cargo Bay',x1:-12,z1:13,x2:4,z2:22,cx:-4,cz:17.5,px:-4,pz:15.8},
+   {id:12,number:12,name:'Airlock & Docking',x1:4,z1:13,x2:26,z2:22,cx:15,cz:17.5,px:15,pz:15.8},
+   {id:0,number:0,name:'Command Core',x1:-6,z1:-6,x2:6,z2:6,cx:0,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'North Concourse',x1:-14,z1:-13,x2:14,z2:-6,cx:0,cz:-9.5,pad:false},
+   {id:101,number:0,name:'South Concourse',x1:-14,z1:6,x2:14,z2:13,cx:0,cz:9.5,pad:false},
+   {id:102,number:0,name:'West Spine',x1:-14,z1:-6,x2:-6,z2:6,cx:-10,cz:0,pad:false},
+   {id:103,number:0,name:'East Spine',x1:6,z1:-6,x2:14,z2:6,cx:10,cz:0,pad:false}
+  ],
+  lines:[
+   ['h',-6,-14,14,[[-10,1.9],[0,1.95],[10,1.9]]],
+   ['h',6,-14,14,[[-10,1.9],[0,1.95],[10,1.9]]],
+   ['v',-6,-6,6,[[0,1.95]]],
+   ['v',6,-6,6,[[0,1.95]]],
+   ['h',-13,-26,14,[[-20,1.85],[-7,1.85],[7,1.85]]],
+   ['v',-14,-22,15,[[-17.5,1.85],[-9.5,1.85],[2.5,1.85],[10.5,1.85]]],
+   ['v',0,-22,-13,[]],
+   ['v',14,-22,13,[[-17.5,1.85],[-9.5,1.85],[-2,1.85],[9.5,1.85]]],
+   ['h',-11,14,26,[[20,1.85]]],
+   ['h',-2,-26,-14,[[-20,1.85]]],
+   ['h',7,-26,-14,[[-20,1.85]]],
+   ['h',15,-26,-14,[[-20,1.85]]],
+   ['h',2,14,26,[[20,1.85]]],
+   ['h',13,-14,26,[[-7,1.85],[9,1.85],[20,1.85]]],
+   ['v',-12,15,22,[[18.5,1.85]]],
+   ['v',-14,13,15,[]],
+   ['v',4,13,22,[[17.5,1.85]]]
+  ],
+  obstacles:[
+   [-8,-18,2.2,2.2,3.4,'pillar','#3d4f8a','Reactor Core'],
+   [-21,-18,2.0,1.4,1.6,'machine','#5164a3','Thruster Manifold'],
+   [7,-18,2.2,1.6,1.3,'table','#467c78','Hydroponic Bed'],
+   [-21,-8,1.7,1.7,2.6,'pillar','#394b82','Telescope Base'],
+   [-20.8,2.5,1.4,1.4,2.5,'pillar','#42538c','Comms Dish'],
+   [-21.2,11.2,2.0,1.2,1.5,'machine','#45558a','Breaker Rack'],
+   [21.2,-4.5,2.2,1.3,1.1,'table','#6f87b8','Med Bay Bed'],
+   [20.5,7.5,2.4,1.5,1.4,'machine','#3d568c','Solar Capacitor'],
+   [-7,18.2,1.8,1.8,2.6,'crate','#6574a8','Cargo Container'],
+   [16,18.5,2.2,1.6,2.5,'crate','#52669e','Supply Pallet']
+  ],
+  links:{0:[1,4,8,12],1:[0,2,3],2:[1,5],3:[1,4],4:[0,3,9],5:[2,6],6:[5,7],7:[6,8],8:[0,7,11],9:[4,10],10:[9,12],11:[8,12],12:[0,10,11]},
+  spots:[
+   ['Reactor',-11.2,-15.5,'Reboot Reactor Core',0,-1,1,'Stabilize the fusion core sequence and lock pressure rings'],
+   ['Reactor',-3.4,-19.8,'Deliver Fuel Cell',3,9,1,'Encode fuel canister here, then carry it to Medical'],
+   ['Thrusters',-23.4,-15.2,'Calibrate Thruster Nozzles',1,-1,2,'Match exhaust pressure across 4 gauges and hold steady'],
+   ['Thrusters',-16.5,-19.8,'Purge Ion Exhaust',5,-1,2,'Clear plasma build-up nodes in sequence before ignition'],
+   ['Botany Lab',2.5,-19.8,'Sample Oxygen Spores',4,-1,3,'Match botanical DNA pairs and enter strain code'],
+   ['Botany Lab',11.4,-15.5,'Rewire Grow Lamps',2,-1,3,'Route UV spectrum wires and toggle power relays'],
+   ['Oxygen Control',23.2,-19.2,'Balance O2 Mix',1,-1,4,'Set scrubber mix dials and hold master valve open'],
+   ['Oxygen Control',22.8,-13.8,'Deliver O2 Filter',3,11,4,'Pack clean filter here, then transport it to Cargo Bay'],
+   ['Observatory',-23.5,-10.2,'Align Deep-Space Lens',0,-1,5,'Record star bearing sequence and lock gyroscope'],
+   ['Observatory',-16.4,-10.4,'Decode Star Chart',4,-1,5,'Pair nebula glyphs and confirm sector coordinates'],
+   ['Comms',-23.4,.5,'Route Subspace Relay',2,-1,6,'Wire signal channels and balance comms matrix'],
+   ['Comms',-22.8,4.6,'Scrub Beacon Static',5,-1,6,'Tap distorted frequencies cleanly and flush transceiver'],
+   ['Electrical',-23.4,9.2,'Rebalance Bus Grid',2,-1,7,'Patch color conduits and flip grid breaker relays'],
+   ['Electrical',-16.4,13.2,'Deliver Power Fuse',3,0,7,'Charge reserve fuse here, then bring it to Reactor'],
+   ['Security',-23.2,17.2,'Decrypt Camera Logs',4,-1,8,'Match encrypted frames and verify security token'],
+   ['Security',-21.5,19.8,'Verify Hull Sensors',0,-1,8,'Confirm perimeter scan pattern and arm bulkhead lock'],
+   ['Medical',23.4,-8.2,'Synthesize Antidote',1,-1,9,'Dial centrifuge settings and stabilize vial temperature'],
+   ['Solar Array',23.4,4.8,'Purge Solar Dust',5,-1,10,'Clear charged panels rapidly and vent collector array'],
+   ['Cargo Bay',-.8,19.6,'Manifest Cargo Crates',4,-1,11,'Match freight seals and confirm manifest cipher'],
+   ['Airlock & Docking',22.5,19.2,'Seal Outer Clamps',1,-1,12,'Tune hydraulic clamp gauges and hold pressure seal']
+  ]
+ }),
+
+ // 1: Haunted Mansion — Gothic Manor (48 x 52) with Secret Passage behind Library
+ makeMap({
+  name:'Haunted Mansion',accent:'#fcb1da',w:24,h:26,style:1,hubName:'Grand Hall',
+  zones:[
+   {id:1,number:1,name:'Kitchen',x1:-24,z1:-26,x2:-8,z2:-15,cx:-16,cz:-20.5,px:-12,pz:-18},
+   {id:2,number:2,name:'Dining Hall',x1:-8,z1:-26,x2:8,z2:-15,cx:0,cz:-20.5,px:0,pz:-17.5},
+   {id:3,number:3,name:'Chapel',x1:8,z1:-26,x2:24,z2:-15,cx:16,cz:-20.5,px:12.5,pz:-18},
+   {id:4,number:4,name:'Library',x1:-24,z1:-15,x2:-14,z2:-1,cx:-19,cz:-8,px:-16.4,pz:-12},
+   {id:5,number:5,name:'Parlor',x1:-14,z1:-7,x2:-7,z2:-1,cx:-10.5,cz:-4,px:-9.4,pz:-3.3},
+   {id:6,number:6,name:'Gallery',x1:14,z1:-15,x2:24,z2:3,cx:19,cz:-6,px:16.5,pz:-6},
+   {id:7,number:7,name:'Portrait Hall',x1:14,z1:3,x2:24,z2:15,cx:19,cz:9,px:17,pz:9},
+   {id:8,number:8,name:'Attic Stairs',x1:-14,z1:7,x2:-6,z2:15,cx:-10,cz:11,px:-8.8,pz:10},
+   {id:9,number:9,name:'Secret Passage',x1:-24,z1:-1,x2:-18,z2:15,cx:-21,cz:7,px:-21,pz:7},
+   {id:10,number:10,name:'Basement',x1:-24,z1:15,x2:-4,z2:26,cx:-14,cz:20.5,px:-14,pz:18},
+   {id:11,number:11,name:'Crypt',x1:-4,z1:15,x2:11,z2:26,cx:3.5,cz:20.5,px:3.5,pz:18},
+   {id:12,number:12,name:'Study & Manor',x1:11,z1:15,x2:24,z2:26,cx:17.5,cz:20.5,px:17.5,pz:18},
+   {id:0,number:0,name:'Grand Hall',x1:-7,z1:-7,x2:7,z2:7,cx:0,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'North Foyer',x1:-7,z1:-15,x2:14,z2:-7,cx:3.5,cz:-11,pad:false},
+   {id:101,number:0,name:'West Hallway',x1:-18,z1:-1,x2:-7,z2:7,cx:-12.5,cz:3,pad:false},
+   {id:102,number:0,name:'East Hallway',x1:7,z1:-7,x2:14,z2:7,cx:10.5,cz:0,pad:false},
+   {id:103,number:0,name:'South Gallery',x1:-6,z1:7,x2:7,z2:15,cx:.5,cz:11,pad:false},
+   {id:104,number:0,name:'South-East Hall',x1:7,z1:7,x2:14,z2:15,cx:10.5,cz:11,pad:false},
+   {id:105,number:0,name:'West Foyer',x1:-14,z1:-15,x2:-7,z2:-7,cx:-10.5,cz:-11,pad:false}
+  ],
+  lines:[
+   ['h',-7,-14,14,[[-10.5,1.85],[0,1.95],[10.5,1.9]]],
+   ['h',7,-14,14,[[-10,1.85],[0,1.95],[10.5,1.9]]],
+   ['v',-7,-15,7,[[-11,1.85],[0,1.95]]],
+   ['v',7,-7,15,[[0,1.95],[11,1.85]]],
+   ['h',-15,-24,24,[[-19,1.85],[0,1.95],[16,1.85]]],
+   ['v',-8,-26,-15,[[-20.5,1.85]]],
+   ['v',8,-26,-15,[[-20.5,1.85]]],
+   ['v',-14,-15,-1,[[-11,1.85]]],
+   ['v',-14,7,15,[]],
+   ['h',-1,-24,-7,[[-21,1.65],[-10.5,1.85]]],
+   ['v',-18,-1,15,[[3,1.85]]],
+   ['v',14,-15,15,[[-11,1.85],[-4,1.85],[9,1.85]]],
+   ['h',3,14,24,[[19,1.85]]],
+   ['h',15,-24,24,[[-21,1.65],[-10,1.85],[3.5,1.9],[17.5,1.85]]],
+   ['v',-6,7,15,[[11,1.85]]],
+   ['v',-4,15,26,[[20.5,1.85]]],
+   ['v',11,15,26,[[20.5,1.85]]]
+  ],
+  obstacles:[
+   [-17,-21.5,2.4,1.3,1.1,'table','#6f3a52','Kitchen Prep Counter'],
+   [0,-21,2.6,1.4,1.0,'table','#853a54','Banquet Table'],
+   [17,-21,1.6,1.6,2.6,'pillar','#4d2b4c','Bell Tower Column'],
+   [-20.8,-8.5,1.4,3.4,2.8,'shelf','#54304c','Oak Bookcase'],
+   [-8.4,-5.8,1.4,1.0,1.2,'table','#6c3a57','Velvet Settee'],
+   [21.2,-6.5,1.8,1.8,2.5,'pillar','#5c3154','Sculpture Pedestal'],
+   [-21,1.5,1.2,1.2,2.4,'crate','#3f2445','Dusty Chest'],
+   [-15,21,2.0,2.0,2.7,'pillar','#442547','Cellar Vault Pillar'],
+   [4,21.5,2.1,1.4,1.3,'crate','#4e2e52','Stone Sarcophagus'],
+   [17.5,21.5,1.7,1.7,2.6,'shelf','#5b3054','Secret Archive']
+  ],
+  links:{0:[2,4,7,11],1:[0,2,4],2:[0,1,3],3:[2,6],4:[1,5,9],5:[0,4],6:[3,7],7:[0,6,12],8:[9,10],9:[4,8,10],10:[8,9,11],11:[0,10,12],12:[7,11]},
+  spots:[
+   ['Kitchen',-21.6,-18.2,'Brew Midnight Potion',1,-1,1,'Adjust cauldron dials to target runes and hold boil'],
+   ['Kitchen',-11.2,-23.6,'Deliver Silver Chalice',3,2,1,'Polish chalice here, then set it in Dining Hall'],
+   ['Dining Hall',-4.8,-17.8,'Align Haunted Candlesticks',0,-1,2,'Watch candle flicker order and light them back'],
+   ['Dining Hall',5.2,-23.2,'Arrange Banquet Seals',4,-1,2,'Match family crest pairs and confirm seating key'],
+   ['Chapel',21.4,-17.8,'Tune Organ Pipes',1,-1,3,'Calibrate 4 organ stops and hold harmonic chord'],
+   ['Chapel',21.2,-23.4,'Banish Whispering Mist',5,-1,3,'Tap cursed wisps rapidly and ring sanctuary bell'],
+   ['Library',-22.2,-12.5,'Sort Forbidden Tomes',4,-1,4,'Match arcane book spines and unlock index'],
+   ['Library',-16.2,-3.6,'Deliver Dusty Grimoire',3,11,4,'Collect ancient tome here, then hide it in the Crypt'],
+   ['Parlor',-12.2,-3.2,'Wind Grandfather Clock',0,-1,5,'Repeat pendulum chime sequence and lock gears'],
+   ['Gallery',21.8,-11.5,'Restore Painted Frames',2,-1,6,'Wire hidden sconces and light gallery switches'],
+   ['Gallery',21.4,-1.2,'Verify Velvet Seal',4,-1,6,'Match velvet portraits and enter curator cipher'],
+   ['Portrait Hall',21.6,6.4,'Calm Moving Eyes',5,-1,7,'Tap glowing eyes before they close and seal frame'],
+   ['Portrait Hall',21.4,12.5,'Route Chandelier Chain',2,-1,7,'Connect brass chains and balance candle relay'],
+   ['Attic Stairs',-11.8,13.5,'Pry Open Cedar Trunk',1,-1,8,'Set 4 brass tumblers and pull trunk latch'],
+   ['Secret Passage',-21,11.4,'Decode Shadow Runes',0,-1,9,'Trace stone rune sequence along hidden tunnel'],
+   ['Basement',-21.5,19.2,'Light Furnace Pilot',5,-1,10,'Purge ash embers quickly and ignite boiler'],
+   ['Basement',-7.8,23.4,'Deliver Boiler Key',3,1,10,'Forge iron key here, then carry it to Kitchen'],
+   ['Crypt',-.8,23.2,'Unlock Marble Tomb',2,-1,11,'Route sarcophagus runes and toggle lock plates'],
+   ['Study & Manor',14.5,23.4,'Inspect Occult Ledger',4,-1,12,'Match inked sigils and record witness note'],
+   ['Study & Manor',21.4,17.8,'Seal Attic Vent',1,-1,12,'Dial brass damper vents and hold vacuum lock']
+  ]
+ }),
+
+ // 2: Secret Laboratory — Twin-Spine Research Bunker (54 x 40)
+ makeMap({
+  name:'Secret Laboratory',accent:'#66ffd2',w:27,h:20,style:2,hubName:'Security Atrium',
+  zones:[
+   {id:1,number:1,name:'Chemical Lab',x1:-27,z1:-20,x2:-14,z2:-10,cx:-20.5,cz:-15,px:-17.5,pz:-12.8},
+   {id:2,number:2,name:'Microscope Bay',x1:-14,z1:-20,x2:-1,z2:-10,cx:-7.5,cz:-15,px:-7.5,pz:-12.4},
+   {id:3,number:3,name:'Computer Lab',x1:-1,z1:-20,x2:13,z2:-10,cx:6,cz:-15,px:6,pz:-12.8},
+   {id:4,number:4,name:'Bio-Greenhouse',x1:13,z1:-20,x2:27,z2:-10,cx:20,cz:-15,px:17,pz:-12.8},
+   {id:5,number:5,name:'Scanner Room',x1:-21,z1:-5,x2:-13,z2:5,cx:-17,cz:0,px:-17,pz:2.2},
+   {id:6,number:6,name:'Centrifuge Bay',x1:-13,z1:-5,x2:-6,z2:5,cx:-9.5,cz:0,px:-9.5,pz:2.2},
+   {id:7,number:7,name:'Medical Lab',x1:6,z1:-5,x2:14,z2:5,cx:10,cz:0,px:10,pz:2.2},
+   {id:8,number:8,name:'Air Filter',x1:14,z1:-5,x2:21,z2:5,cx:17.5,cz:0,px:17.5,pz:2.2},
+   {id:9,number:9,name:'Freezer Vault',x1:-27,z1:10,x2:-14,z2:20,cx:-20.5,cz:15,px:-17.5,pz:12.8},
+   {id:10,number:10,name:'Specimen Chamber',x1:-14,z1:10,x2:0,z2:20,cx:-7,cz:15,px:-7,pz:12.4},
+   {id:11,number:11,name:'Incubator Vault',x1:0,z1:10,x2:14,z2:20,cx:7,cz:15,px:7,pz:12.4},
+   {id:12,number:12,name:'Generator Core',x1:14,z1:10,x2:27,z2:20,cx:20.5,cz:15,px:17.5,pz:12.8},
+   {id:0,number:0,name:'Security Atrium',x1:-6,z1:-5,x2:6,z2:5,cx:0,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'North Research Spine',x1:-21,z1:-10,x2:21,z2:-5,cx:0,cz:-7.5,pad:false},
+   {id:101,number:0,name:'South Containment Spine',x1:-21,z1:5,x2:21,z2:10,cx:0,cz:7.5,pad:false},
+   {id:102,number:0,name:'West Airlock Hall',x1:-27,z1:-10,x2:-21,z2:10,cx:-24,cz:0,pad:false},
+   {id:103,number:0,name:'East Reactor Hall',x1:21,z1:-10,x2:27,z2:10,cx:24,cz:0,pad:false}
+  ],
+  lines:[
+   ['h',-10,-27,27,[[-24,1.85],[-17.5,1.85],[-7.5,1.85],[6,1.85],[17,1.85],[24,1.85]]],
+   ['h',10,-27,27,[[-24,1.85],[-17.5,1.85],[-7,1.85],[7,1.85],[17.5,1.85],[24,1.85]]],
+   ['h',-5,-21,21,[[-17,1.85],[-9.5,1.85],[0,1.95],[10,1.85],[17.5,1.85]]],
+   ['h',5,-21,21,[[-17,1.85],[-9.5,1.85],[0,1.95],[10,1.85],[17.5,1.85]]],
+   ['v',-21,-10,10,[[-7.5,1.85],[7.5,1.85]]],
+   ['v',21,-10,10,[[-7.5,1.85],[7.5,1.85]]],
+   ['v',-14,-20,-10,[]],
+   ['v',-1,-20,-10,[]],
+   ['v',13,-20,-10,[]],
+   ['v',-13,-5,5,[]],
+   ['v',-6,-5,5,[[0,1.85]]],
+   ['v',6,-5,5,[[0,1.85]]],
+   ['v',14,-5,5,[]],
+   ['v',-14,10,20,[]],
+   ['v',0,10,20,[]],
+   ['v',14,10,20,[]]
+  ],
+  obstacles:[
+   [-21,-15.5,2.2,1.2,1.2,'table','#2f7c80','Reagent Bench'],
+   [-7.5,-17.4,1.8,1.8,2.5,'pillar','#2b6d78','Optics Tower'],
+   [6,-17.2,2.4,1.4,1.5,'machine','#285c75','Mainframe Rack'],
+   [20.5,-15.5,2.2,1.5,1.2,'table','#3c8a72','Botanical Planter'],
+   [-7,17.5,1.9,1.9,2.7,'pillar','#266d78','Bio-Vat Alpha'],
+   [7,17.5,1.9,1.9,2.7,'pillar','#28787a','Incubation Tank'],
+   [20.5,15.5,2.2,1.5,2.4,'machine','#2c5f78','Plasma Coil'],
+   [-20.5,15.5,1.8,1.8,2.5,'pillar','#438aa3','Cryo Column']
+  ],
+  links:{0:[2,3,6,7],1:[2,5,9],2:[0,1,3],3:[0,2,4],4:[3,8,12],5:[1,6,9],6:[0,5,10],7:[0,8,11],8:[4,7,12],9:[1,5,10],10:[6,9,11],11:[7,10,12],12:[4,8,11]},
+  spots:[
+   ['Chemical Lab',-24.2,-17.5,'Blend Volatile Reagents',1,-1,1,'Adjust beaker valves to target mix and stabilize'],
+   ['Chemical Lab',-16.8,-17.8,'Deliver Acid Ampoule',3,9,1,'Seal acid vial here, then deliver to Freezer Vault'],
+   ['Microscope Bay',-11.2,-17.6,'Focus Electron Lens',0,-1,2,'Match cellular pulse sequence and sharpen focus'],
+   ['Microscope Bay',-3.6,-17.6,'Inspect Slide Array',4,-1,2,'Pair stained tissue cells and log specimen ID'],
+   ['Computer Lab',1.8,-17.8,'Patch Kernel Matrix',2,-1,3,'Connect data ports and flip diagnostic relays'],
+   ['Computer Lab',10.4,-17.6,'Purge Corrupted Cache',5,-1,3,'Clear rogue packets before buffer overflow'],
+   ['Bio-Greenhouse',23.8,-17.6,'Balance Mist Nutrients',1,-1,4,'Set hydro mist gauges and hold irrigation valve'],
+   ['Bio-Greenhouse',15.8,-17.6,'Deliver Seed Pod',3,10,4,'Pack mutant seed pod here, carry to Specimen Chamber'],
+   ['Scanner Room',-17.2,-2.5,'Calibrate Bio-Scanner',0,-1,5,'Repeat wavelength sequence and verify scan lock'],
+   ['Centrifuge Bay',-9.5,-2.5,'Spin Tube Array',5,-1,6,'Tap imbalanced vials rapidly and engage brake'],
+   ['Medical Lab',10,-2.5,'Read Vital Telemetry',4,-1,7,'Match heart-wave pairs and log patient hash'],
+   ['Air Filter',17.5,-2.5,'Flush Bio-Vents',2,-1,8,'Route intake ducts and open HEPA bypass matrix'],
+   ['Freezer Vault',-24.2,17.5,'Cool Cryo Samples',1,-1,9,'Tune cryo thermostats and hold sub-zero seal'],
+   ['Specimen Chamber',-11.2,17.6,'Stabilize Pod Zero',0,-1,10,'Repeat containment chime and lock magnetic seal'],
+   ['Specimen Chamber',-3.0,17.6,'Log Mutated Strain',4,-1,10,'Decrypt DNA strand pairs and confirm sequence'],
+   ['Incubator Vault',3.2,17.6,'Warm Culture Trays',1,-1,11,'Adjust thermal heaters and hold steady temperature'],
+   ['Incubator Vault',11.0,17.6,'Deliver Serum Flask',3,7,11,'Synthesize serum here, carry it to Medical Lab'],
+   ['Generator Core',24.2,17.6,'Charge Plasma Coils',2,-1,12,'Wire phase conduits and balance reactor breakers'],
+   ['Generator Core',16.8,17.6,'Vent Arc Overload',5,-1,12,'Tap arc surges rapidly and discharge capacitor'],
+   ['Computer Lab',10.6,-12.4,'Verify Firewall Key',0,-1,3,'Enter encryption tone sequence to arm security door']
+  ]
+ }),
+
+ // 3: Luxury Cruise Ship — Ocean Vessel Hull (60 x 36) with Tapered Bow & Sunlit Pool Deck
+ makeMap({
+  name:'Luxury Cruise Ship',accent:'#ffd36c',w:30,h:18,style:3,hubName:'Ship Atrium',
+  voids:[[-30,-18,-24,-11],[-30,11,-24,18]],
+  zones:[
+   {id:1,number:1,name:'Control Bridge',x1:-30,z1:-11,x2:-19,z2:11,cx:-24.5,cz:0,px:-21.4,pz:0},
+   {id:2,number:2,name:'Radar Deck',x1:-24,z1:-18,x2:-14,z2:-11,cx:-19,cz:-14.5,px:-17.5,pz:-14.5},
+   {id:3,number:3,name:'Radio Room',x1:-24,z1:11,x2:-14,z2:18,cx:-19,cz:14.5,px:-17.5,pz:14.5},
+   {id:4,number:4,name:'VIP Cabins',x1:-14,z1:-18,x2:-4,z2:-6,cx:-9,cz:-12,px:-9,pz:-9.5},
+   {id:5,number:5,name:'Lounge',x1:-14,z1:6,x2:-4,z2:18,cx:-9,cz:12,px:-9,pz:9.5},
+   {id:6,number:6,name:'Swimming Pool',x1:-4,z1:-18,x2:10,z2:-6,cx:3,cz:-12,px:7.4,pz:-8.6},
+   {id:7,number:7,name:'Dining Hall',x1:-4,z1:6,x2:10,z2:18,cx:3,cz:12,px:6.5,pz:9.5},
+   {id:8,number:8,name:'Galley Kitchen',x1:10,z1:-18,x2:21,z2:-5,cx:15.5,cz:-11.5,px:15.5,pz:-8.5},
+   {id:9,number:9,name:'Lifeboats',x1:10,z1:5,x2:21,z2:18,cx:15.5,cz:11.5,px:15.5,pz:8.5},
+   {id:10,number:10,name:'Engine Room',x1:21,z1:-18,x2:30,z2:-2,cx:25.5,cz:-10,px:23.4,pz:-10},
+   {id:11,number:11,name:'Water Pump',x1:21,z1:-2,x2:30,z2:8,cx:25.5,cz:3,px:23.5,pz:3},
+   {id:12,number:12,name:'Propeller Deck',x1:21,z1:8,x2:30,z2:18,cx:25.5,cz:13,px:23.5,pz:13},
+   {id:0,number:0,name:'Ship Atrium',x1:-6,z1:-6,x2:8,z2:6,cx:1,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'Fore Deck',x1:-19,z1:-6,x2:-6,z2:6,cx:-12.5,cz:0,pad:false},
+   {id:101,number:0,name:'Aft Deck',x1:8,z1:-5,x2:21,z2:5,cx:14.5,cz:0,pad:false}
+  ],
+  lines:[
+   ['v',-24,-18,-11,[]],['h',-11,-30,-24,[]],
+   ['v',-24,11,18,[]],['h',11,-30,-24,[]],
+   ['v',-19,-11,11,[[0,1.95]]],
+   ['h',-11,-24,-14,[[-21.5,1.85]]],
+   ['h',11,-24,-14,[[-21.5,1.85]]],
+   ['v',-14,-18,-6,[[-14.5,1.85]]],
+   ['v',-14,6,18,[[14.5,1.85]]],
+   ['h',-6,-19,10,[[-9,1.85],[2,1.95]]],
+   ['h',6,-19,10,[[-9,1.85],[2,1.95]]],
+   ['v',-6,-6,6,[[0,1.95]]],
+   ['v',8,-6,6,[[0,1.95]]],
+   ['v',-4,-18,-6,[[-12,1.85]]],
+   ['v',-4,6,18,[[12,1.85]]],
+   ['v',10,-18,-5,[[-12,1.85]]],
+   ['v',10,5,18,[[12,1.85]]],
+   ['h',-5,8,21,[[14.5,1.85]]],
+   ['h',5,8,21,[[14.5,1.85]]],
+   ['v',21,-18,18,[[-10,1.85],[1,1.85],[13,1.85]]],
+   ['h',-2,21,30,[[25.5,1.85]]],
+   ['h',8,21,30,[[25.5,1.85]]]
+  ],
+  obstacles:[
+   [-26.5,0,1.5,3.2,1.2,'table','#8c5d3a','Helm Console'],
+   [-9,-13,2.0,1.3,1.1,'table','#c99b72','Cabin Suite Bed'],
+   [-9,13,1.8,1.8,2.4,'pillar','#946542','Stage Pillar'],
+   [2.0,-12.2,4.0,3.0,.35,'pool','#28aace','Swimming Pool'],
+   [2.5,12.5,3.6,1.4,1.0,'table','#b8855c','Grand Dining Table'],
+   [15.5,-13.5,2.4,1.2,1.1,'table','#b37c52','Galley Counter'],
+   [15.5,13,2.0,1.3,1.4,'crate','#cc6f4e','Lifeboat Gear'],
+   [26.8,-10.5,2.0,1.8,2.6,'machine','#516d91','Marine Turbine']
+  ],
+  links:{0:[1,6,7,11],1:[0,2,3],2:[1,4],3:[1,5],4:[2,6],5:[3,7],6:[0,4,8],7:[0,5,9],8:[6,10],9:[7,12],10:[8,11],11:[0,10,12],12:[9,11]},
+  spots:[
+   ['Control Bridge',-27.5,-6.2,'Plot Ocean Heading',0,-1,1,'Repeat sonar beacon pattern and lock autopilot'],
+   ['Control Bridge',-27.5,6.2,'Deliver Captain Log',3,7,1,'Verify logbook here, then deliver to Dining Hall'],
+   ['Radar Deck',-20.8,-15.2,'Scan Horizon Sweep',5,-1,2,'Clear weather blips swiftly and reset radar dish'],
+   ['Radio Room',-20.8,15.2,'Transmit SOS Test',2,-1,3,'Wire radio jacks and set distress relay switches'],
+   ['VIP Cabins',-11.5,-15.6,'Check Boarding Passes',4,-1,4,'Match suite keycard pairs and enter cabin code'],
+   ['VIP Cabins',-6.2,-15.4,'Balance Cabin AC',1,-1,4,'Tune 4 deck climate dials and hold airflow valve'],
+   ['Lounge',-11.8,15.4,'Tune Grand Piano',0,-1,5,'Listen and replay melody keys for tonight’s show'],
+   ['Lounge',-6.2,15.4,'Mix Mocktail Tray',4,-1,5,'Match citrus garnish pairs and log order code'],
+   ['Swimming Pool',-1.2,-15.6,'Clean Pool Skimmer',5,-1,6,'Skim floating leaves quickly and flush pump filter'],
+   ['Swimming Pool',7.2,-15.4,'Deliver Towel Stack',3,4,6,'Collect warm towels here, bring to VIP Cabins'],
+   ['Dining Hall',-1.2,15.4,'Plate Captain Dessert',4,-1,7,'Match pastry orders and confirm table ticket'],
+   ['Dining Hall',7.2,15.4,'Set Chandelier Dimmer',2,-1,7,'Wire brass sconces and balance ballroom relays'],
+   ['Galley Kitchen',12.4,-15.6,'Check Pantry Fridge',1,-1,8,'Adjust 4 freezer thermostats and seal door'],
+   ['Galley Kitchen',18.8,-15.2,'Deliver Gourmet Dish',3,5,8,'Plate entrée here, then carry it to Lounge'],
+   ['Lifeboats',12.4,15.6,'Load Flare Packs',2,-1,9,'Connect safety beacons and verify launch matrix'],
+   ['Lifeboats',18.8,15.4,'Check Davit Winches',1,-1,9,'Calibrate pulley tension gauges and lock brake'],
+   ['Engine Room',27.2,-14.8,'Prime Steam Turbines',0,-1,10,'Repeat pressure sequence and engage drive shaft'],
+   ['Engine Room',27.2,-5.2,'Vent Boiler Steam',5,-1,10,'Tap red steam valves rapidly and flush manifold'],
+   ['Water Pump',27.4,3.0,'Drain Bilge Tank',1,-1,11,'Tune pump flow sliders and hold valve seal'],
+   ['Propeller Deck',27.2,14.8,'Clear Intake Grate',5,-1,12,'Clear kelp clogs quickly and restart stern prop']
+  ]
+ }),
+
+ // 4: Toy Factory — Conveyor Ring + Warehouse Maze (50 x 50)
+ makeMap({
+  name:'Toy Factory',accent:'#ff9d79',w:25,h:25,style:4,hubName:'Clock Plaza',
+  zones:[
+   {id:1,number:1,name:'Control Centre',x1:-25,z1:-25,x2:-9,z2:-16,cx:-17,cz:-20.5,px:-14,pz:-18.2},
+   {id:2,number:2,name:'Paint Shop',x1:-9,z1:-25,x2:8,z2:-16,cx:-.5,cz:-20.5,px:-.5,pz:-18.2},
+   {id:3,number:3,name:'Mold Press',x1:8,z1:-25,x2:25,z2:-16,cx:16.5,cz:-20.5,px:13.5,pz:-18.2},
+   {id:4,number:4,name:'Workshop',x1:16,z1:-16,x2:25,z2:0,cx:20.5,cz:-8,px:18.2,pz:-8},
+   {id:5,number:5,name:'Stuffing Bay',x1:16,z1:0,x2:25,z2:14,cx:20.5,cz:7,px:18.2,pz:7},
+   {id:6,number:6,name:'Dispatch Dock',x1:14,z1:14,x2:25,z2:25,cx:19.5,cz:19.5,px:17,pz:17},
+   {id:7,number:7,name:'Packaging Room',x1:-2,z1:16,x2:14,z2:25,cx:6,cz:20.5,px:6,pz:18.2},
+   {id:8,number:8,name:'Storage Warehouse',x1:-25,z1:16,x2:-2,z2:25,cx:-13.5,cz:20.5,px:-11,pz:18.2},
+   {id:9,number:9,name:'Quality Lab',x1:-25,z1:3,x2:-16,z2:16,cx:-20.5,cz:9.5,px:-18.2,pz:9.5},
+   {id:10,number:10,name:'Production Floor',x1:-25,z1:-16,x2:-16,z2:3,cx:-20.5,cz:-6.5,px:-18.2,pz:-6.5},
+   {id:0,number:0,name:'Clock Plaza',x1:-6,z1:-6,x2:6,z2:6,cx:0,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'North Conveyor Line',x1:-16,z1:-16,x2:16,z2:-6,cx:0,cz:-11,pad:false},
+   {id:101,number:0,name:'East Conveyor Line',x1:6,z1:-6,x2:16,z2:6,cx:11,cz:0,pad:false},
+   {id:102,number:0,name:'South Conveyor Line',x1:-16,z1:6,x2:16,z2:16,cx:0,cz:11,pad:false},
+   {id:103,number:0,name:'West Conveyor Line',x1:-16,z1:-6,x2:-6,z2:6,cx:-11,cz:0,pad:false}
+  ],
+  lines:[
+   ['h',-6,-16,16,[[-11,1.9],[0,1.95],[11,1.9]]],
+   ['h',6,-16,16,[[-11,1.9],[0,1.95],[11,1.9]]],
+   ['v',-6,-6,6,[[0,1.95]]],
+   ['v',6,-6,6,[[0,1.95]]],
+   ['h',-16,-25,25,[[-14,1.85],[0,1.9],[13,1.85]]],
+   ['v',-16,-16,16,[[-11,1.85],[9.5,1.85]]],
+   ['v',16,-16,14,[[-8,1.85],[7,1.85]]],
+   ['h',16,-25,14,[[-11,1.85],[6,1.85]]],
+   ['h',14,14,25,[[19.5,1.85]]],
+   ['v',14,14,25,[[19.5,1.85]]],
+   ['v',-9,-25,-16,[]],
+   ['v',8,-25,-16,[]],
+   ['h',0,16,25,[]],
+   ['v',-2,16,25,[]],
+   ['h',3,-25,-16,[[-20.5,1.85]]]
+  ],
+  obstacles:[
+   [-4,-11,6.5,1.4,1.1,'conveyor','#6a7ec9','Assembly Belt N'],
+   [11,0,1.4,4.8,1.1,'conveyor','#6a7ec9','Assembly Belt E'],
+   [-2,11,6.5,1.4,1.1,'conveyor','#6a7ec9','Assembly Belt S'],
+   [-17.5,-21,1.8,1.8,2.5,'pillar','#754e8c','Control Tower'],
+   [-.5,-21,2.4,1.3,1.2,'machine','#d46e8f','Paint Mixer'],
+   [17,-21,2.0,1.5,1.4,'machine','#cf8953','Hydraulic Press'],
+   [-19,21,2.0,2.0,2.6,'crate','#b8749c','Plushie Pallet A'],
+   [-8,21.5,1.8,1.8,2.6,'crate','#8a9ad9','Plushie Pallet B'],
+   [6.5,21,2.2,1.2,1.1,'table','#c97397','Gift Wrap Bench'],
+   [20.5,20.5,1.8,1.8,2.4,'crate','#cc8a5c','Shipping Stack']
+  ],
+  links:{0:[2,4,7,10],1:[0,2,10],2:[1,3,0],3:[2,4],4:[0,3,5],5:[4,6],6:[5,7],7:[0,6,8],8:[7,9],9:[8,10],10:[0,1,9]},
+  spots:[
+   ['Control Centre',-22.2,-22.2,'Boot Factory Console',0,-1,1,'Repeat chime sequence to wake assembly robots'],
+   ['Control Centre',-11.8,-22.4,'Sync Master Clock',2,-1,1,'Wire gear relays and flip master clock switches'],
+   ['Paint Shop',-6.2,-22.4,'Mix Pastel Glazes',1,-1,2,'Calibrate 4 pigment sliders and hold vat blend'],
+   ['Paint Shop',5.4,-22.4,'Deliver Spray Nozzle',3,4,2,'Clean paint nozzle here, deliver to Workshop'],
+   ['Mold Press',11.6,-22.4,'Shape Plush Molds',5,-1,3,'Clear excess plastic flash swiftly and stamp mold'],
+   ['Mold Press',22.2,-22.2,'Warm Press Heaters',1,-1,3,'Dial press temperatures and hold lock pressure'],
+   ['Workshop',22.2,-12.5,'Tune Clockwork Bots',2,-1,4,'Patch servo ports and toggle bot calibration matrix'],
+   ['Workshop',22.2,-3.2,'Calibrate Spring Gears',0,-1,4,'Match wind-up sequence and test gear torque'],
+   ['Stuffing Bay',22.2,3.4,'Fill Cloud Plushies',5,-1,5,'Tap fluff pods quickly and puff stitch seam'],
+   ['Stuffing Bay',22.2,11.2,'Deliver Ribbon Box',3,7,5,'Pack satin ribbons here, bring to Packaging Room'],
+   ['Dispatch Dock',22.4,16.4,'Scan Parcel Barcodes',4,-1,6,'Match shipping label pairs and confirm route ID'],
+   ['Packaging Room',1.2,22.4,'Fold Gift Cartons',4,-1,7,'Match box pattern pairs and lock flap seal'],
+   ['Packaging Room',11.2,22.4,'Deliver Gift Tag',3,6,7,'Print gift tag here, carry it to Dispatch Dock'],
+   ['Storage Warehouse',-22.4,18.2,'Index Crate Shelves',2,-1,8,'Route inventory wires and balance shelf relays'],
+   ['Storage Warehouse',-14.2,22.4,'Organize Toy Bins',4,-1,8,'Pair mismatched toy icons and save stock log'],
+   ['Quality Lab',-22.2,6.4,'Test Bounce Springs',1,-1,9,'Tune compression testers and hold stress gauge'],
+   ['Quality Lab',-22.2,13.4,'Inspect Stitch Seams',5,-1,9,'Tap loose threads cleanly before inspection ends'],
+   ['Production Floor',-22.2,-12.5,'Assemble Toy Heads',0,-1,10,'Repeat assembly signal and snap plush head on'],
+   ['Production Floor',-22.2,-2.5,'Deliver Plush Core',3,5,10,'Stamp toy heart here, bring it to Stuffing Bay'],
+   ['North Conveyor Line',4.2,-11,'Sync North Belt Drive',1,-1,100,'Match conveyor motor speeds and engage clutch']
+  ]
+ })
+]
 const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
 const closet={species:['Bunny','Panda','Cat','Bear','Duck','Sheep'],color:colors,pattern:['Plain','Snow bib','Freckles','Blaze'],eyes:['Sparkle','Ocean','Starry','Happy'],face:['Smile','Cat smile','Wink joy','Playful'],hat:['None','Sprout','Cap','Crown','Halo'],glasses:['None','Round','Shades','Stardust'],accessory:['None','Scarf','Bow tie','Backpack','Headphones'],outfit:['Signature','Pink Hoodie','Sky Hoodie','Royal Cape','Star Hoodie']};
 const basic=Object.fromEntries(Object.keys(closet).map(k=>[k,0]));
 function need(k,i){return ['hat','glasses','accessory','outfit'].includes(k)&&i>=3?i-1:1}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function solid(m,x,z,pad=.57,progress=8){
- if(blocked(m,x,z,pad,progress))return true
- let [,,w,h,s,b]=maps[m];
- return Math.abs(x)>w-pad||Math.abs(z)>h-pad||b.some(([a,c,u,v])=>Math.abs(x-a)<u/2+pad&&Math.abs(z-c)<v/2+pad)||s.some(([,a,c])=>Math.hypot(x-a,z-c)<1.05+pad)
+function solid(m,x,z,pad=.57){
+ const map=maps[m];if(!map)return false
+ const [,,w,h,spots,walls,meta]=map
+ if(Math.abs(x)>w-pad||Math.abs(z)>h-pad)return true
+ for(const [x1,z1,x2,z2] of meta.voids)if(x>x1-pad&&x<x2+pad&&z>z1-pad&&z<z2+pad)return true
+ for(const [a,c,u,v] of walls)if(Math.abs(x-a)<u/2+pad&&Math.abs(z-c)<v/2+pad)return true
+ for(const [ox,oz,ow,od] of meta.obstacles)if(Math.abs(x-ox)<ow/2+pad&&Math.abs(z-oz)<od/2+pad)return true
+ for(const [,a,c] of spots)if(Math.hypot(x-a,z-c)<.92+pad)return true
+ return false
 }
-function clearLine(m,a,b,pad=.57,progress=8){
- let n=Math.max(1,Math.ceil(dist(a,b)*6));
- for(let i=1;i<=n;i++)if(solid(m,a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,pad,progress))return false;
+function sightBlocked(m,x,z){
+ const map=maps[m];if(!map)return false
+ const [,,w,h,,walls,meta]=map
+ if(Math.abs(x)>w||Math.abs(z)>h)return true
+ for(const [x1,z1,x2,z2] of meta.voids)if(x>=x1&&x<=x2&&z>=z1&&z<=z2)return true
+ for(const [a,c,u,v] of walls)if(Math.abs(x-a)<u/2&&Math.abs(z-c)<v/2)return true
+ for(const [ox,oz,ow,od,oh] of meta.obstacles)if(oh>=2.2&&Math.abs(x-ox)<ow/2&&Math.abs(z-oz)<od/2)return true
+ return false
+}
+function clearLine(m,a,b,pad=.57){
+ const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)
+ const n=Math.max(1,Math.ceil(d*6))
+ for(let i=1;i<=n;i++){
+  const f=i/n,x=a.x+dx*f,z=a.z+dz*f
+  if(pad>0?solid(m,x,z,pad):sightBlocked(m,x,z))return false
+ }
  return true
 }
-function clearMove(m,a,b,progress){
- if(clearLine(m,a,b,.555,progress))return true
- if(clearLine(m,a,{x:b.x,z:a.z},.555,progress)&&clearLine(m,{x:b.x,z:a.z},b,.555,progress))return true
- if(clearLine(m,a,{x:a.x,z:b.z},.555,progress)&&clearLine(m,{x:a.x,z:b.z},b,.555,progress))return true
+function clearMove(m,a,b){
+ if(clearLine(m,a,b,.555))return true
+ if(clearLine(m,a,{x:b.x,z:a.z},.555)&&clearLine(m,{x:b.x,z:a.z},b,.555))return true
+ if(clearLine(m,a,{x:a.x,z:b.z},.555)&&clearLine(m,{x:a.x,z:b.z},b,.555))return true
  return false
+}
+function dealMissions(m,uids,randFn){
+ const total=maps[m][4].length
+ const deck=Array.from({length:total},(_,i)=>i)
+ for(let i=deck.length-1;i>0;i--){
+  const j=randFn(i+1)
+  ;[deck[i],deck[j]]=[deck[j],deck[i]]
+ }
+ const assigned={},used=new Set()
+ uids.forEach((uid,idx)=>{
+  const slice=[]
+  for(let k=0;k<MISSIONS_PER_PLAYER;k++){
+   const mid=deck[idx*MISSIONS_PER_PLAYER+k]
+   if(Number.isInteger(mid)&&!used.has(mid)){used.add(mid);slice.push(mid)}
+  }
+  assigned[uid]=slice
+ })
+ return assigned
+}
+function buildChallenge(m,i,stage=0,randFn=n=>Math.floor(Math.random()*n)){
+ const spot=maps[m]?.[4]?.[i]
+ if(!spot)return null
+ const kind=spot[4]
+ if(kind===3){
+  if(stage===0){
+   const seq=Array.from({length:4},()=>randFn(4))
+   return {i,kind,stage:0,seq,minMs:1800}
+  }
+  const seq=Array.from({length:4},()=>randFn(4))
+  return {i,kind,stage:1,seq,minMs:1800}
+ }
+ if(kind===0){
+  const seq=Array.from({length:5},()=>randFn(4))
+  const locks=Array.from({length:3},()=>1+randFn(3))
+  return {i,kind,stage:0,seq,locks,minMs:2400}
+ }
+ if(kind===1){
+  const seq=Array.from({length:4},()=>randFn(4))
+  return {i,kind,stage:0,seq,holdMs:1800,minMs:2400}
+ }
+ if(kind===2){
+  const seq=Array.from({length:4},()=>randFn(4))
+  const relay=[1,0,1,0,1,0,1,0,1]
+  return {i,kind,stage:0,seq,relay,minMs:2400}
+ }
+ if(kind===4){
+  const syms=[0,0,1,1,2,2,3,3]
+  for(let k=syms.length-1;k>0;k--){const j=randFn(k+1);[syms[k],syms[j]]=[syms[j],syms[k]]}
+  const seq=Array.from({length:4},()=>randFn(4))
+  return {i,kind,stage:0,syms,seq,minMs:2400}
+ }
+ const seq=Array.from({length:6},()=>randFn(6))
+ return {i,kind,stage:0,seq,holdMs:1600,minMs:2400}
+}
+function verifyChallengeAnswer(challenge,answer){
+ if(!challenge||!answer||typeof answer!=='object')return false
+ if(JSON.stringify(answer.seq)!==JSON.stringify(challenge.seq))return false
+ if(challenge.kind===0)return answer.locksDone===true
+ if(challenge.kind===1)return answer.held===true
+ if(challenge.kind===2)return answer.relayDone===true
+ if(challenge.kind===3)return true
+ if(challenge.kind===4)return answer.pairsDone===true
+ return answer.purged===true
 }
 const rooms=new Map(),members=new Map(),sessions=new Map(),now=Date.now
 const check=(v,msg='Action unavailable')=>{if(!v)throw Object.assign(Error(msg),{expected:true})}
@@ -439,7 +797,10 @@ function leave(r,u){
  if(!roster(r).some(v=>!r.a[v].left))return closeRoom(r)
  if(s.host===u)s.host=active(r)[0]||roster(r).find(v=>!r.a[v].left)
  victory(r)
- if(s.phase==='meeting'){const live=alive(r);if(live.length&&live.every(v=>s.voted?.[v]))return resolve(r)}
+ if(s.phase==='meeting'&&s.meetPhase==='voting'){
+  const live=alive(r)
+  if(live.length&&live.every(v=>s.voted?.[v]))return startProcessing(r)
+ }
  publish(r,true)
 }
 const crew=a=>!['Imposter','Jester'].includes(a.role)
@@ -447,24 +808,40 @@ function start(r){
  const s=r.s,us=roster(r),n=us.length
  check(n>=3&&n<=5&&us.every(u=>s.players[u].ready&&s.players[u].connected),'Everyone must be ready • 3–5 players')
  const roles=['Imposter','Doctor','Citizen','Reviver',s.jester?'Jester':'Citizen'].slice(0,n)
- Object.assign(s,{phase:'play',total:0,progress:0,started:now(),bodies:{},voted:{},chat:[],dark:0,event:'',alarm:now()+12000,round:1})
+ const assigned=dealMissions(s.map,us,randomInt)
+ const t=now()
+ Object.assign(s,{phase:'play',total:0,progress:0,started:t,matchRemaining:MATCH_DURATION_MS,playResumedAt:t,bodies:{},voted:{},playerDone:{},chat:[],dark:0,event:'',alarm:t+12000,round:1,meetPhase:'',meetMeta:null,voteResult:null})
  r.votes={};r.dirty?.clear()
  us.forEach((u,i)=>{
   const a=r.a[u],role=roles.splice(randomInt(roles.length),1)[0]
-  Object.assign(a,{role,done:[],calls:1,next:now()+12000,sabotage:now()+15000,shield:0,revived:false})
-  if(crew(a))s.total+=maps[s.map][4].length
+  const missions=assigned[u]||[]
+  Object.assign(a,{role,missions,done:[],carrying:null,lastVote:null,calls:1,next:t+12000,sabotage:t+15000,shield:0,revived:false})
+  if(crew(a)){s.total+=missions.length;s.playerDone[u]=0}
   spawn(r,u,i)
  })
  publish(r,true)
 }
 function spawn(r,u,i){
  const t=i*2*Math.PI/roster(r).length
- Object.assign(r.s.players[u],{x:1.35*Math.sin(t),z:1.35*Math.cos(t),yaw:t,anim:'idle',mvAt:now()})
+ Object.assign(r.s.players[u],{x:+(1.35*Math.sin(t)).toFixed(3),z:+(1.35*Math.cos(t)).toFixed(3),yaw:+t.toFixed(3),anim:'idle',mvAt:now()})
  Object.assign(r.a[u],{moving:now(),credit:.65,challenge:null})
 }
 function secret(r,u){
- const {role,done,next,sabotage,calls,revived,shield}=r.a[u]
- return {role,done,next,sabotage,calls,revived,shield}
+ const {role,missions,done,carrying,lastVote,next,sabotage,calls,revived,shield}=r.a[u]
+ return {role,missions:missions||[],done:done||[],carrying:carrying??null,lastVote:lastVote??null,next,sabotage,calls,revived,shield}
+}
+function crewMissionStats(r,workers){
+ let completed=0,total=0
+ for(const v of workers){
+  const a=r.a[v],mLen=(a.missions||[]).length
+  const dLen=(a.done||[]).filter(id=>(a.missions||[]).includes(id)).length
+  completed+=dLen
+  total+=mLen
+ }
+ return {completed,total,allComplete:workers.length>0&&workers.every(v=>{
+  const a=r.a[v],ms=a.missions||[]
+  return ms.length>0&&ms.every(id=>(a.done||[]).includes(id))
+ })}
 }
 function victory(r){
  const s=r.s
@@ -473,17 +850,20 @@ function victory(r){
  if(!bad.length)return finish(r,'Crew','Imposter removed')
  if(us.length===1)return finish(r,'Imposter','Last player standing')
  const workers=us.filter(v=>crew(r.a[v]))
- s.total=s.progress+workers.reduce((n,v)=>n+maps[s.map][4].length-r.a[v].done.length,0)
- if(workers.length&&s.progress===s.total)return finish(r,'Crew','All missions complete')
+ const stats=crewMissionStats(r,workers)
+ s.progress=stats.completed
+ s.total=stats.total
+ if(stats.allComplete)return finish(r,'Crew','All missions complete')
 }
 function finish(r,winner,reason){
  const s=r.s
  if(s.phase==='end')return
- const us=roster(r)
- Object.assign(s,{phase:'end',winner,reason,ended:now(),roles:Object.fromEntries(us.map(u=>[u,r.a[u].role])),awards:{},saved:false})
+ const us=roster(r),t=now()
+ if(s.playResumedAt){s.matchRemaining=Math.max(0,(s.matchRemaining??MATCH_DURATION_MS)-Math.max(0,t-s.playResumedAt));s.playResumedAt=0}
+ Object.assign(s,{phase:'end',winner,reason,ended:t,roles:Object.fromEntries(us.map(u=>[u,r.a[u].role])),awards:{},saved:false,meetPhase:'',voteResult:s.voteResult||null})
  const records={}
  for(const u of us){
-  const a=r.a[u],won=!a.left&&(s.jesterEjected===u||(winner==='Crew'?a.role!=='Imposter':a.role===winner)),tasks=crew(a)?a.done.length:0
+  const a=r.a[u],won=!a.left&&(s.jesterEjected===u||(winner==='Crew'?a.role!=='Imposter':a.role===winner)),tasks=crew(a)?(a.done||[]).length:0
   const xp=a.left?0:20+tasks*5+(won?40:0)
   records[u]={at:s.ended,role:a.role,map:s.map,won,winner,xp,tasks,abandoned:!!a.left}
   s.awards[u]=xp
@@ -500,7 +880,7 @@ function finish(r,winner,reason){
     return snaps.map((snap,i)=>{
      if(!snap.exists)return null
      const u=us[i],p=snap.data(),h=records[u],xp=(p.xp||0)+h.xp,level=1+Math.floor(xp/100)
-     const delta={xp,level,cosmetics:unlocks(level),totalMatches:(p.totalMatches||0)+1,wins:(p.wins||0)+Number(h.won),losses:(p.losses||0)+Number(!h.won),tasksCompleted:(p.tasksCompleted||0)+h.tasks,imposterWins:(p.imposterWins||0)+Number(h.won&&h.role==='Imposter'&&winner==='Imposter'),goodTeamWins:(p.goodTeamWins||0)+Number(h.won&&winner==='Crew'),achievements:[...new Set([...(p.achievements||[]),'First flight',...(h.won?['Winner']:[]),...(h.tasks>=5?['All systems go']:[])])]}
+     const delta={xp,level,cosmetics:unlocks(level),totalMatches:(p.totalMatches||0)+1,wins:(p.wins||0)+Number(h.won),losses:(p.losses||0)+Number(!h.won),tasksCompleted:(p.tasksCompleted||0)+h.tasks,imposterWins:(p.imposterWins||0)+Number(h.won&&h.role==='Imposter'&&winner==='Imposter'),goodTeamWins:(p.goodTeamWins||0)+Number(h.won&&winner==='Crew'),achievements:[...new Set([...(p.achievements||[]),'First flight',...(h.won?['Winner']:[]),...(h.tasks>=4?['All systems go']:[])])]}
      tx.update(refs[i],delta);tx.create(hist[i],h);return [u,delta]
     }).filter(Boolean)
    })
@@ -511,21 +891,60 @@ function finish(r,winner,reason){
  save()
 }
 function meet(r,u,body){
- const s=r.s
- Object.assign(s,{phase:'meeting',caller:u,reported:body||'',until:now()+45000,dark:0,voted:{},chat:[],bodies:{}})
+ const s=r.s,t=now()
+ if(s.playResumedAt){s.matchRemaining=Math.max(0,(s.matchRemaining??MATCH_DURATION_MS)-Math.max(0,t-s.playResumedAt));s.playResumedAt=0}
+ Object.assign(s,{
+  phase:'meeting',meetPhase:'discussion',caller:u,reported:body||'',
+  meetMeta:{reason:body?'body':'alarm',caller:u,reported:body||'',startedAt:t,discUntil:t+MEET_DISC_MS,voteUntil:t+MEET_DISC_MS+MEET_VOTE_MS},
+  until:t+MEET_DISC_MS,dark:0,voted:{},chat:[],bodies:{},voteResult:null
+ })
  r.votes={};r.dirty?.clear()
- for(const v of roster(r))r.a[v].challenge=null
+ for(const v of roster(r)){r.a[v].challenge=null;r.a[v].lastVote=null}
+}
+function startVoting(r){
+ const s=r.s,t=now()
+ if(s.phase!=='meeting'||s.meetPhase!=='discussion')return
+ s.meetPhase='voting'
+ s.until=t+MEET_VOTE_MS
+ if(s.meetMeta)s.meetMeta.voteUntil=s.until
+ publish(r)
+}
+function startProcessing(r){
+ const s=r.s,t=now()
+ if(s.phase!=='meeting'||s.meetPhase!=='voting')return
+ s.meetPhase='processing'
+ s.until=t+MEET_PROC_MS
+ publish(r)
+}
+function showResults(r){
+ const s=r.s,t=now(),live=alive(r)
+ if(s.phase!=='meeting'||s.meetPhase!=='processing')return
+ const vr=voteTarget(live,r.votes)
+ const ejectedName=vr.ejected?s.players[vr.ejected]?.name:'Someone'
+ vr.summary=vr.outcome==='ejected'?(ejectedName+' was voted out'):vr.outcome==='tie'?'Tie vote — no one was ejected':'No votes cast'
+ s.meetPhase='results'
+ s.voteResult=vr
+ s.until=t+MEET_RES_MS
+ publish(r)
 }
 function resolve(r){
- const s=r.s,live=alive(r)
- if(!live.length){victory(r);publish(r);return}
- const top=voteTarget(live,r.votes),eject=!!top
- s.event=eject?s.players[top].name+' was voted out':'No one was voted out'
- s.eventAt=now()
+ const s=r.s,t=now(),vr=s.voteResult||voteTarget(alive(r),r.votes)
+ const top=vr.ejected,eject=Boolean(top&&s.players[top]&&!s.players[top].dead)
+ s.event=vr.summary||(eject?s.players[top].name+' was voted out':'No one was voted out')
+ s.eventAt=t
  if(eject){s.players[top].dead=true;if(r.a[top].role==='Jester')s.jesterEjected=top}
- s.phase='play';s.round++;s.alarm=now()+20000;s.chat=[];s.voted={};r.dirty?.clear()
- roster(r).forEach((u,i)=>{spawn(r,u,i);r.a[u].next=Math.max(r.a[u].next,now()+10000)})
+ s.phase='play';s.meetPhase='';s.round++;s.alarm=t+20000;s.chat=[];s.voted={};s.playResumedAt=t;r.dirty?.clear()
+ roster(r).forEach((u,i)=>{spawn(r,u,i);r.a[u].lastVote=null;r.a[u].next=Math.max(r.a[u].next,t+10000)})
  victory(r);publish(r)
+}
+function advanceMeeting(r,t=now()){
+ const s=r.s
+ if(s.phase!=='meeting'||t<s.until)return false
+ if(s.meetPhase==='discussion')startVoting(r)
+ else if(s.meetPhase==='voting')startProcessing(r)
+ else if(s.meetPhase==='processing')showResults(r)
+ else resolve(r)
+ return true
 }
 function game(r,u,b){
  const s=r.s,a=r.a[u],p=s.players[u],t=now(),{op,target,i}=b
@@ -544,21 +963,24 @@ function game(r,u,b){
   publish(r,op==='config');return
  }
  if(s.phase==='meeting'){
-  check(!p.dead&&t<s.until)
+  check(!p.dead,'Ghosts cannot act during meetings')
   if(op==='chat'){
+   check(['discussion','voting'].includes(s.meetPhase),'Chat closed during results')
    const msg=clean(b.msg)
    check(msg.length>0&&msg.length<=150&&t-(a.chat||0)>800,'Check message length or slow down')
    a.chat=t;s.chat.push({u,msg});if(s.chat.length>36)s.chat.shift()
   }else{
-   check(op==='vote'&&!s.voted[u]&&(target==='skip'||alive(r).includes(target)),'Invalid vote')
-   r.votes[u]=target;s.voted[u]=true
-   if(alive(r).every(v=>s.voted[v]))return resolve(r)
+   check(op==='vote'&&s.meetPhase==='voting'&&t<s.until,'Voting is not open right now')
+   check(!s.voted[u]&&!a.lastVote,'Vote already submitted')
+   check(target!==u&&alive(r).includes(target),'Vote for another living player')
+   r.votes[u]=target;s.voted[u]=true;a.lastVote=target
+   if(alive(r).every(v=>s.voted[v])){startProcessing(r);return secret(r,u)}
   }
-  publish(r);return
+  publish(r);return secret(r,u)
  }
  check(s.phase==='play'&&b.round===s.round,'Round changed')
  if(op==='portal'){
-  const trip=portalTrip(s.map,p,b.to,t,roster(r).sort().indexOf(u),s.progress)
+  const trip=portalTrip(s.map,p,b.to,t,roster(r).sort().indexOf(u))
   check(trip,'Stand on a ready portal and choose another room')
   Object.assign(p,trip)
   Object.assign(a,{moving:t,credit:.65,challenge:null})
@@ -568,7 +990,7 @@ function game(r,u,b){
  }
  if(op==='move'){
   const {x,z,yaw}=b,d=dist(p,b),budget=Math.min(2.6,a.credit+(t-a.moving)*.0056)
-  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!accessible(s.map,b,s.progress)||!clearMove(s.map,p,b,s.progress))return {correct:{x:p.x,z:p.z,yaw:p.yaw}}
+  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!accessible(s.map,b)||!clearMove(s.map,p,b))return {correct:{x:p.x,z:p.z,yaw:p.yaw}}
   const anim=d>.01?'walk':'idle'
   const changed=d>.004||Math.abs(yaw-p.yaw)>.02||p.anim!==anim
   a.moving=t;a.credit=Math.max(0,budget-d)
@@ -578,18 +1000,33 @@ function game(r,u,b){
   }
   return
  }
- if(op==='begin'||op==='task'){
-  const station=maps[s.map][4][i]
-  check(Number.isInteger(i)&&station&&accessible(s.map,p,s.progress)&&zoneAt(s.map,p)===i&&!a.done.includes(i)&&dist(p,{x:station[1],z:station[2]})<3.2&&(!p.dead||crew(a)),'Move closer to an unfinished mission')
+ if(op==='begin'||op==='stage'||op==='task'){
+  check(Number.isInteger(i)&&Array.isArray(a.missions)&&a.missions.includes(i)&&!a.done.includes(i),'Mission not assigned or already finished')
+  const spot=maps[s.map][4][i]
+  check(spot&&(!p.dead||crew(a)),'Mission unavailable')
+  const isDelivery=spot[4]===3
   if(op==='begin'){
-   const sequence=Array.from({length:5},()=>randomInt(4))
-   a.challenge={i,t,sequence,round:s.round}
-   return {sequence}
+   const step=isDelivery&&a.carrying===i?1:0
+   const targetPos=step===1?maps[s.map][4][spot[5]]:spot
+   const targetZone=step===1?maps[s.map][4][spot[5]][6]:spot[6]
+   check(zoneAt(s.map,p)===targetZone&&dist(p,{x:targetPos[1],z:targetPos[2]})<3.4,'Move closer to your mission objective')
+   const ch=buildChallenge(s.map,i,step,randomInt)
+   a.challenge={...ch,t,round:s.round}
+   return ch
   }
   const c=a.challenge;a.challenge=null
-  check(c&&c.i===i&&c.round===s.round&&t-c.t>1450&&t-c.t<90000&&JSON.stringify(b.answer)===JSON.stringify(c.sequence),'Retry the mission')
+  check(c&&c.i===i&&c.round===s.round&&t-c.t>=(c.minMs||1800)&&t-c.t<120000,'Complete all mission steps carefully')
+  if(op==='stage'){
+   check(isDelivery&&c.stage===0&&verifyChallengeAnswer(c,b.answer),'Retry the pickup step')
+   a.carrying=i
+   return secret(r,u)
+  }
+  if(isDelivery)check(c.stage===1&&a.carrying===i&&zoneAt(s.map,p)===maps[s.map][4][spot[5]][6],'Deliver the item to the destination first')
+  else check(zoneAt(s.map,p)===spot[6],'Stay near the mission station')
+  check(verifyChallengeAnswer(c,b.answer),'Verify the calibration and try again')
   a.done.push(i)
-  if(crew(a)&&!p.dead){s.progress++;victory(r)}
+  if(a.carrying===i)a.carrying=null
+  if(crew(a)){s.playerDone[u]=a.done.length;victory(r)}
  }else{
   check(!p.dead)
   if(op==='report'){
@@ -715,12 +1152,15 @@ setInterval(()=>{
    }
   }
   if(rooms.get(s.code)!==r)continue
-  if(s.phase==='meeting'&&t>=s.until)resolve(r)
-  if(s.phase==='play'&&t-s.started>900000)finish(r,'Imposter','Time ran out')
+  if(s.phase==='meeting')advanceMeeting(r,t)
+  if(s.phase==='play'){
+   const rem=(s.matchRemaining??MATCH_DURATION_MS)-Math.max(0,t-(s.playResumedAt||s.started))
+   if(rem<=0)finish(r,'Imposter','Time ran out')
+  }
  }
  for(const [uid,s] of sessions)if(t-s.seen>7200000&&!members.has(uid))sessions.delete(uid)
  if(!useFirebase)for(const [tok,u] of localTokens)if(t-(u.at||0)>86400000)localTokens.delete(tok)
-},1000)
+},500)
 const icon=fs.readFileSync(__dirname+'/puff.png')
 const manifest=fs.readFileSync(__dirname+'/manifest.webmanifest')
 const small=fs.readFileSync(__dirname+'/small.png')
@@ -840,6 +1280,18 @@ http.createServer(async(req,res)=>{
    const u=localTokens.get(bearer(req));check(u,'Authentication failed')
    const docs=profiles.doc(u.uid).collection('history').list().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,10)
    res.end(JSON.stringify({docs}))
+   return
+  }
+  if(!useFirebase&&path==='/local/ranks'&&req.method==='GET'){
+   const u=localTokens.get(bearer(req));check(u,'Authentication failed')
+   const by=url.searchParams.get('by')||'wins'
+   check(['wins','totalMatches','xp','level','imposterWins','goodTeamWins','tasksCompleted'].includes(by),'Invalid rank category')
+   const rows=profiles.list().filter(p=>p&&p.nameSet&&(p.totalMatches||0)>0).map(p=>({
+    uid:p.uid,displayName:p.displayName,species:p.equippedItems?.species||0,color:p.equippedItems?.color||0,
+    wins:p.wins||0,totalMatches:p.totalMatches||0,xp:p.xp||0,level:p.level||1,
+    imposterWins:p.imposterWins||0,goodTeamWins:p.goodTeamWins||0,tasksCompleted:p.tasksCompleted||0
+   })).sort((a,b)=>(b[by]-a[by])||(b.xp-a.xp)).slice(0,12)
+   res.end(JSON.stringify({rows}))
    return
   }
   if(!useFirebase&&path==='/local/presence'&&req.method==='POST'&&isJson(req)){

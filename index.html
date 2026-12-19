@@ -188,22 +188,64 @@ body.mobile .rankLine strong{grid-column:4}
 @media(prefers-reduced-motion:reduce){.card,button,.logo i,#stars *{animation:none!important;transition:none!important}}
 .portalButton{background:linear-gradient(#aefff6,#6be2f4);color:#303066;box-shadow:0 5px #3886bc,0 8px 18px #34277244}
 .portalTag{color:#abffff;background:#372766be;border:1px solid #a9f6ff90;font-size:14px;padding:5px 10px;border-radius:18px}
-#locationName{font-size:13px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#gateHint{justify-self:start;padding:5px 8px;color:#fff3be;background:#332658ed;border-radius:16px;font-size:12px}
-.routeList .locked{opacity:1;background:#584881;box-shadow:0 4px #211944;color:#ffdf96}
-@media(max-height:500px){#gateHint{font-size:10px;padding:3px 6px}body.mobile #mission{gap:3px;top:53px}body.mobile #mini{width:78px;height:78px}}
+#locationName{font-size:13px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .routeList{display:grid;gap:13px;padding:14px 14px 19px;background:#382b69;border-radius:24px}
 .routeList .destination{display:flex;justify-content:flex-start;text-align:left;gap:14px;padding:10px 14px;white-space:normal;line-height:1.2}
 .destination b{border-radius:14px;background:#453582;color:#adffff;min-width:44px;padding:9px;text-align:center}
 .destination small{display:block;color:inherit;font-size:12px;letter-spacing:1px;text-transform:uppercase}
 .destination:focus-visible{outline:3px solid #ffe897;outline-offset:3px}
 .routeNote{text-align:center}
+/* Personal mission tracker HUD */
+#missionList{background:#251d49d9;border:2px solid #fff8;border-radius:20px;padding:8px 10px;color:#fff;width:min(248px,46vw);display:grid;gap:5px;pointer-events:auto;box-shadow:0 6px 16px #28175450}
+#missionList.compact .mItems{display:none}
+.mHead{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#bffce6}
+.mToggle{min-height:24px;padding:3px 9px;font-size:11px;border-radius:12px;box-shadow:none;background:#ffffff24;color:#fff}
+.mItems{display:grid;gap:4px;max-height:165px;overflow:auto;scrollbar-width:thin}
+.mItem{font-size:12px;line-height:1.25;padding:5px 8px;border-radius:12px;background:#ffffff14;border:1px solid #ffffff22;display:grid;gap:1px}
+.mItem.done{opacity:.58;text-decoration:line-through;background:#28cba629;border-color:#28cba655}
+.mItem.carry{background:#ffcf5538;border-color:#ffdf74;color:#fff5c2}
+.mItem small{font-size:11px;color:#d6d0ff}
+/* Redesigned Emergency Meeting UI */
+#meetWrap{width:min(95vw,920px)!important;padding:clamp(14px,2.4vw,24px)!important;gap:12px}
+#meetHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px solid #e7ddff}
+.meetPhase{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:16px;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:#fff}
+.phase-discussion{background:#6d52d6}.phase-voting{background:#249e84}.phase-processing{background:#d48628}.phase-results{background:#d4487c}
+#meetTimerBox{display:flex;align-items:center;gap:8px;background:#f3efff;padding:7px 14px;border-radius:18px;font-size:15px}
+.meetBody{display:grid;grid-template-columns:1.38fr 1fr;gap:14px;align-items:start}
+.meetPlayers{display:grid;gap:9px}
+.meetCard{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 12px;border-radius:20px;background:#f6f2ff;border:2px solid #e6dcff;transition:border-color .15s,background .15s}
+.meetCard.sel{border-color:#28cba6;background:#e8fff8}
+.meetCard.dead{opacity:.58;background:#efeaf7}
+.meetAva{width:52px;height:52px;border-radius:16px;background:radial-gradient(circle at 35% 30%,#fff,#dcd2ff);border:2px solid #fff;box-shadow:0 3px 8px #3f2b7422;object-fit:cover}
+.meetCard.dead .meetAva{filter:grayscale(.75)}
+.meetInfo{min-width:0;display:grid;gap:3px}
+.meetNameRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.meetBadge{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:10px;background:#e7defc;color:#4d3c84}
+.meetBadge.live{background:#d6faee;color:#14745c}.meetBadge.voted{background:#dff3ff;color:#27679e}.meetBadge.mine{background:#fff0b8;color:#8c5b0c}.meetBadge.out{background:#ffdbe8;color:#9e2a55}
+.voteMeter{grid-column:1/-1;display:grid;gap:4px;padding-top:4px;border-top:1px dashed #d7cbf6}
+.voteTrack{height:7px;background:#e4dbf8;border-radius:8px;overflow:hidden}.voteFill{height:100%;background:linear-gradient(90deg,#ff80ae,#8f6dff);transition:width .3s ease}
+.voteResBanner{padding:12px 16px;border-radius:20px;background:linear-gradient(135deg,#fff4cc,#ffe2ef);border:2px solid #ffc9df;text-align:center;font-size:16px;color:#4b2b68}
+#meetChatPanel{display:grid;gap:9px;background:#f7f3ff;border:2px solid #e6dcff;border-radius:22px;padding:11px}
+#meetChatPanel #messages{height:240px;background:#fff;border-radius:16px;padding:10px}
+/* Multi-stage mini-game grids */
+.relayGrid{display:grid;grid-template-columns:repeat(3,54px);gap:8px;justify-content:center;padding:8px 0}
+.relayCell{min-height:50px;padding:0;border-radius:14px;background:#e4dcfa;color:#5a4891;box-shadow:0 4px #bfb1eb}
+.relayCell.on{background:linear-gradient(#53eec6,#26b793);color:#fff;box-shadow:0 4px #188a6d}
+.memGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.memCard{min-height:58px;border-radius:16px;font-size:20px;padding:6px;background:#ece4ff;box-shadow:0 4px #c5b6ed}
+.memCard.open{background:#fff8db}.memCard.pair{background:#d4fff2;box-shadow:0 3px #67cba9}
+.purgeGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.purgePad{min-height:58px;border-radius:16px;background:#e9e1fb;color:#57478c}
+.purgePad.hot{background:linear-gradient(#ff9dc2,#ff689b);color:#fff;box-shadow:0 5px #cf4375;transform:scale(1.03)}
+.holdBtn{min-height:54px;font-size:16px}
+@media(max-width:740px){.meetBody{grid-template-columns:1fr}#meetChatPanel #messages{height:150px}#missionList{width:min(210px,50vw);padding:6px 8px}}
 @media(max-width:570px){#locationName{max-width:144px;font-size:12px}}
 @media(max-height:520px){
  .routeList{gap:9px;padding:8px 9px 13px}
  .routeList .destination{padding:5px 10px}
  .overlay .card:has(.routeList){gap:7px;padding:10px 14px}
  #locationName{font-size:12px;padding:5px 8px}
+ #missionList{display:none}
 }
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
@@ -407,225 +449,572 @@ self.addEventListener('fetch',e=>{
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module">
-// Only explicit ballots count. A tied lead or a winning skip leaves the roster intact.
+const MATCH_DURATION_MS=600000
+const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=6000
+const MISSIONS_PER_PLAYER=4,portalCooldown=4000,hubId=0
+// Strict voting: eligible living players vote once for one OTHER living player (no self-votes, no skip).
 function voteTarget(living,votes){
- const tally=new Map()
+ const counts={}
+ let totalVotes=0
  for(const uid of living){
-  const target=votes[uid]
-  if(target==='skip'||living.includes(target))tally.set(target,(tally.get(target)||0)+1)
+  const target=votes?.[uid]
+  if(target&&target!==uid&&living.includes(target)){
+   counts[target]=(counts[target]||0)+1
+   totalVotes++
+  }
  }
- const [[top,count]=[],second]=[...tally].sort((a,b)=>b[1]-a[1])
- return top&&top!=='skip'&&count!==second?.[1]?top:null
+ if(!totalVotes)return {outcome:'no_votes',ejected:null,counts,totalVotes:0}
+ const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1])
+ const [top,topCount]=ranked[0],secondCount=ranked[1]?.[1]||0
+ if(topCount===secondCount)return {outcome:'tie',ejected:null,counts,totalVotes}
+ return {outcome:'ejected',ejected:top,counts,totalVotes}
 }
-// Perimeter rooms have walkable doors to their neighbours and to the inner hall.
-// The same geometry drives movement, sight, portal placement and both transports.
-const deckCells=[0,1,2,3,7,11,15,14,13,12,8,4]
-const hubId=12,portalCooldown=4000
-function buildDeck(name,accent,tasks,order,style){
- const walls=[],doors=[],pads=[],spots=[],cells=Array(16).fill(hubId)
- const size=11,half=22
- for(let k=0;k<12;k++){
-  const cell=deckCells[k],i=order[k],col=cell%4,row=cell>>2
-  const cx=(col-1.5)*size,cz=(row-1.5)*size
-  const sx=Math.sign(cx),sz=Math.sign(cz)
-  cells[cell]=i
-  spots[i]=[tasks[i][0],cx-1.8*sx,cz-1.8*sz,tasks[i][1]]
-  pads[i]={id:i,number:(k+11)%12+1,name:tasks[i][0],cell,cx,cz,x:cx+2.35*sx,z:cz+2.35*sz,yaw:Math.atan2(-sx,-sz)}
+function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,links,voids=[]}){
+ const walls=[],doors=[],pads=[]
+ const wallWithDoors=(vert,pos,a,b,gaps=[])=>{
+  const sorted=[...gaps].sort((u,v)=>u[0]-v[0])
+  let cur=a
+  for(const [dPos,gap=1.85] of sorted){
+   const lo=dPos-gap,hi=dPos+gap
+   if(lo-cur>.15){const mid=(cur+lo)/2,len=lo-cur;walls.push(vert?[pos,mid,.44,len]:[mid,pos,len,.44])}
+   doors.push([vert?pos:dPos,vert?dPos:pos,vert,gap])
+   cur=hi
+  }
+  if(b-cur>.15){const mid=(cur+b)/2,len=b-cur;walls.push(vert?[pos,mid,.44,len]:[mid,pos,len,.44])}
  }
- pads.push({id:hubId,number:0,name:['Launch Hall','Grand Hall','Atrium','Promenade','Clock Plaza'][style],cell:-1,cx:0,cz:0,x:0,z:0,yaw:0})
- function divider(x,z,vertical,length,open,offset=0){
-  const axis=(shift,len)=>walls.push(vertical?[x,z+shift,.42,len]:[x+shift,z,len,.42])
-  if(!open){axis(0,length);return}
-  const gap=1.85
-  const left=length/2+offset-gap,right=length/2-offset-gap
-  axis((left-length)/2,left);axis((length-right)/2,right)
-  doors.push([x+(vertical?0:offset),z+(vertical?offset:0),vertical,gap])
+ for(const [axis,pos,a,b,gaps] of lines)wallWithDoors(axis==='v',pos,a,b,gaps)
+ for(const z of zones){
+  if(z.pad===false)continue
+  const px=z.px??z.cx,pz=z.pz??z.cz
+  pads.push({id:z.id,number:z.number,name:z.name,cx:z.cx,cz:z.cz,x:px,z:pz,yaw:Math.atan2(-px,-pz),links:links[z.id]||[]})
  }
- for(let i=1;i<=3;i++)for(let j=0;j<4;j++){
-  const rim=j===0||j===3
-  if(!rim&&i===2)continue
-  const line=i*size-half,mid=(j-1.5)*size
-  const offset=((i+j+style)%2?1:-1)*.65
-  divider(line,mid,true,size,!rim||i!==2||style%2===0,offset)
-  divider(mid,line,false,size,!rim||i!==2||style%2===1,-offset)
- }
- // Sheltered hub with four archways and an outer walkway.
- for(const side of [-6,6]){
-  divider(side,0,true,12,true)
-  divider(0,side,false,12,true)
- }
- // A doorway belongs to the later of the two rooms it touches.
- const numberAt=(x,z)=>pads[cells[Math.floor((z+half)/size)*4+Math.floor((x+half)/size)]].number
- const gates=[]
- for(const [x,z,vertical,gap] of doors){
-  const dx=vertical?.5:0,dz=vertical?0:.5
-  const number=Math.max(numberAt(x-dx,z-dz),numberAt(x+dx,z+dz))
-  if(number>4)gates.push({x,z,vertical,gap,number})
- }
- const screens=[]
- for(const {cx,cz,number} of pads){
-  if(!number)continue
-  // A curved alcove shelters the station, leaving two clear routes around it.
-  const side=(style+number)%2===0
-  screens.push([cx+(side?2.55:-2.55)*Math.sign(cx),cz+(side?-2.55:2.55)*Math.sign(cz),1.1,number])
- }
- return [name,accent,half,half,spots,walls,{pads,cells,doors,gates,screens}]
-}
-function openRooms(progress){
- return Math.min(12,4+2*Math.floor(Math.max(0,progress||0)/2))
-}
-function accessible(m,p,progress){
- const id=zoneAt(m,p)
- return id===13||id>=0&&maps[m][6].pads[id].number<=openRooms(progress)
-}
-function blocked(m,x,z,pad,progress){
- const {screens,gates,pads}=maps[m][6]
- const roomPad=pads[zoneAt(m,{x,z})]
- if(roomPad?.number){
-  const dx=Math.max(0,Math.abs(x-roomPad.cx)-3.1),dz=Math.max(0,Math.abs(z-roomPad.cz)-3.1)
-  if(dx&&dz&&dx*dx+dz*dz>(2.25-pad)**2)return true
- }
- for(const [cx,cz,r] of screens)if((x-cx)**2+(z-cz)**2<(r+pad)**2)return true
- const limit=openRooms(progress)
- if(limit<12)for(const door of gates){
-  if(door.number<=limit)continue
-  const dx=Math.abs(x-door.x),dz=Math.abs(z-door.z)
-  if((door.vertical?dx:dz)<.23+pad&&(door.vertical?dz:dx)<door.gap+pad)return true
- }
- return false
+ return [name,accent,w,h,spots,walls,{pads,zones,doors,obstacles,voids,style,hubName,gates:[],screens:[]}]
 }
 function zoneAt(m,p){
- const col=Math.floor((p.x+22)/11),row=Math.floor((p.z+22)/11)
- if(col<0||col>3||row<0||row>3)return -1
- const id=maps[m][6].cells[row*4+col]
- return id===hubId&&Math.max(Math.abs(p.x),Math.abs(p.z))>6?13:id
+ const map=maps[m];if(!map)return -1
+ const [,,w,h,,,meta]=map
+ if(Math.abs(p.x)>w||Math.abs(p.z)>h)return -1
+ for(const [x1,z1,x2,z2] of meta.voids)if(p.x>=x1&&p.x<=x2&&p.z>=z1&&p.z<=z2)return -1
+ for(const z of meta.zones){
+  if(p.x>=z.x1&&p.x<=z.x2&&p.z>=z.z1&&p.z<=z.z2)return z.id
+ }
+ return 0
 }
 function sameZone(m,a,b){
  const zone=zoneAt(m,a)
  return zone>=0&&zone===zoneAt(m,b)
 }
+function accessible(m,p){
+ return zoneAt(m,p)>=0
+}
 function inSight(m,a,b,range){
  const x=a.x-b.x,z=a.z-b.z
  return x*x+z*z<=range*range&&sameZone(m,a,b)&&clearLine(m,a,b,0)
 }
-function padAt(m,p,radius=2){
- const pad=maps[m][6].pads[zoneAt(m,p)]
+function padAt(m,p,radius=2.1){
+ const id=zoneAt(m,p),meta=maps[m]?.[6]
+ if(!meta)return null
+ const pad=meta.pads.find(q=>q.id===id)
  return pad&&Math.hypot(pad.x-p.x,pad.z-p.z)<=radius?pad:null
 }
 function linked(from,to){
- return to.number>0&&Math.abs(from.number-to.number)===1
+ return Boolean(from&&to&&from.id!==to.id&&Array.isArray(from.links)&&from.links.includes(to.id))
 }
-function portalTrip(m,p,to,t,seat=0,progress=0){
- const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m][6].pads[to]
- if(!from||!pad||Math.max(from.number,pad.number)>openRooms(progress)||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
+function portalTrip(m,p,to,t,seat=0){
+ const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m]?.[6]?.pads?.find(q=>q.id===to)
+ if(!from||!pad||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
  const angle=seat*Math.PI*2/5
  const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
  if(solid(m,x,z))return null
- return {x,z,yaw:Math.atan2(pad.cx-x,pad.cz-z),anim:'idle',mvAt:t,warpAt:t}
+ return {x:+(x.toFixed(3)),z:+(z.toFixed(3)),yaw:+(Math.atan2(pad.cx-x,pad.cz-z).toFixed(3)),anim:'idle',mvAt:t,warpAt:t}
 }
 const maps=[
- buildDeck("Space Station","#72e9ff",[
-  ["Reactor","Restart core"],
-  ["Medical","Scan vitals"],
-  ["Security","Decrypt footage"],
-  ["Electrical","Route power"],
-  ["Oxygen Control","Balance oxygen"],
-  ["Airlock","Seal hatch"],
-  ["Observatory","Align telescope"],
-  ["Docking Bay","Secure clamps"],
-  ["Cargo Bay","Index cargo"],
-  ["Thrusters","Balance thrust"],
-  ["Comms","Tune beacon"],
-  ["Solar Array","Track sunlight"]
- ],[1,5,0,6,2,11,8,4,10,9,3,7],0),
- buildDeck("Haunted Mansion","#fcb1da",[
-  ["Library","Sort volumes"],
-  ["Basement","Light candles"],
-  ["Bedrooms","Seal nightmares"],
-  ["Kitchen","Mix potion"],
-  ["Secret Laboratory","Decode runes"],
-  ["Attic","Open trunk"],
-  ["Chapel","Tune chimes"],
-  ["Portrait Hall","Restore portraits"],
-  ["Gallery","Match frames"],
-  ["Parlor","Wind clock"],
-  ["Dining Room","Set table"],
-  ["Crypt","Unlock tomb"]
- ],[0,5,4,6,2,8,10,3,11,1,9,7],1),
- buildDeck("Secret Laboratory","#66ffd2",[
-  ["Chemical Lab","Blend reagents"],
-  ["Specimen Room","Stabilize pods"],
-  ["Medical","Read pulse"],
-  ["Generator","Charge coils"],
-  ["Computer Lab","Patch system"],
-  ["Freezer","Cool samples"],
-  ["Scanner","Calibrate scanner"],
-  ["Air Filter","Flush vents"],
-  ["Centrifuge","Spin tubes"],
-  ["Greenhouse","Water sprouts"],
-  ["Incubator","Warm cultures"],
-  ["Microscope","Focus lens"]
- ],[6,2,7,3,8,4,11,10,1,9,5,0],2),
- buildDeck("Luxury Cruise Ship","#ffd36c",[
-  ["Passenger Deck","Check tickets"],
-  ["Kitchen","Plate dessert"],
-  ["Swimming Pool","Clean filter"],
-  ["Engine Room","Prime turbines"],
-  ["Control Bridge","Plot course"],
-  ["Radio Room","Transmit signal"],
-  ["Radar","Scan horizon"],
-  ["Lifeboats","Load supplies"],
-  ["Galley","Stock pantry"],
-  ["Laundry","Sort linens"],
-  ["Propeller","Clear intake"],
-  ["Water Pump","Drain bilge"]
- ],[0,5,4,6,1,8,11,3,10,9,2,7],3),
- buildDeck("Toy Factory","#ff9d79",[
-  ["Production Floor","Assemble toys"],
-  ["Packaging","Wrap gifts"],
-  ["Conveyor Room","Sync belt"],
-  ["Workshop","Tune robots"],
-  ["Control Centre","Boot console"],
-  ["Storage","Sort crates"],
-  ["Paint Shop","Mix colors"],
-  ["Mold Press","Shape blocks"],
-  ["Assembly","Fit wheels"],
-  ["Quality Lab","Test springs"],
-  ["Stuffing","Fill plushies"],
-  ["Dispatch","Scan parcels"]
- ],[0,8,1,9,2,7,11,5,4,3,10,6],4)
-];
+ // 0: Space Station — Asymmetric cross-wing orbital deck (52 x 44) with ring maintenance spines
+ makeMap({
+  name:'Space Station',accent:'#72e9ff',w:26,h:22,style:0,hubName:'Command Core',
+  zones:[
+   {id:1,number:1,name:'Reactor',x1:-14,z1:-22,x2:0,z2:-13,cx:-7,cz:-17.5,px:-3.2,pz:-15.6},
+   {id:2,number:2,name:'Thrusters',x1:-26,z1:-22,x2:-14,z2:-13,cx:-20,cz:-17.5,px:-17.2,pz:-15.8},
+   {id:3,number:3,name:'Botany Lab',x1:0,z1:-22,x2:14,z2:-13,cx:7,cz:-17.5,px:3.4,pz:-15.6},
+   {id:4,number:4,name:'Oxygen Control',x1:14,z1:-22,x2:26,z2:-11,cx:20,cz:-16.5,px:17.2,pz:-14},
+   {id:5,number:5,name:'Observatory',x1:-26,z1:-13,x2:-14,z2:-2,cx:-20,cz:-7.5,px:-17.5,pz:-7.5},
+   {id:6,number:6,name:'Comms',x1:-26,z1:-2,x2:-14,z2:7,cx:-20,cz:2.5,px:-16.4,pz:2.5},
+   {id:7,number:7,name:'Electrical',x1:-26,z1:7,x2:-14,z2:15,cx:-20,cz:11,px:-16.6,pz:9.6},
+   {id:8,number:8,name:'Security',x1:-26,z1:15,x2:-12,z2:22,cx:-19,cz:18.5,px:-15.8,pz:18.5},
+   {id:9,number:9,name:'Medical',x1:14,z1:-11,x2:26,z2:2,cx:20,cz:-4.5,px:16.5,pz:-4.5},
+   {id:10,number:10,name:'Solar Array',x1:14,z1:2,x2:26,z2:13,cx:20,cz:7.5,px:17.2,pz:7.5},
+   {id:11,number:11,name:'Cargo Bay',x1:-12,z1:13,x2:4,z2:22,cx:-4,cz:17.5,px:-4,pz:15.8},
+   {id:12,number:12,name:'Airlock & Docking',x1:4,z1:13,x2:26,z2:22,cx:15,cz:17.5,px:15,pz:15.8},
+   {id:0,number:0,name:'Command Core',x1:-6,z1:-6,x2:6,z2:6,cx:0,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'North Concourse',x1:-14,z1:-13,x2:14,z2:-6,cx:0,cz:-9.5,pad:false},
+   {id:101,number:0,name:'South Concourse',x1:-14,z1:6,x2:14,z2:13,cx:0,cz:9.5,pad:false},
+   {id:102,number:0,name:'West Spine',x1:-14,z1:-6,x2:-6,z2:6,cx:-10,cz:0,pad:false},
+   {id:103,number:0,name:'East Spine',x1:6,z1:-6,x2:14,z2:6,cx:10,cz:0,pad:false}
+  ],
+  lines:[
+   ['h',-6,-14,14,[[-10,1.9],[0,1.95],[10,1.9]]],
+   ['h',6,-14,14,[[-10,1.9],[0,1.95],[10,1.9]]],
+   ['v',-6,-6,6,[[0,1.95]]],
+   ['v',6,-6,6,[[0,1.95]]],
+   ['h',-13,-26,14,[[-20,1.85],[-7,1.85],[7,1.85]]],
+   ['v',-14,-22,15,[[-17.5,1.85],[-9.5,1.85],[2.5,1.85],[10.5,1.85]]],
+   ['v',0,-22,-13,[]],
+   ['v',14,-22,13,[[-17.5,1.85],[-9.5,1.85],[-2,1.85],[9.5,1.85]]],
+   ['h',-11,14,26,[[20,1.85]]],
+   ['h',-2,-26,-14,[[-20,1.85]]],
+   ['h',7,-26,-14,[[-20,1.85]]],
+   ['h',15,-26,-14,[[-20,1.85]]],
+   ['h',2,14,26,[[20,1.85]]],
+   ['h',13,-14,26,[[-7,1.85],[9,1.85],[20,1.85]]],
+   ['v',-12,15,22,[[18.5,1.85]]],
+   ['v',-14,13,15,[]],
+   ['v',4,13,22,[[17.5,1.85]]]
+  ],
+  obstacles:[
+   [-8,-18,2.2,2.2,3.4,'pillar','#3d4f8a','Reactor Core'],
+   [-21,-18,2.0,1.4,1.6,'machine','#5164a3','Thruster Manifold'],
+   [7,-18,2.2,1.6,1.3,'table','#467c78','Hydroponic Bed'],
+   [-21,-8,1.7,1.7,2.6,'pillar','#394b82','Telescope Base'],
+   [-20.8,2.5,1.4,1.4,2.5,'pillar','#42538c','Comms Dish'],
+   [-21.2,11.2,2.0,1.2,1.5,'machine','#45558a','Breaker Rack'],
+   [21.2,-4.5,2.2,1.3,1.1,'table','#6f87b8','Med Bay Bed'],
+   [20.5,7.5,2.4,1.5,1.4,'machine','#3d568c','Solar Capacitor'],
+   [-7,18.2,1.8,1.8,2.6,'crate','#6574a8','Cargo Container'],
+   [16,18.5,2.2,1.6,2.5,'crate','#52669e','Supply Pallet']
+  ],
+  links:{0:[1,4,8,12],1:[0,2,3],2:[1,5],3:[1,4],4:[0,3,9],5:[2,6],6:[5,7],7:[6,8],8:[0,7,11],9:[4,10],10:[9,12],11:[8,12],12:[0,10,11]},
+  spots:[
+   ['Reactor',-11.2,-15.5,'Reboot Reactor Core',0,-1,1,'Stabilize the fusion core sequence and lock pressure rings'],
+   ['Reactor',-3.4,-19.8,'Deliver Fuel Cell',3,9,1,'Encode fuel canister here, then carry it to Medical'],
+   ['Thrusters',-23.4,-15.2,'Calibrate Thruster Nozzles',1,-1,2,'Match exhaust pressure across 4 gauges and hold steady'],
+   ['Thrusters',-16.5,-19.8,'Purge Ion Exhaust',5,-1,2,'Clear plasma build-up nodes in sequence before ignition'],
+   ['Botany Lab',2.5,-19.8,'Sample Oxygen Spores',4,-1,3,'Match botanical DNA pairs and enter strain code'],
+   ['Botany Lab',11.4,-15.5,'Rewire Grow Lamps',2,-1,3,'Route UV spectrum wires and toggle power relays'],
+   ['Oxygen Control',23.2,-19.2,'Balance O2 Mix',1,-1,4,'Set scrubber mix dials and hold master valve open'],
+   ['Oxygen Control',22.8,-13.8,'Deliver O2 Filter',3,11,4,'Pack clean filter here, then transport it to Cargo Bay'],
+   ['Observatory',-23.5,-10.2,'Align Deep-Space Lens',0,-1,5,'Record star bearing sequence and lock gyroscope'],
+   ['Observatory',-16.4,-10.4,'Decode Star Chart',4,-1,5,'Pair nebula glyphs and confirm sector coordinates'],
+   ['Comms',-23.4,.5,'Route Subspace Relay',2,-1,6,'Wire signal channels and balance comms matrix'],
+   ['Comms',-22.8,4.6,'Scrub Beacon Static',5,-1,6,'Tap distorted frequencies cleanly and flush transceiver'],
+   ['Electrical',-23.4,9.2,'Rebalance Bus Grid',2,-1,7,'Patch color conduits and flip grid breaker relays'],
+   ['Electrical',-16.4,13.2,'Deliver Power Fuse',3,0,7,'Charge reserve fuse here, then bring it to Reactor'],
+   ['Security',-23.2,17.2,'Decrypt Camera Logs',4,-1,8,'Match encrypted frames and verify security token'],
+   ['Security',-21.5,19.8,'Verify Hull Sensors',0,-1,8,'Confirm perimeter scan pattern and arm bulkhead lock'],
+   ['Medical',23.4,-8.2,'Synthesize Antidote',1,-1,9,'Dial centrifuge settings and stabilize vial temperature'],
+   ['Solar Array',23.4,4.8,'Purge Solar Dust',5,-1,10,'Clear charged panels rapidly and vent collector array'],
+   ['Cargo Bay',-.8,19.6,'Manifest Cargo Crates',4,-1,11,'Match freight seals and confirm manifest cipher'],
+   ['Airlock & Docking',22.5,19.2,'Seal Outer Clamps',1,-1,12,'Tune hydraulic clamp gauges and hold pressure seal']
+  ]
+ }),
+
+ // 1: Haunted Mansion — Gothic Manor (48 x 52) with Secret Passage behind Library
+ makeMap({
+  name:'Haunted Mansion',accent:'#fcb1da',w:24,h:26,style:1,hubName:'Grand Hall',
+  zones:[
+   {id:1,number:1,name:'Kitchen',x1:-24,z1:-26,x2:-8,z2:-15,cx:-16,cz:-20.5,px:-12,pz:-18},
+   {id:2,number:2,name:'Dining Hall',x1:-8,z1:-26,x2:8,z2:-15,cx:0,cz:-20.5,px:0,pz:-17.5},
+   {id:3,number:3,name:'Chapel',x1:8,z1:-26,x2:24,z2:-15,cx:16,cz:-20.5,px:12.5,pz:-18},
+   {id:4,number:4,name:'Library',x1:-24,z1:-15,x2:-14,z2:-1,cx:-19,cz:-8,px:-16.4,pz:-12},
+   {id:5,number:5,name:'Parlor',x1:-14,z1:-7,x2:-7,z2:-1,cx:-10.5,cz:-4,px:-9.4,pz:-3.3},
+   {id:6,number:6,name:'Gallery',x1:14,z1:-15,x2:24,z2:3,cx:19,cz:-6,px:16.5,pz:-6},
+   {id:7,number:7,name:'Portrait Hall',x1:14,z1:3,x2:24,z2:15,cx:19,cz:9,px:17,pz:9},
+   {id:8,number:8,name:'Attic Stairs',x1:-14,z1:7,x2:-6,z2:15,cx:-10,cz:11,px:-8.8,pz:10},
+   {id:9,number:9,name:'Secret Passage',x1:-24,z1:-1,x2:-18,z2:15,cx:-21,cz:7,px:-21,pz:7},
+   {id:10,number:10,name:'Basement',x1:-24,z1:15,x2:-4,z2:26,cx:-14,cz:20.5,px:-14,pz:18},
+   {id:11,number:11,name:'Crypt',x1:-4,z1:15,x2:11,z2:26,cx:3.5,cz:20.5,px:3.5,pz:18},
+   {id:12,number:12,name:'Study & Manor',x1:11,z1:15,x2:24,z2:26,cx:17.5,cz:20.5,px:17.5,pz:18},
+   {id:0,number:0,name:'Grand Hall',x1:-7,z1:-7,x2:7,z2:7,cx:0,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'North Foyer',x1:-7,z1:-15,x2:14,z2:-7,cx:3.5,cz:-11,pad:false},
+   {id:101,number:0,name:'West Hallway',x1:-18,z1:-1,x2:-7,z2:7,cx:-12.5,cz:3,pad:false},
+   {id:102,number:0,name:'East Hallway',x1:7,z1:-7,x2:14,z2:7,cx:10.5,cz:0,pad:false},
+   {id:103,number:0,name:'South Gallery',x1:-6,z1:7,x2:7,z2:15,cx:.5,cz:11,pad:false},
+   {id:104,number:0,name:'South-East Hall',x1:7,z1:7,x2:14,z2:15,cx:10.5,cz:11,pad:false},
+   {id:105,number:0,name:'West Foyer',x1:-14,z1:-15,x2:-7,z2:-7,cx:-10.5,cz:-11,pad:false}
+  ],
+  lines:[
+   ['h',-7,-14,14,[[-10.5,1.85],[0,1.95],[10.5,1.9]]],
+   ['h',7,-14,14,[[-10,1.85],[0,1.95],[10.5,1.9]]],
+   ['v',-7,-15,7,[[-11,1.85],[0,1.95]]],
+   ['v',7,-7,15,[[0,1.95],[11,1.85]]],
+   ['h',-15,-24,24,[[-19,1.85],[0,1.95],[16,1.85]]],
+   ['v',-8,-26,-15,[[-20.5,1.85]]],
+   ['v',8,-26,-15,[[-20.5,1.85]]],
+   ['v',-14,-15,-1,[[-11,1.85]]],
+   ['v',-14,7,15,[]],
+   ['h',-1,-24,-7,[[-21,1.65],[-10.5,1.85]]],
+   ['v',-18,-1,15,[[3,1.85]]],
+   ['v',14,-15,15,[[-11,1.85],[-4,1.85],[9,1.85]]],
+   ['h',3,14,24,[[19,1.85]]],
+   ['h',15,-24,24,[[-21,1.65],[-10,1.85],[3.5,1.9],[17.5,1.85]]],
+   ['v',-6,7,15,[[11,1.85]]],
+   ['v',-4,15,26,[[20.5,1.85]]],
+   ['v',11,15,26,[[20.5,1.85]]]
+  ],
+  obstacles:[
+   [-17,-21.5,2.4,1.3,1.1,'table','#6f3a52','Kitchen Prep Counter'],
+   [0,-21,2.6,1.4,1.0,'table','#853a54','Banquet Table'],
+   [17,-21,1.6,1.6,2.6,'pillar','#4d2b4c','Bell Tower Column'],
+   [-20.8,-8.5,1.4,3.4,2.8,'shelf','#54304c','Oak Bookcase'],
+   [-8.4,-5.8,1.4,1.0,1.2,'table','#6c3a57','Velvet Settee'],
+   [21.2,-6.5,1.8,1.8,2.5,'pillar','#5c3154','Sculpture Pedestal'],
+   [-21,1.5,1.2,1.2,2.4,'crate','#3f2445','Dusty Chest'],
+   [-15,21,2.0,2.0,2.7,'pillar','#442547','Cellar Vault Pillar'],
+   [4,21.5,2.1,1.4,1.3,'crate','#4e2e52','Stone Sarcophagus'],
+   [17.5,21.5,1.7,1.7,2.6,'shelf','#5b3054','Secret Archive']
+  ],
+  links:{0:[2,4,7,11],1:[0,2,4],2:[0,1,3],3:[2,6],4:[1,5,9],5:[0,4],6:[3,7],7:[0,6,12],8:[9,10],9:[4,8,10],10:[8,9,11],11:[0,10,12],12:[7,11]},
+  spots:[
+   ['Kitchen',-21.6,-18.2,'Brew Midnight Potion',1,-1,1,'Adjust cauldron dials to target runes and hold boil'],
+   ['Kitchen',-11.2,-23.6,'Deliver Silver Chalice',3,2,1,'Polish chalice here, then set it in Dining Hall'],
+   ['Dining Hall',-4.8,-17.8,'Align Haunted Candlesticks',0,-1,2,'Watch candle flicker order and light them back'],
+   ['Dining Hall',5.2,-23.2,'Arrange Banquet Seals',4,-1,2,'Match family crest pairs and confirm seating key'],
+   ['Chapel',21.4,-17.8,'Tune Organ Pipes',1,-1,3,'Calibrate 4 organ stops and hold harmonic chord'],
+   ['Chapel',21.2,-23.4,'Banish Whispering Mist',5,-1,3,'Tap cursed wisps rapidly and ring sanctuary bell'],
+   ['Library',-22.2,-12.5,'Sort Forbidden Tomes',4,-1,4,'Match arcane book spines and unlock index'],
+   ['Library',-16.2,-3.6,'Deliver Dusty Grimoire',3,11,4,'Collect ancient tome here, then hide it in the Crypt'],
+   ['Parlor',-12.2,-3.2,'Wind Grandfather Clock',0,-1,5,'Repeat pendulum chime sequence and lock gears'],
+   ['Gallery',21.8,-11.5,'Restore Painted Frames',2,-1,6,'Wire hidden sconces and light gallery switches'],
+   ['Gallery',21.4,-1.2,'Verify Velvet Seal',4,-1,6,'Match velvet portraits and enter curator cipher'],
+   ['Portrait Hall',21.6,6.4,'Calm Moving Eyes',5,-1,7,'Tap glowing eyes before they close and seal frame'],
+   ['Portrait Hall',21.4,12.5,'Route Chandelier Chain',2,-1,7,'Connect brass chains and balance candle relay'],
+   ['Attic Stairs',-11.8,13.5,'Pry Open Cedar Trunk',1,-1,8,'Set 4 brass tumblers and pull trunk latch'],
+   ['Secret Passage',-21,11.4,'Decode Shadow Runes',0,-1,9,'Trace stone rune sequence along hidden tunnel'],
+   ['Basement',-21.5,19.2,'Light Furnace Pilot',5,-1,10,'Purge ash embers quickly and ignite boiler'],
+   ['Basement',-7.8,23.4,'Deliver Boiler Key',3,1,10,'Forge iron key here, then carry it to Kitchen'],
+   ['Crypt',-.8,23.2,'Unlock Marble Tomb',2,-1,11,'Route sarcophagus runes and toggle lock plates'],
+   ['Study & Manor',14.5,23.4,'Inspect Occult Ledger',4,-1,12,'Match inked sigils and record witness note'],
+   ['Study & Manor',21.4,17.8,'Seal Attic Vent',1,-1,12,'Dial brass damper vents and hold vacuum lock']
+  ]
+ }),
+
+ // 2: Secret Laboratory — Twin-Spine Research Bunker (54 x 40)
+ makeMap({
+  name:'Secret Laboratory',accent:'#66ffd2',w:27,h:20,style:2,hubName:'Security Atrium',
+  zones:[
+   {id:1,number:1,name:'Chemical Lab',x1:-27,z1:-20,x2:-14,z2:-10,cx:-20.5,cz:-15,px:-17.5,pz:-12.8},
+   {id:2,number:2,name:'Microscope Bay',x1:-14,z1:-20,x2:-1,z2:-10,cx:-7.5,cz:-15,px:-7.5,pz:-12.4},
+   {id:3,number:3,name:'Computer Lab',x1:-1,z1:-20,x2:13,z2:-10,cx:6,cz:-15,px:6,pz:-12.8},
+   {id:4,number:4,name:'Bio-Greenhouse',x1:13,z1:-20,x2:27,z2:-10,cx:20,cz:-15,px:17,pz:-12.8},
+   {id:5,number:5,name:'Scanner Room',x1:-21,z1:-5,x2:-13,z2:5,cx:-17,cz:0,px:-17,pz:2.2},
+   {id:6,number:6,name:'Centrifuge Bay',x1:-13,z1:-5,x2:-6,z2:5,cx:-9.5,cz:0,px:-9.5,pz:2.2},
+   {id:7,number:7,name:'Medical Lab',x1:6,z1:-5,x2:14,z2:5,cx:10,cz:0,px:10,pz:2.2},
+   {id:8,number:8,name:'Air Filter',x1:14,z1:-5,x2:21,z2:5,cx:17.5,cz:0,px:17.5,pz:2.2},
+   {id:9,number:9,name:'Freezer Vault',x1:-27,z1:10,x2:-14,z2:20,cx:-20.5,cz:15,px:-17.5,pz:12.8},
+   {id:10,number:10,name:'Specimen Chamber',x1:-14,z1:10,x2:0,z2:20,cx:-7,cz:15,px:-7,pz:12.4},
+   {id:11,number:11,name:'Incubator Vault',x1:0,z1:10,x2:14,z2:20,cx:7,cz:15,px:7,pz:12.4},
+   {id:12,number:12,name:'Generator Core',x1:14,z1:10,x2:27,z2:20,cx:20.5,cz:15,px:17.5,pz:12.8},
+   {id:0,number:0,name:'Security Atrium',x1:-6,z1:-5,x2:6,z2:5,cx:0,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'North Research Spine',x1:-21,z1:-10,x2:21,z2:-5,cx:0,cz:-7.5,pad:false},
+   {id:101,number:0,name:'South Containment Spine',x1:-21,z1:5,x2:21,z2:10,cx:0,cz:7.5,pad:false},
+   {id:102,number:0,name:'West Airlock Hall',x1:-27,z1:-10,x2:-21,z2:10,cx:-24,cz:0,pad:false},
+   {id:103,number:0,name:'East Reactor Hall',x1:21,z1:-10,x2:27,z2:10,cx:24,cz:0,pad:false}
+  ],
+  lines:[
+   ['h',-10,-27,27,[[-24,1.85],[-17.5,1.85],[-7.5,1.85],[6,1.85],[17,1.85],[24,1.85]]],
+   ['h',10,-27,27,[[-24,1.85],[-17.5,1.85],[-7,1.85],[7,1.85],[17.5,1.85],[24,1.85]]],
+   ['h',-5,-21,21,[[-17,1.85],[-9.5,1.85],[0,1.95],[10,1.85],[17.5,1.85]]],
+   ['h',5,-21,21,[[-17,1.85],[-9.5,1.85],[0,1.95],[10,1.85],[17.5,1.85]]],
+   ['v',-21,-10,10,[[-7.5,1.85],[7.5,1.85]]],
+   ['v',21,-10,10,[[-7.5,1.85],[7.5,1.85]]],
+   ['v',-14,-20,-10,[]],
+   ['v',-1,-20,-10,[]],
+   ['v',13,-20,-10,[]],
+   ['v',-13,-5,5,[]],
+   ['v',-6,-5,5,[[0,1.85]]],
+   ['v',6,-5,5,[[0,1.85]]],
+   ['v',14,-5,5,[]],
+   ['v',-14,10,20,[]],
+   ['v',0,10,20,[]],
+   ['v',14,10,20,[]]
+  ],
+  obstacles:[
+   [-21,-15.5,2.2,1.2,1.2,'table','#2f7c80','Reagent Bench'],
+   [-7.5,-17.4,1.8,1.8,2.5,'pillar','#2b6d78','Optics Tower'],
+   [6,-17.2,2.4,1.4,1.5,'machine','#285c75','Mainframe Rack'],
+   [20.5,-15.5,2.2,1.5,1.2,'table','#3c8a72','Botanical Planter'],
+   [-7,17.5,1.9,1.9,2.7,'pillar','#266d78','Bio-Vat Alpha'],
+   [7,17.5,1.9,1.9,2.7,'pillar','#28787a','Incubation Tank'],
+   [20.5,15.5,2.2,1.5,2.4,'machine','#2c5f78','Plasma Coil'],
+   [-20.5,15.5,1.8,1.8,2.5,'pillar','#438aa3','Cryo Column']
+  ],
+  links:{0:[2,3,6,7],1:[2,5,9],2:[0,1,3],3:[0,2,4],4:[3,8,12],5:[1,6,9],6:[0,5,10],7:[0,8,11],8:[4,7,12],9:[1,5,10],10:[6,9,11],11:[7,10,12],12:[4,8,11]},
+  spots:[
+   ['Chemical Lab',-24.2,-17.5,'Blend Volatile Reagents',1,-1,1,'Adjust beaker valves to target mix and stabilize'],
+   ['Chemical Lab',-16.8,-17.8,'Deliver Acid Ampoule',3,9,1,'Seal acid vial here, then deliver to Freezer Vault'],
+   ['Microscope Bay',-11.2,-17.6,'Focus Electron Lens',0,-1,2,'Match cellular pulse sequence and sharpen focus'],
+   ['Microscope Bay',-3.6,-17.6,'Inspect Slide Array',4,-1,2,'Pair stained tissue cells and log specimen ID'],
+   ['Computer Lab',1.8,-17.8,'Patch Kernel Matrix',2,-1,3,'Connect data ports and flip diagnostic relays'],
+   ['Computer Lab',10.4,-17.6,'Purge Corrupted Cache',5,-1,3,'Clear rogue packets before buffer overflow'],
+   ['Bio-Greenhouse',23.8,-17.6,'Balance Mist Nutrients',1,-1,4,'Set hydro mist gauges and hold irrigation valve'],
+   ['Bio-Greenhouse',15.8,-17.6,'Deliver Seed Pod',3,10,4,'Pack mutant seed pod here, carry to Specimen Chamber'],
+   ['Scanner Room',-17.2,-2.5,'Calibrate Bio-Scanner',0,-1,5,'Repeat wavelength sequence and verify scan lock'],
+   ['Centrifuge Bay',-9.5,-2.5,'Spin Tube Array',5,-1,6,'Tap imbalanced vials rapidly and engage brake'],
+   ['Medical Lab',10,-2.5,'Read Vital Telemetry',4,-1,7,'Match heart-wave pairs and log patient hash'],
+   ['Air Filter',17.5,-2.5,'Flush Bio-Vents',2,-1,8,'Route intake ducts and open HEPA bypass matrix'],
+   ['Freezer Vault',-24.2,17.5,'Cool Cryo Samples',1,-1,9,'Tune cryo thermostats and hold sub-zero seal'],
+   ['Specimen Chamber',-11.2,17.6,'Stabilize Pod Zero',0,-1,10,'Repeat containment chime and lock magnetic seal'],
+   ['Specimen Chamber',-3.0,17.6,'Log Mutated Strain',4,-1,10,'Decrypt DNA strand pairs and confirm sequence'],
+   ['Incubator Vault',3.2,17.6,'Warm Culture Trays',1,-1,11,'Adjust thermal heaters and hold steady temperature'],
+   ['Incubator Vault',11.0,17.6,'Deliver Serum Flask',3,7,11,'Synthesize serum here, carry it to Medical Lab'],
+   ['Generator Core',24.2,17.6,'Charge Plasma Coils',2,-1,12,'Wire phase conduits and balance reactor breakers'],
+   ['Generator Core',16.8,17.6,'Vent Arc Overload',5,-1,12,'Tap arc surges rapidly and discharge capacitor'],
+   ['Computer Lab',10.6,-12.4,'Verify Firewall Key',0,-1,3,'Enter encryption tone sequence to arm security door']
+  ]
+ }),
+
+ // 3: Luxury Cruise Ship — Ocean Vessel Hull (60 x 36) with Tapered Bow & Sunlit Pool Deck
+ makeMap({
+  name:'Luxury Cruise Ship',accent:'#ffd36c',w:30,h:18,style:3,hubName:'Ship Atrium',
+  voids:[[-30,-18,-24,-11],[-30,11,-24,18]],
+  zones:[
+   {id:1,number:1,name:'Control Bridge',x1:-30,z1:-11,x2:-19,z2:11,cx:-24.5,cz:0,px:-21.4,pz:0},
+   {id:2,number:2,name:'Radar Deck',x1:-24,z1:-18,x2:-14,z2:-11,cx:-19,cz:-14.5,px:-17.5,pz:-14.5},
+   {id:3,number:3,name:'Radio Room',x1:-24,z1:11,x2:-14,z2:18,cx:-19,cz:14.5,px:-17.5,pz:14.5},
+   {id:4,number:4,name:'VIP Cabins',x1:-14,z1:-18,x2:-4,z2:-6,cx:-9,cz:-12,px:-9,pz:-9.5},
+   {id:5,number:5,name:'Lounge',x1:-14,z1:6,x2:-4,z2:18,cx:-9,cz:12,px:-9,pz:9.5},
+   {id:6,number:6,name:'Swimming Pool',x1:-4,z1:-18,x2:10,z2:-6,cx:3,cz:-12,px:7.4,pz:-8.6},
+   {id:7,number:7,name:'Dining Hall',x1:-4,z1:6,x2:10,z2:18,cx:3,cz:12,px:6.5,pz:9.5},
+   {id:8,number:8,name:'Galley Kitchen',x1:10,z1:-18,x2:21,z2:-5,cx:15.5,cz:-11.5,px:15.5,pz:-8.5},
+   {id:9,number:9,name:'Lifeboats',x1:10,z1:5,x2:21,z2:18,cx:15.5,cz:11.5,px:15.5,pz:8.5},
+   {id:10,number:10,name:'Engine Room',x1:21,z1:-18,x2:30,z2:-2,cx:25.5,cz:-10,px:23.4,pz:-10},
+   {id:11,number:11,name:'Water Pump',x1:21,z1:-2,x2:30,z2:8,cx:25.5,cz:3,px:23.5,pz:3},
+   {id:12,number:12,name:'Propeller Deck',x1:21,z1:8,x2:30,z2:18,cx:25.5,cz:13,px:23.5,pz:13},
+   {id:0,number:0,name:'Ship Atrium',x1:-6,z1:-6,x2:8,z2:6,cx:1,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'Fore Deck',x1:-19,z1:-6,x2:-6,z2:6,cx:-12.5,cz:0,pad:false},
+   {id:101,number:0,name:'Aft Deck',x1:8,z1:-5,x2:21,z2:5,cx:14.5,cz:0,pad:false}
+  ],
+  lines:[
+   ['v',-24,-18,-11,[]],['h',-11,-30,-24,[]],
+   ['v',-24,11,18,[]],['h',11,-30,-24,[]],
+   ['v',-19,-11,11,[[0,1.95]]],
+   ['h',-11,-24,-14,[[-21.5,1.85]]],
+   ['h',11,-24,-14,[[-21.5,1.85]]],
+   ['v',-14,-18,-6,[[-14.5,1.85]]],
+   ['v',-14,6,18,[[14.5,1.85]]],
+   ['h',-6,-19,10,[[-9,1.85],[2,1.95]]],
+   ['h',6,-19,10,[[-9,1.85],[2,1.95]]],
+   ['v',-6,-6,6,[[0,1.95]]],
+   ['v',8,-6,6,[[0,1.95]]],
+   ['v',-4,-18,-6,[[-12,1.85]]],
+   ['v',-4,6,18,[[12,1.85]]],
+   ['v',10,-18,-5,[[-12,1.85]]],
+   ['v',10,5,18,[[12,1.85]]],
+   ['h',-5,8,21,[[14.5,1.85]]],
+   ['h',5,8,21,[[14.5,1.85]]],
+   ['v',21,-18,18,[[-10,1.85],[1,1.85],[13,1.85]]],
+   ['h',-2,21,30,[[25.5,1.85]]],
+   ['h',8,21,30,[[25.5,1.85]]]
+  ],
+  obstacles:[
+   [-26.5,0,1.5,3.2,1.2,'table','#8c5d3a','Helm Console'],
+   [-9,-13,2.0,1.3,1.1,'table','#c99b72','Cabin Suite Bed'],
+   [-9,13,1.8,1.8,2.4,'pillar','#946542','Stage Pillar'],
+   [2.0,-12.2,4.0,3.0,.35,'pool','#28aace','Swimming Pool'],
+   [2.5,12.5,3.6,1.4,1.0,'table','#b8855c','Grand Dining Table'],
+   [15.5,-13.5,2.4,1.2,1.1,'table','#b37c52','Galley Counter'],
+   [15.5,13,2.0,1.3,1.4,'crate','#cc6f4e','Lifeboat Gear'],
+   [26.8,-10.5,2.0,1.8,2.6,'machine','#516d91','Marine Turbine']
+  ],
+  links:{0:[1,6,7,11],1:[0,2,3],2:[1,4],3:[1,5],4:[2,6],5:[3,7],6:[0,4,8],7:[0,5,9],8:[6,10],9:[7,12],10:[8,11],11:[0,10,12],12:[9,11]},
+  spots:[
+   ['Control Bridge',-27.5,-6.2,'Plot Ocean Heading',0,-1,1,'Repeat sonar beacon pattern and lock autopilot'],
+   ['Control Bridge',-27.5,6.2,'Deliver Captain Log',3,7,1,'Verify logbook here, then deliver to Dining Hall'],
+   ['Radar Deck',-20.8,-15.2,'Scan Horizon Sweep',5,-1,2,'Clear weather blips swiftly and reset radar dish'],
+   ['Radio Room',-20.8,15.2,'Transmit SOS Test',2,-1,3,'Wire radio jacks and set distress relay switches'],
+   ['VIP Cabins',-11.5,-15.6,'Check Boarding Passes',4,-1,4,'Match suite keycard pairs and enter cabin code'],
+   ['VIP Cabins',-6.2,-15.4,'Balance Cabin AC',1,-1,4,'Tune 4 deck climate dials and hold airflow valve'],
+   ['Lounge',-11.8,15.4,'Tune Grand Piano',0,-1,5,'Listen and replay melody keys for tonight’s show'],
+   ['Lounge',-6.2,15.4,'Mix Mocktail Tray',4,-1,5,'Match citrus garnish pairs and log order code'],
+   ['Swimming Pool',-1.2,-15.6,'Clean Pool Skimmer',5,-1,6,'Skim floating leaves quickly and flush pump filter'],
+   ['Swimming Pool',7.2,-15.4,'Deliver Towel Stack',3,4,6,'Collect warm towels here, bring to VIP Cabins'],
+   ['Dining Hall',-1.2,15.4,'Plate Captain Dessert',4,-1,7,'Match pastry orders and confirm table ticket'],
+   ['Dining Hall',7.2,15.4,'Set Chandelier Dimmer',2,-1,7,'Wire brass sconces and balance ballroom relays'],
+   ['Galley Kitchen',12.4,-15.6,'Check Pantry Fridge',1,-1,8,'Adjust 4 freezer thermostats and seal door'],
+   ['Galley Kitchen',18.8,-15.2,'Deliver Gourmet Dish',3,5,8,'Plate entrée here, then carry it to Lounge'],
+   ['Lifeboats',12.4,15.6,'Load Flare Packs',2,-1,9,'Connect safety beacons and verify launch matrix'],
+   ['Lifeboats',18.8,15.4,'Check Davit Winches',1,-1,9,'Calibrate pulley tension gauges and lock brake'],
+   ['Engine Room',27.2,-14.8,'Prime Steam Turbines',0,-1,10,'Repeat pressure sequence and engage drive shaft'],
+   ['Engine Room',27.2,-5.2,'Vent Boiler Steam',5,-1,10,'Tap red steam valves rapidly and flush manifold'],
+   ['Water Pump',27.4,3.0,'Drain Bilge Tank',1,-1,11,'Tune pump flow sliders and hold valve seal'],
+   ['Propeller Deck',27.2,14.8,'Clear Intake Grate',5,-1,12,'Clear kelp clogs quickly and restart stern prop']
+  ]
+ }),
+
+ // 4: Toy Factory — Conveyor Ring + Warehouse Maze (50 x 50)
+ makeMap({
+  name:'Toy Factory',accent:'#ff9d79',w:25,h:25,style:4,hubName:'Clock Plaza',
+  zones:[
+   {id:1,number:1,name:'Control Centre',x1:-25,z1:-25,x2:-9,z2:-16,cx:-17,cz:-20.5,px:-14,pz:-18.2},
+   {id:2,number:2,name:'Paint Shop',x1:-9,z1:-25,x2:8,z2:-16,cx:-.5,cz:-20.5,px:-.5,pz:-18.2},
+   {id:3,number:3,name:'Mold Press',x1:8,z1:-25,x2:25,z2:-16,cx:16.5,cz:-20.5,px:13.5,pz:-18.2},
+   {id:4,number:4,name:'Workshop',x1:16,z1:-16,x2:25,z2:0,cx:20.5,cz:-8,px:18.2,pz:-8},
+   {id:5,number:5,name:'Stuffing Bay',x1:16,z1:0,x2:25,z2:14,cx:20.5,cz:7,px:18.2,pz:7},
+   {id:6,number:6,name:'Dispatch Dock',x1:14,z1:14,x2:25,z2:25,cx:19.5,cz:19.5,px:17,pz:17},
+   {id:7,number:7,name:'Packaging Room',x1:-2,z1:16,x2:14,z2:25,cx:6,cz:20.5,px:6,pz:18.2},
+   {id:8,number:8,name:'Storage Warehouse',x1:-25,z1:16,x2:-2,z2:25,cx:-13.5,cz:20.5,px:-11,pz:18.2},
+   {id:9,number:9,name:'Quality Lab',x1:-25,z1:3,x2:-16,z2:16,cx:-20.5,cz:9.5,px:-18.2,pz:9.5},
+   {id:10,number:10,name:'Production Floor',x1:-25,z1:-16,x2:-16,z2:3,cx:-20.5,cz:-6.5,px:-18.2,pz:-6.5},
+   {id:0,number:0,name:'Clock Plaza',x1:-6,z1:-6,x2:6,z2:6,cx:0,cz:0,px:0,pz:0},
+   {id:100,number:0,name:'North Conveyor Line',x1:-16,z1:-16,x2:16,z2:-6,cx:0,cz:-11,pad:false},
+   {id:101,number:0,name:'East Conveyor Line',x1:6,z1:-6,x2:16,z2:6,cx:11,cz:0,pad:false},
+   {id:102,number:0,name:'South Conveyor Line',x1:-16,z1:6,x2:16,z2:16,cx:0,cz:11,pad:false},
+   {id:103,number:0,name:'West Conveyor Line',x1:-16,z1:-6,x2:-6,z2:6,cx:-11,cz:0,pad:false}
+  ],
+  lines:[
+   ['h',-6,-16,16,[[-11,1.9],[0,1.95],[11,1.9]]],
+   ['h',6,-16,16,[[-11,1.9],[0,1.95],[11,1.9]]],
+   ['v',-6,-6,6,[[0,1.95]]],
+   ['v',6,-6,6,[[0,1.95]]],
+   ['h',-16,-25,25,[[-14,1.85],[0,1.9],[13,1.85]]],
+   ['v',-16,-16,16,[[-11,1.85],[9.5,1.85]]],
+   ['v',16,-16,14,[[-8,1.85],[7,1.85]]],
+   ['h',16,-25,14,[[-11,1.85],[6,1.85]]],
+   ['h',14,14,25,[[19.5,1.85]]],
+   ['v',14,14,25,[[19.5,1.85]]],
+   ['v',-9,-25,-16,[]],
+   ['v',8,-25,-16,[]],
+   ['h',0,16,25,[]],
+   ['v',-2,16,25,[]],
+   ['h',3,-25,-16,[[-20.5,1.85]]]
+  ],
+  obstacles:[
+   [-4,-11,6.5,1.4,1.1,'conveyor','#6a7ec9','Assembly Belt N'],
+   [11,0,1.4,4.8,1.1,'conveyor','#6a7ec9','Assembly Belt E'],
+   [-2,11,6.5,1.4,1.1,'conveyor','#6a7ec9','Assembly Belt S'],
+   [-17.5,-21,1.8,1.8,2.5,'pillar','#754e8c','Control Tower'],
+   [-.5,-21,2.4,1.3,1.2,'machine','#d46e8f','Paint Mixer'],
+   [17,-21,2.0,1.5,1.4,'machine','#cf8953','Hydraulic Press'],
+   [-19,21,2.0,2.0,2.6,'crate','#b8749c','Plushie Pallet A'],
+   [-8,21.5,1.8,1.8,2.6,'crate','#8a9ad9','Plushie Pallet B'],
+   [6.5,21,2.2,1.2,1.1,'table','#c97397','Gift Wrap Bench'],
+   [20.5,20.5,1.8,1.8,2.4,'crate','#cc8a5c','Shipping Stack']
+  ],
+  links:{0:[2,4,7,10],1:[0,2,10],2:[1,3,0],3:[2,4],4:[0,3,5],5:[4,6],6:[5,7],7:[0,6,8],8:[7,9],9:[8,10],10:[0,1,9]},
+  spots:[
+   ['Control Centre',-22.2,-22.2,'Boot Factory Console',0,-1,1,'Repeat chime sequence to wake assembly robots'],
+   ['Control Centre',-11.8,-22.4,'Sync Master Clock',2,-1,1,'Wire gear relays and flip master clock switches'],
+   ['Paint Shop',-6.2,-22.4,'Mix Pastel Glazes',1,-1,2,'Calibrate 4 pigment sliders and hold vat blend'],
+   ['Paint Shop',5.4,-22.4,'Deliver Spray Nozzle',3,4,2,'Clean paint nozzle here, deliver to Workshop'],
+   ['Mold Press',11.6,-22.4,'Shape Plush Molds',5,-1,3,'Clear excess plastic flash swiftly and stamp mold'],
+   ['Mold Press',22.2,-22.2,'Warm Press Heaters',1,-1,3,'Dial press temperatures and hold lock pressure'],
+   ['Workshop',22.2,-12.5,'Tune Clockwork Bots',2,-1,4,'Patch servo ports and toggle bot calibration matrix'],
+   ['Workshop',22.2,-3.2,'Calibrate Spring Gears',0,-1,4,'Match wind-up sequence and test gear torque'],
+   ['Stuffing Bay',22.2,3.4,'Fill Cloud Plushies',5,-1,5,'Tap fluff pods quickly and puff stitch seam'],
+   ['Stuffing Bay',22.2,11.2,'Deliver Ribbon Box',3,7,5,'Pack satin ribbons here, bring to Packaging Room'],
+   ['Dispatch Dock',22.4,16.4,'Scan Parcel Barcodes',4,-1,6,'Match shipping label pairs and confirm route ID'],
+   ['Packaging Room',1.2,22.4,'Fold Gift Cartons',4,-1,7,'Match box pattern pairs and lock flap seal'],
+   ['Packaging Room',11.2,22.4,'Deliver Gift Tag',3,6,7,'Print gift tag here, carry it to Dispatch Dock'],
+   ['Storage Warehouse',-22.4,18.2,'Index Crate Shelves',2,-1,8,'Route inventory wires and balance shelf relays'],
+   ['Storage Warehouse',-14.2,22.4,'Organize Toy Bins',4,-1,8,'Pair mismatched toy icons and save stock log'],
+   ['Quality Lab',-22.2,6.4,'Test Bounce Springs',1,-1,9,'Tune compression testers and hold stress gauge'],
+   ['Quality Lab',-22.2,13.4,'Inspect Stitch Seams',5,-1,9,'Tap loose threads cleanly before inspection ends'],
+   ['Production Floor',-22.2,-12.5,'Assemble Toy Heads',0,-1,10,'Repeat assembly signal and snap plush head on'],
+   ['Production Floor',-22.2,-2.5,'Deliver Plush Core',3,5,10,'Stamp toy heart here, bring it to Stuffing Bay'],
+   ['North Conveyor Line',4.2,-11,'Sync North Belt Drive',1,-1,100,'Match conveyor motor speeds and engage clutch']
+  ]
+ })
+]
 const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
 const closet={species:['Bunny','Panda','Cat','Bear','Duck','Sheep'],color:colors,pattern:['Plain','Snow bib','Freckles','Blaze'],eyes:['Sparkle','Ocean','Starry','Happy'],face:['Smile','Cat smile','Wink joy','Playful'],hat:['None','Sprout','Cap','Crown','Halo'],glasses:['None','Round','Shades','Stardust'],accessory:['None','Scarf','Bow tie','Backpack','Headphones'],outfit:['Signature','Pink Hoodie','Sky Hoodie','Royal Cape','Star Hoodie']};
 const basic=Object.fromEntries(Object.keys(closet).map(k=>[k,0]));
 function need(k,i){return ['hat','glasses','accessory','outfit'].includes(k)&&i>=3?i-1:1}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const mapNav=maps.map(([,,w,h,spots,walls])=>{
- const wb=new Float32Array(walls.length*4),sp=new Float32Array(spots.length*2)
- for(let i=0;i<walls.length;i++){const [a,c,u,v]=walls[i];wb[i*4]=a;wb[i*4+1]=c;wb[i*4+2]=u*.5;wb[i*4+3]=v*.5}
- for(let i=0;i<spots.length;i++){sp[i*2]=spots[i][1];sp[i*2+1]=spots[i][2]}
- return {w,h,wb,sp}
-})
-function solid(m,x,z,pad=.57,progress=8){
- if(blocked(m,x,z,pad,progress))return true
- const nav=mapNav[m];if(!nav)return false
- const {w,h,wb,sp}=nav
+function solid(m,x,z,pad=.57){
+ const map=maps[m];if(!map)return false
+ const [,,w,h,spots,walls,meta]=map
  if(Math.abs(x)>w-pad||Math.abs(z)>h-pad)return true
- for(let i=0;i<wb.length;i+=4){
-  if(Math.abs(x-wb[i])<wb[i+2]+pad&&Math.abs(z-wb[i+1])<wb[i+3]+pad)return true
- }
- const r=1.05+pad,r2=r*r
- for(let i=0;i<sp.length;i+=2){
-  const dx=x-sp[i],dz=z-sp[i+1]
-  if(dx*dx+dz*dz<r2)return true
- }
+ for(const [x1,z1,x2,z2] of meta.voids)if(x>x1-pad&&x<x2+pad&&z>z1-pad&&z<z2+pad)return true
+ for(const [a,c,u,v] of walls)if(Math.abs(x-a)<u/2+pad&&Math.abs(z-c)<v/2+pad)return true
+ for(const [ox,oz,ow,od] of meta.obstacles)if(Math.abs(x-ox)<ow/2+pad&&Math.abs(z-oz)<od/2+pad)return true
+ for(const [,a,c] of spots)if(Math.hypot(x-a,z-c)<.92+pad)return true
  return false
 }
-function clearLine(m,a,b,pad=.57,progress=8){
+function sightBlocked(m,x,z){
+ const map=maps[m];if(!map)return false
+ const [,,w,h,,walls,meta]=map
+ if(Math.abs(x)>w||Math.abs(z)>h)return true
+ for(const [x1,z1,x2,z2] of meta.voids)if(x>=x1&&x<=x2&&z>=z1&&z<=z2)return true
+ for(const [a,c,u,v] of walls)if(Math.abs(x-a)<u/2&&Math.abs(z-c)<v/2)return true
+ for(const [ox,oz,ow,od,oh] of meta.obstacles)if(oh>=2.2&&Math.abs(x-ox)<ow/2&&Math.abs(z-oz)<od/2)return true
+ return false
+}
+function clearLine(m,a,b,pad=.57){
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)
  const n=Math.max(1,Math.ceil(d*6))
- for(let i=1;i<=n;i++){const f=i/n;if(solid(m,a.x+dx*f,a.z+dz*f,pad,progress))return false}
+ for(let i=1;i<=n;i++){
+  const f=i/n,x=a.x+dx*f,z=a.z+dz*f
+  if(pad>0?solid(m,x,z,pad):sightBlocked(m,x,z))return false
+ }
  return true
+}
+function clearMove(m,a,b){
+ if(clearLine(m,a,b,.555))return true
+ if(clearLine(m,a,{x:b.x,z:a.z},.555)&&clearLine(m,{x:b.x,z:a.z},b,.555))return true
+ if(clearLine(m,a,{x:a.x,z:b.z},.555)&&clearLine(m,{x:a.x,z:b.z},b,.555))return true
+ return false
+}
+function dealMissions(m,uids,randFn){
+ const total=maps[m][4].length
+ const deck=Array.from({length:total},(_,i)=>i)
+ for(let i=deck.length-1;i>0;i--){
+  const j=randFn(i+1)
+  ;[deck[i],deck[j]]=[deck[j],deck[i]]
+ }
+ const assigned={},used=new Set()
+ uids.forEach((uid,idx)=>{
+  const slice=[]
+  for(let k=0;k<MISSIONS_PER_PLAYER;k++){
+   const mid=deck[idx*MISSIONS_PER_PLAYER+k]
+   if(Number.isInteger(mid)&&!used.has(mid)){used.add(mid);slice.push(mid)}
+  }
+  assigned[uid]=slice
+ })
+ return assigned
+}
+function buildChallenge(m,i,stage=0,randFn=n=>Math.floor(Math.random()*n)){
+ const spot=maps[m]?.[4]?.[i]
+ if(!spot)return null
+ const kind=spot[4]
+ if(kind===3){
+  if(stage===0){
+   const seq=Array.from({length:4},()=>randFn(4))
+   return {i,kind,stage:0,seq,minMs:1800}
+  }
+  const seq=Array.from({length:4},()=>randFn(4))
+  return {i,kind,stage:1,seq,minMs:1800}
+ }
+ if(kind===0){
+  const seq=Array.from({length:5},()=>randFn(4))
+  const locks=Array.from({length:3},()=>1+randFn(3))
+  return {i,kind,stage:0,seq,locks,minMs:2400}
+ }
+ if(kind===1){
+  const seq=Array.from({length:4},()=>randFn(4))
+  return {i,kind,stage:0,seq,holdMs:1800,minMs:2400}
+ }
+ if(kind===2){
+  const seq=Array.from({length:4},()=>randFn(4))
+  const relay=[1,0,1,0,1,0,1,0,1]
+  return {i,kind,stage:0,seq,relay,minMs:2400}
+ }
+ if(kind===4){
+  const syms=[0,0,1,1,2,2,3,3]
+  for(let k=syms.length-1;k>0;k--){const j=randFn(k+1);[syms[k],syms[j]]=[syms[j],syms[k]]}
+  const seq=Array.from({length:4},()=>randFn(4))
+  return {i,kind,stage:0,syms,seq,minMs:2400}
+ }
+ const seq=Array.from({length:6},()=>randFn(6))
+ return {i,kind,stage:0,seq,holdMs:1600,minMs:2400}
+}
+function verifyChallengeAnswer(challenge,answer){
+ if(!challenge||!answer||typeof answer!=='object')return false
+ if(JSON.stringify(answer.seq)!==JSON.stringify(challenge.seq))return false
+ if(challenge.kind===0)return answer.locksDone===true
+ if(challenge.kind===1)return answer.held===true
+ if(challenge.kind===2)return answer.relayDone===true
+ if(challenge.kind===3)return true
+ if(challenge.kind===4)return answer.pairsDone===true
+ return answer.purged===true
 }
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -637,7 +1026,7 @@ const $=s=>document.getElementById(s),ui=$('ui'),pop=$('pop'),canvas=$('world'),
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 let auth,db,rt,fbApp=null,user,profile,legacyProfile=null,rtdbDirect=false,room='',s,me,offset=0,screen='',draft,tab='species',online={},stopRoom=[],stopProfile,modal='',actionKey='',task,toastTimer
 let authListenerBound=false,authReadyPromise=null,authState='idle',dbReady=false,rtdbConnSub=null,profileSyncState='',redirectChecked=false
-let localChallenge=null,lastChatAt=0,savedMatchIds=new Set(),rtdbEventsSeen=new Set(),rtdbHostBusy=false,rtdbRoomChat=[],rtdbLastClean=0,lastRtdbWriteAt=0
+let localChallenge=null,lastChatAt=0,savedMatchIds=new Set(),rtdbEventsSeen=new Set(),rtdbHostBusy=false,rtdbRoomChat=[],rtdbLastClean=0,lastRtdbWriteAt=0,lastMeetView='',missionExpanded=true
 const hasTouch=navigator.maxTouchPoints>0,coarsePtr=matchMedia('(pointer:coarse)').matches,finePtr=matchMedia('(pointer:fine)').matches
 const gfxPresets={
  low:{shadow:'off',res:.72,aa:false,particles:'low',lighting:'basic',post:'off',fps:30,far:64,fluff:18},
@@ -968,12 +1357,41 @@ const motifs={
  puff:[[240,113,65],.056,'triangle','#ff96be'],
  revive:[[392,494,587,784],.1,'sine','#8dfad8'],
  shield:[[784,988],.09,'sine','#86e9ff'],
+ vote:[[494,659],.08,'sine','#9bf0ff'],
+ eject:[[392,311,233],.14,'triangle','#ff96be'],
  win:[[523,659,784,1047,1318],.125,'triangle','#ffd667'],
  loss:[[440,392,294],.17,'sine','#c1afff']
 }
+let ambStop=null,ambMap=-1
+function syncAmbience(m){
+ if(!opt.sound||document.hidden||m<0||screen!=='play'){ambStop?.();ambStop=null;ambMap=-1;return}
+ if(ambStop&&ambMap===m)return
+ ambStop?.();ambStop=null;ambMap=m
+ try{
+  audio??=new AudioContext();audio.resume()
+  const master=audio.createGain();master.gain.value=.018;master.connect(audio.destination)
+  const osc=audio.createOscillator(),lfo=audio.createOscillator(),lfoGain=audio.createGain()
+  const baseFreqs=[58,46,66,52,74],lfoRates=[.22,.14,.35,.16,.8]
+  osc.type=m===1?'triangle':m===4?'sine':'sine';osc.frequency.value=baseFreqs[m]||58
+  lfo.frequency.value=lfoRates[m]||.2;lfoGain.gain.value=m===3?7:3
+  lfo.connect(lfoGain);lfoGain.connect(osc.frequency);osc.connect(master)
+  osc.start();lfo.start()
+  const timer=setInterval(()=>{
+   if(!opt.sound||document.hidden||ambMap!==m)return
+   try{
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+    const f=[440,220,587,293,523][m]||440
+    o.type=m===1?'triangle':'sine';o.frequency.value=f*(m===3?.85+Math.random()*.15:1)
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.014,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+.45)
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+.47)
+   }catch{}
+  },m===4?1800:3400)
+  ambStop=()=>{clearInterval(timer);try{osc.stop();lfo.stop();master.disconnect()}catch{}}
+ }catch{}
+}
 function cue(kind){
  if(document.hidden)return
- const [notes,step,type,tint]=motifs[kind]
+ const [notes,step,type,tint]=motifs[kind]||motifs.mission
  if(opt.sound)try{
   audio??=new AudioContext();audio.resume()
   notes.forEach((freq,i)=>{
@@ -1664,10 +2082,57 @@ function animatePuff(a,mode,t,dt,speedNorm=0){
  earL.rotation.x=br*.05;earR.rotation.x=-br*.05
  tail.rotation.y=Math.sin(s*3.2)*.18
 }
-let preview,heroAngle=0,heroZoom=1,cast=[],people={},bodies={},stations=[],labels=[],ambient=[],worldMap=-1,following=v3(),yaw=0,pitch=.52,zoom=6.3,avatar,round=0
+let preview,heroAngle=0,heroZoom=1,cast=[],people={},bodies={},stations=[],labels=[],ambient=[],conveyors=[],oceanWaves=null,deliveryBeacon=null,worldMap=-1,following=v3(),yaw=0,pitch=.52,zoom=6.3,avatar,round=0
+let deckDark=false,lastResCue=''
+const avatarCache=new Map()
+let avatarRt=null,avatarCam=null,avatarScene=null
+function renderPuffAvatar(look,dead=false){
+ const key=JSON.stringify(look||{})+'|'+(dead?1:0)
+ if(avatarCache.has(key))return avatarCache.get(key)
+ try{
+  const sz=128
+  if(!avatarRt){
+   avatarRt=new T.WebGLRenderTarget(sz,sz,{depthBuffer:true})
+   avatarCam=new T.PerspectiveCamera(34,1,.1,20)
+   avatarCam.position.set(.24,1.28,3.05);avatarCam.lookAt(0,1.08,0)
+   avatarScene=new T.Scene()
+   const ah=new T.HemisphereLight(0xfffaff,0xc2b4f2,1.95)
+   const ad=new T.DirectionalLight(0xffedd9,1.85);ad.position.set(-2,4,5)
+   avatarScene.add(ah,ad)
+  }
+  const holder=group(avatarScene)
+  const model=puff(holder,look,true)
+  model.position.set(0,-.08,0)
+  if(dead){model.userData.head.scale.setScalar(.78);model.traverse(o=>{if(o.isMesh&&o.material)o.material.transparent=false})}
+  const prevRt=R.getRenderTarget(),prevClear=R.getClearColor(new T.Color()),prevAlpha=R.getClearAlpha()
+  R.setRenderTarget(avatarRt)
+  R.setClearColor(0xf0e9ff,1)
+  R.clear()
+  R.render(avatarScene,avatarCam)
+  const px=new Uint8Array(sz*sz*4)
+  R.readRenderTargetPixels(avatarRt,0,0,sz,sz,px)
+  R.setRenderTarget(prevRt);R.setClearColor(prevClear,prevAlpha)
+  wipe(holder);avatarScene.remove(holder)
+  const c2=document.createElement('canvas');c2.width=sz;c2.height=sz
+  const cx=c2.getContext('2d'),img=cx.createImageData(sz,sz)
+  for(let y=0;y<sz;y++){
+   const src=(sz-1-y)*sz*4,dst=y*sz*4
+   img.data.set(px.subarray(src,src+sz*4),dst)
+  }
+  cx.putImageData(img,0,0)
+  const url=c2.toDataURL('image/png')
+  avatarCache.set(key,url)
+  return url
+ }catch{
+  const c2=document.createElement('canvas');c2.width=64;c2.height=64
+  const cx=c2.getContext('2d');cx.fillStyle=colors[look?.color||0]||'#bfa2ff';cx.fillRect(0,0,64,64)
+  const url=c2.toDataURL('image/png');avatarCache.set(key,url);return url
+ }
+}
 function resetWorld(){
- shutters=[];deckLevel=0;deckDark=false
- wipe(actors);wipe(decor);$('labels').replaceChildren();people={};bodies={};cast=[];stations=[];labels=[];ambient=[];avatar=null;worldMap=-1
+ deckDark=false;lastResCue='';lastMeetView=''
+ wipe(actors);wipe(decor);$('labels').replaceChildren();people={};bodies={};cast=[];stations=[];labels=[];ambient=[];conveyors=[];oceanWaves=null;deliveryBeacon=null;avatar=null;worldMap=-1
+ syncAmbience(-1)
  scene.background=null;scene.fog=null;cam.clearViewOffset();$('stars').hidden=false;$('shade').style.opacity=0
 }
 function syncBodyMode(){
@@ -1791,181 +2256,118 @@ function tag(text,at,src=null){
 }
 function station(g,m,i,x,z,accent){
  const c='!'+accent,frame=['#414c78','#784361','#277475','#7a4e34','#bf464b'][m]
- cyl(g,frame,x,.62,z,.96,1.24);ring(g,c,x,1.24,z,.94,true)
- ring(g,c,x,.07,z,1.97,true)
- const obj=group(g,x,1.3,z),name=maps[m][4][i][0]
- if(/Library|Storage|Packaging|Passenger|Bedrooms/.test(name)){
-  for(let j=0;j<5;j++)box(obj,[pink,cream,gold,'#77b8ed'][j%4],0,.14+j*.26,0,1.3,.23,.78,true).rotation.y=j*.3
- }else if(/Medical/.test(name)){
-  for(let d of [-1,1])box(obj,'!#ff719e',0,.83,0,d===1?.42:1.42,d===1?1.42:.42,.4,true)
- }else if(/Kitchen|Chemical|Oxygen|Specimen|Secret/.test(name)){
-  for(let j=-1;j<=1;j++){ball(obj,[pink,'#71f6c3','#bb7aff'][j+1],j*.53,.33,0,.35,.43,.35);cyl(obj,cream,j*.53,.83,0,.13,.49);cyl(obj,gold,j*.53,1.11,0,.16,.11)}
- }else if(/Workshop|Production/.test(name)){
-  box(obj,gold,0,.66,0,1.3,1.14,1,true);for(let a of [-1,1])ball(obj,ink,a*.29,.71,.49,.125);cyl(obj,pink,0,1.37,0,.06,.35);ball(obj,pink,0,1.6,0,.16)
- }else if(/Security|Computer|Control|Bridge/.test(name)){
-  box(obj,frame,0,.67,0,1.58,1.27,.66,true);box(obj,c,0,.72,.35,1.29,.89,.06)
-  for(let j=0;j<3;j++)box(obj,frame,-.31,.91-j*.19,.39,.54,.07,.02)
+ cyl(g,frame,x,.62,z,.94,1.24);ring(g,c,x,1.24,z,.92,true)
+ ring(g,c,x,.07,z,1.88,true)
+ const obj=group(g,x,1.3,z),spot=maps[m][4][i],name=spot[0],kind=spot[4]
+ if(kind===3){
+  // 2-stage Delivery parcel pedestal
+  box(obj,gold,0,.58,0,1.15,.95,1.15,true)
+  box(obj,cream,0,1.12,0,.78,.28,.78,true)
+  ring(obj,'!#ffdf68',0,1.35,0,.56,true)
+ }else if(/Library|Archive|Storage|Cabins|Manifest|Cards|Check/.test(name+' '+spot[3])){
+  for(let j=0;j<5;j++)box(obj,[pink,cream,gold,'#77b8ed'][j%4],0,.14+j*.24,0,1.22,.21,.74,true).rotation.y=j*.3
+ }else if(/Medical|Antidote|Vital/.test(name+' '+spot[3])){
+  for(const d of [-1,1])box(obj,'!#ff719e',0,.82,0,d===1?.38:1.34,d===1?1.34:.38,.36,true)
+ }else if(/Kitchen|Chemical|Oxygen|Specimen|Bio|Potion|Filter/.test(name+' '+spot[3])){
+  for(let j=-1;j<=1;j++){ball(obj,[pink,'#71f6c3','#bb7aff'][j+1],j*.5,.32,0,.33,.41,.33);cyl(obj,cream,j*.5,.8,0,.12,.46);cyl(obj,gold,j*.5,1.06,0,.15,.1)}
+ }else if(/Workshop|Production|Control|Computer|Bridge|Radar|Radio/.test(name+' '+spot[3])){
+  box(obj,frame,0,.65,0,1.48,1.18,.64,true);box(obj,c,0,.7,.34,1.2,.84,.06)
+  for(let j=0;j<3;j++)box(obj,frame,-.28,.88-j*.18,.38,.5,.06,.02)
  }else if(m===1){
-  // Floating wax candles and tiny potion-room lanterns.
   for(let j=-1;j<=1;j++){
-   const height=j?.66:1.08
-   cyl(obj,j?cream:pink,j*.55,height/2,0,.2,height)
-   ball(obj,'!#ffd675',j*.55,height+.23,0,.14,.26,.14)
-   ring(obj,gold,j*.55,.12,0,.22,true)
-  }
- }else if(m===2){
-  cyl(obj,'#154d68',0,.23,0,.64,.24)
-  for(let j=0;j<3;j++){
-   const a=j*tau/3
-   cyl(obj,cream,.46*Math.sin(a),.82,.46*Math.cos(a),.18,1)
-   cyl(obj,[pink,c,gold][j],.46*Math.sin(a),1.38,.46*Math.cos(a),.22,.18)
+   const height=j?.64:1.04
+   cyl(obj,j?cream:pink,j*.52,height/2,0,.19,height)
+   ball(obj,'!#ffd675',j*.52,height+.22,0,.13,.24,.13)
+   ring(obj,gold,j*.52,.11,0,.21,true)
   }
  }else if(m===3){
-  ring(obj,gold,0,.88,0,.73)
-  for(let i=0;i<8;i++){
-   const a=i*Math.PI/4
-   box(obj,'#b76538',.51*Math.sin(a),.88+.51*Math.cos(a),0,.105,1.03,.11,true).rotation.z=-a
-   ball(obj,cream,.96*Math.sin(a),.88+.96*Math.cos(a),0,.106)
+  ring(obj,gold,0,.86,0,.7)
+  for(let k=0;k<8;k++){
+   const a=k*Math.PI/4
+   box(obj,'#b76538',.48*Math.sin(a),.86+.48*Math.cos(a),0,.1,.96,.1,true).rotation.z=-a
+   ball(obj,cream,.9*Math.sin(a),.86+.9*Math.cos(a),0,.1)
   }
-  ball(obj,c,0,.88,0,.24)
- }else if(m===4){
-  box(obj,pink,0,.67,0,1.35,1.27,1.35,true)
-  for(const j of [-1,1]){
-   box(obj,cream,0,.68,0,j===1?.23:1.38,1.33,j===1?1.38:.23)
-   ring(obj,gold,j*.23,1.55,0,.23).rotation.z=.41*j
-  }
-  box(obj,'#9c83ff',0,1.19,0,1.5,.23,1.5,true)
- }else if(/Airlock|Thrusters|Docking/.test(name)){
-  cyl(obj,cream,0,.8,0,.47,1.05)
-  mesh(obj,cone,pink,0,1.57,0,.5,.62,.5)
-  for(const a of [-1,1]){
-   ball(obj,'#338dde',0,.86,a*.44,.24,.24,.07)
-   ball(obj,pink,a*.5,.44,0,.17,.38,.18)
-  }
-  ball(obj,gold,0,.14,0,.28,.38,.28)
+  ball(obj,c,0,.86,0,.22)
  }else{
-  ball(obj,c,0,.82,0,.55);ring(obj,gold,0,.82,0,.83).rotation.x=1.1;ring(obj,cream,0,.82,0,.83).rotation.y=1.4
+  ball(obj,c,0,.8,0,.52);ring(obj,gold,0,.8,0,.8).rotation.x=1.1;ring(obj,cream,0,.8,0,.8).rotation.y=1.4
  }
- batch(obj);stations.push(obj)
- tag(name,()=>_lbl.set(x,3.4,z),obj).zone=i
+ batch(obj);obj.visible=false;stations.push(obj)
+ tag(spot[3],()=>_lbl.set(x,3.3,z),obj).zone=spot[6]
 }
 const portalLight='!#87fbff',portalRim='!#d1adff'
-// The rotunda hides the far side of a room. Its footprint is shared by sight and movement.
-let shutters=[],deckLevel=0,deckDark=false
-function themedNook(g,m,x,z,n,trim){
- const light='!'+maps[m][1],base=['#313769','#54244b','#285973','#25518c','#70498a'][m]
- const candy=[pink,gold,'#82edce','#b2a5ff'][n%4]
- cyl(g,base,x,.82,z,1.08,1.64)
- for(const y of [.16,1.37,1.6])cyl(g,y===1.37?light:trim,x,y,z,1.12,.105)
- for(let i=0;i<10;i++){
-  const a=i*Math.PI/5
-  box(g,i%2?candy:cream,x+1.04*Math.sin(a),.79,z+1.04*Math.cos(a),.39,.82,.08,true).rotation.y=a
- }
- // Each landmark faces the incoming players at its portal.
- const pad=maps[m][6].pads.find(q=>q.number===n)
- const yaw=Math.atan2(pad.x+2*Math.sign(pad.cx)-x,pad.z+2*Math.sign(pad.cz)-z),dx=Math.cos(yaw),dz=-Math.sin(yaw)
- const bead=(paint,u,y,v,w,h=w,d=w)=>{
-  const o=mesh(g,fluffGeo,paint,x+dx*u-dz*v,y-.36,z+dz*u+dx*v,w,h,d)
-  o.rotation.y=yaw
-  return o
- }
- if(m===0){
-  bead(candy,0,2.8,0,.82)
-  const orbit=ring(g,light,x,2.44,z,1.12);orbit.rotation.set(1.22,.28,n*.4)
-  bead(cream,.88,3.56,0,.21)
-  bead(gold,-.85,3.75,.26,.12)
- }else if(m===1){
-  bead('#fff1ff',0,2.81,0,.79,.97,.72)
-  for(let i=-1;i<=1;i++)bead('#fff1ff',.5*i,2.24,.13,.32,.38,.42)
-  for(const a of [-1,1])bead(cream,.78*a,2.65,.1,.23,.31,.18)
-  mesh(g,cone,base,x,3.68,z,.58,1.1,.58).rotation.z=.22
-  cyl(g,base,x,3.25,z,.78,.095)
-  cyl(g,gold,x,3.38,z,.48,.105)
- }else if(m===2){
-  bead('#92f4ca',0,2.72,0,.84,.82,.82)
-  for(const a of [-1,1]){
-   bead('#47c999',a*.31,3.67,0,.26,.59,.21).rotateZ(-a*.84)
-   bead(light,a*.76,3.31,.38,.095)
-  }
-  ring(g,light,x,1.91,z,.94,true)
- }else if(m===3){
-  bead('#7ac8ff',0,2.76,0,.84,.74,.8)
-  for(const a of [-1,1])bead('#5391e4',a*.82,2.54,0,.42,.15,.22).rotateZ(-a*.38)
-  bead(cream,0,3.46,0,.54,.12,.54)
-  cyl(g,cream,x,3.26,z,.39,.29);cyl(g,base,x,3.18,z,.42,.09)
-  bead(gold,0,3.62,.4,.115)
- }else{
-  for(const a of [-1,1]){
-   bead(candy,.59*a,3.34,0,.36)
-   bead(cream,.59*a,3.34,.18,.22)
-  }
-  bead(candy,0,2.79,0,.86,.8,.76)
-  bead(cream,0,2.59,.7,.34,.25,.13)
- }
- for(const a of [-1,1]){
-  bead(ink,.265*a,2.87,.762,.088,.14,.09)
-  bead('!#ffffff',.265*a-.015,2.927,.835,.029)
-  bead('#ff80aa',.45*a,2.67,.67,.115,.057,.074)
- }
- bead(ink,0,2.63,m===4?.83:.781,.084,.058,.04)
-}
-function buildShutters(m,trim){
- shutters=maps[m][6].gates.map(({x,z,vertical,gap,number})=>{
-  const door=group(actors,x,0,z)
-  if(vertical)door.rotation.y=Math.PI/2
-  const paint=['#515999','#80355b','#2a7987','#39699c','#a84e86'][m]
-  box(door,paint,0,1.97,0,gap*2+.04,3.95,.39,true)
-  for(const side of [-1,1]){
-   box(door,trim,side*.89,1.98,0,1.56,3.55,.43,true)
-   for(let j=-1;j<=1;j++)box(door,'!#ffd487',side*1.47,2+j*.44,0,.09,.27,.46,true)
-  }
-  for(const side of [-1,1])ring(door,'!#ffebb6',0,2.28,side*.25,.42)
-  box(door,gold,0,1.79,0,1.09,.86,.68,true)
-  for(const sign of [-1,1])ball(door,ink,0,1.83,sign*.34,.1,.17,.034)
-  batch(door)
-  return {door,number,x,z}
- })
-}
-function syncDeck(dt){
- const count=openRooms(s.progress)
- if(count!==deckLevel){
-  const before=deckLevel
-  deckLevel=count;hudCache.miniKey=''
-  if(before&&count>before){
-   cue('unlock')
-   toast('Rooms '+(before+1)+'–'+count+' open!')
-   if(modal==='portal'&&!warping)portalMenu()
-  }
- }
- for(const gate of shutters){
-  const door=gate.door
-  if(gate.number>count){door.visible=true;door.position.y=0}
-  else if(door.visible){
-   door.position.y+=dt*10
-   if(door.position.y>=4)door.visible=false
-  }
- }
+function syncDeck(){
  const dark=s.dark>clock()
  if(deckDark!==dark){deckDark=dark;cue(dark?'blackout':'restore')}
+ if(s.phase==='play'&&worldMap>=0)syncAmbience(worldMap)
+}
+function obstacleMesh(g,m,obs,trim){
+ const [ox,oz,ow,od,oh,kind,col]=obs
+ if(kind==='pool'){
+  box(g,cream,ox,.14,oz,ow+.45,.28,od+.45)
+  box(g,'#24b4db',ox,.24,oz,ow,.22,od)
+  for(const a of [-1,1])ring(g,a===1?pink:gold,ox+a*ow*.28,.4,oz+.35,.48,true)
+  return
+ }
+ if(kind==='conveyor'){
+  box(g,col,ox,oh*.36,oz,ow,oh*.72,od)
+  box(g,trim,ox,oh*.74,oz,ow+.08,.12,od+.08)
+  const horz=ow>od,len=Math.max(ow,od),cnt=Math.max(3,Math.floor(len/1.1))
+  const cg=group(actors,ox,oh*.82,oz)
+  for(let k=0;k<cnt;k++){
+   const off=-len*.42+k*(len*.84/Math.max(1,cnt-1))
+   const r=cyl(cg,k%2?gold:pink,horz?off:0,0,horz?0:off,.16,horz?od*.84:ow*.84)
+   if(horz)r.rotation.x=Math.PI/2;else r.rotation.z=Math.PI/2
+   conveyors.push({mesh:r,horz,ox,oz,len,off})
+  }
+  return
+ }
+ if(kind==='table'){
+  box(g,col,ox,oh*.82,oz,ow,.22,od,true)
+  for(const sx of [-1,1])for(const sz of [-1,1])cyl(g,trim,ox+sx*(ow/2-.22),oh*.4,oz+sz*(od/2-.22),.13,oh*.8)
+  return
+ }
+ if(kind==='machine'){
+  box(g,col,ox,oh/2,oz,ow,oh,od,true)
+  box(g,trim,ox,oh+.08,oz,ow*.84,.16,od*.84)
+  ball(g,'!#79ffe2',ox+ow*.26,oh+.2,oz,.14)
+  ball(g,'!#ff7eb4',ox-ow*.26,oh+.2,oz,.14)
+  return
+ }
+ if(kind==='shelf'){
+  box(g,col,ox,oh/2,oz,ow,oh,od)
+  for(let y=.55;y<oh-.3;y+=.72)box(g,trim,ox,y,oz,ow+.08,.1,od+.08)
+  return
+ }
+ if(kind==='crate'){
+  box(g,col,ox,oh/2,oz,ow,oh,od,true)
+  box(g,trim,ox,oh*.5,oz,ow+.06,.16,od+.06)
+  return
+ }
+ // Default: architectural pillar
+ cyl(g,col,ox,oh/2,oz,Math.min(ow,od)*.46,oh)
+ cyl(g,trim,ox,.18,oz,Math.min(ow,od)*.52,.36)
+ cyl(g,portalLight,ox,oh-.18,oz,Math.min(ow,od)*.5,.14)
 }
 function furnishDeck(g,m,trim,wall){
- buildShutters(m,trim)
- maps[m][6].screens.forEach(([x,z,,number])=>themedNook(g,m,x,z,number,trim))
- const {pads,doors}=maps[m][6]
+ const {pads,doors,zones,obstacles}=maps[m][6]
  const styles=[
   ['#485384','#446491','#707cb3'],['#774256','#61384f','#985475'],
   ['#478c92','#65a2ad','#447389'],['#bd8055','#ac6b47','#cc9062'],['#bd7092','#7589c6','#cc805f']
  ][m]
+ for(const z of zones){
+  if(z.id>=100)continue
+  const zw=Math.max(2,(z.x2-z.x1)-.5),zd=Math.max(2,(z.z2-z.z1)-.5)
+  box(g,styles[z.id%3],z.cx,.015,z.cz,zw,.02,zd)
+  if(m===1&&z.id===0){
+   box(g,'#a53157',z.cx,.035,z.cz,zw*.55,.012,zd*.78)
+   for(const a of [-1,1])box(g,gold,z.cx+a*zw*.26,.042,z.cz,.09,.012,zd*.76)
+  }
+ }
  for(const [x,z,vertical,gap] of doors){
   const beam=(color,off,y,w,h,d)=>box(g,color,x+(vertical?0:off),y,z+(vertical?off:0),vertical?d:w,h,vertical?w:d)
   for(const sign of [-1,1]){
    beam(trim,sign*(gap+.08),2.26,.26,4.52,.65)
    beam(portalLight,sign*(gap+.08),1.75,.105,2.4,.68)
-  }
-  for(const sign of [-1,1]){
-   const cap=beam(trim,sign*(gap-.14),3.71,.37,.85,.6)
-   cap.rotation[vertical?'x':'z']=sign*(vertical?-1:1)*.76
-   ball(g,gold,x+(vertical?0:sign*gap),3.29,z+(vertical?sign*gap:0),.36)
   }
   beam(wall,0,4.48,gap*2+.48,1.04,.62)
   beam(trim,0,3.98,gap*2+.48,.18,.7)
@@ -1973,52 +2375,11 @@ function furnishDeck(g,m,trim,wall){
   beam(trim,0,.014,gap*2,.026,.56)
   beam(portalLight,0,.038,gap*2,.025,.09)
  }
+ for(const obs of obstacles)obstacleMesh(g,m,obs,trim)
  for(const pad of pads){
   const {cx,cz,x,z,id}=pad
-  const floorPaint=styles[id%3]
-  box(g,floorPaint,cx,.017,cz,10.85,.02,10.85)
-  for(const sign of [-1,1]){
-   box(g,trim,cx+4.92*sign,.035,cz,.10,.012,9.9)
-   box(g,trim,cx,.035,cz+4.92*sign,9.9,.012,.10)
-  }
-  if(id!==hubId){
-   // Floor inlays and perimeter fixtures are flush with the collision surfaces.
-   const [name,sx,sz]=maps[m][4][id]
-   cyl(g,trim,sx,.053,sz,2.03,.036)
-   if(name==='Swimming Pool'){
-    box(g,'#28aace',sx,.065,sz,5.2,.05,5.2,true)
-    for(const a of [-1,1])ring(g,a===1?pink:gold,sx+a*1.7,.14,sz+1.3,.51,true)
-   }
-   if(m===1){
-    box(g,'#a53157',cx,.051,cz,5.6,.012,8.6)
-    for(const a of [-1,1])box(g,gold,cx+a*2.64,.063,cz,.08,.01,8.4)
-   }
-  }
-  // Padded corner columns and scalloped rugs soften the square floor plan.
-  for(const a of [-1,1])for(const b of [-1,1]){
-   if(id!==hubId){
-    // Tangential wall segments curve around a 2.25-unit corner radius.
-    for(let j=0;j<5;j++){
-     const theta=(j+.5)*Math.PI/10
-     const dx=a*Math.cos(theta),dz=b*Math.sin(theta)
-     const arc=(paint,y,h,r)=>box(g,paint,cx+a*3.1+dx*r,y,cz+b*3.1+dz*r,.8,h,.17).rotation.y=Math.atan2(dx,dz)
-     arc(wall,2.45,4.9,2.34);arc(trim,.27,.5,2.28);arc(m===1?gold:portalLight,3.46,.1,2.28)
-    }
-    continue
-   }
-   const px=cx+a*5.21,pz=cz+b*5.21
-   cyl(g,trim,px,2.37,pz,.76,4.74)
-   for(const y of [.29,3.47,4.41])cyl(g,y===3.47?portalLight:cream,px,y,pz,.79,.12)
-  }
-  if(m!==1||id===hubId){
-   for(let k=0;k<8;k++){
-    const a=k*Math.PI/4
-    cyl(g,trim,cx+1.5*Math.sin(a),.039,cz+1.5*Math.cos(a),1.02,.012)
-   }
-   cyl(g,styles[(id+1)%3],cx,.049,cz,1.96,.012)
-   ring(g,cream,cx,.054,cz,1.77,true).scale.z=.05
-  }
-  // A raised ceramic pad, twin light rings and a floating four-point star.
+  cyl(g,styles[(id+1)%3],cx,.04,cz,1.86,.012)
+  ring(g,cream,cx,.046,cz,1.65,true).scale.z=.05
   cyl(g,trim,x,.095,z,1.72,.13)
   cyl(g,'#554093',x,.165,z,1.53,.038)
   ring(g,portalLight,x,.20,z,1.49,true)
@@ -2041,59 +2402,42 @@ function buildMap(m){
  resetWorld();worldMap=m;$('stars').hidden=true
  cam.zoom=1;cam.updateProjectionMatrix()
  const sc=key.shadow.camera;sc.left=-13;sc.right=13;sc.top=13;sc.bottom=-13;sc.updateProjectionMatrix()
- const [,accent,w,h,spots,walls]=maps[m],c='!'+accent,g=decor
+ const [,accent,w,h,spots,walls,meta]=maps[m],c='!'+accent,g=decor
  const [floor,wall,trim,sky]=[
  ['#515b89','#8796c9','#34436e','#191940'],['#965971','#623958','#3f2643','#48204b'],['#89babc','#d0f2ef','#337085','#4b91a1'],['#cf916b','#efe6dd','#416493','#83cefc'],['#ffc177','#90b9dd','#784580','#ef9acf']][m]
  const fogRange=opt.preset==='low'?[14,42]:opt.preset==='medium'?[17,56]:[20,76]
  scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,fogRange[0],fogRange[1])
- box(g,floor,0,-.17,0,w*2,.34,h*2)
- for(let z=-h;z<=h;z+=m===3?1:2)box(g,trim,0,.003,z,w*2,.01,.027)
- if(m!==3)for(let x=-w;x<=w;x+=2)box(g,trim,x,.004,0,.025,.01,h*2)
- const height=5
- for(let [x,z,u,v] of [[-w-.2,0,.4,h*2],[w+.2,0,.4,h*2],[0,-h-.2,w*2,.4],[0,h+.2,w*2,.4]]){
-  box(g,wall,x,height/2,z,u,height,v);box(g,trim,x,height,z,u+.14,.17,v+.14)
-  box(g,c,x,.23,z,u+.06,.085,v+.06)
+ // Draw deck sections excluding any exterior hull voids (e.g., Cruise Ship bow)
+ if(meta.voids.length){
+  for(const z of meta.zones){
+   const zw=z.x2-z.x1,zd=z.z2-z.z1
+   box(g,floor,(z.x1+z.x2)/2,-.17,(z.z1+z.z2)/2,zw,.34,zd)
+  }
+ }else{
+  box(g,floor,0,-.17,0,w*2,.34,h*2)
  }
- for(let [x,z,u,v] of walls){
+ for(let z=-h;z<=h;z+=m===3?2:4)box(g,trim,0,.003,z,w*2-(m===3?12:0),.01,.027)
+ const height=5
+ if(m!==3){
+  for(const [x,z,u,v] of [[-w-.2,0,.4,h*2],[w+.2,0,.4,h*2],[0,-h-.2,w*2,.4],[0,h+.2,w*2,.4]]){
+   box(g,wall,x,height/2,z,u,height,v);box(g,trim,x,height,z,u+.14,.17,v+.14)
+   box(g,c,x,.23,z,u+.06,.085,v+.06)
+  }
+ }else{
+  // Cruise Ship open perimeter deck rails overlooking the ocean + stern/hull walls
+  for(const [x,z,u,v] of [[w+.2,0,.4,h*2],[0,-h-.2,w*2-12,.4],[0,h+.2,w*2-12,.4],[-w-.2,0,.4,22]]){
+   box(g,cream,x,.95,z,u,1.9,v);box(g,trim,x,1.95,z,u+.14,.16,v+.14)
+  }
+  oceanWaves=box(actors,'#39a5df',0,-3.2,0,150,.4,150)
+ }
+ for(const [x,z,u,v] of walls){
   const high=height
   box(g,wall,x,high/2,z,u,high,v);box(g,trim,x,high,z,u+.1,.19,v+.1)
   box(g,c,x,high-.3,z,u+.05,.075,v+.05)
   const wide=u>v,len=Math.max(u,v)
-  const stripe=(paint,offset,y,w,h,d)=>box(g,paint,x+(wide?offset:0),y,z+(wide?0:offset),wide?w:d,h,wide?d:w)
+  const stripe=(paint,offset,y,sw,sh,sd)=>box(g,paint,x+(wide?offset:0),y,z+(wide?0:offset),wide?sw:sd,sh,wide?sd:sw)
   stripe(trim,0,.27,len,.52,.5)
   stripe(trim,0,3.32,len,.12,.5)
-  // A different wall motif per map, mounted on both sides of the divider.
-  if(len>2.8){
-   for(const face of [-1,1]){
-    const paint=(geo,col,u,y,depth,a,b,d)=>{
-     const obj=mesh(g,geo,col,x+(wide?u:face*depth),y,z+(wide?face*depth:u),a,b,d)
-     if(!wide)obj.rotation.y=Math.PI/2
-     return obj
-    }
-    if(m===0){
-     for(let i=-2;i<=2;i++){
-      const size=i===0?.11:.053
-      paint(smallGeo,'!#ffedb9',i*.39,2+.31*Math.sin(i*5),.26,size,size*1.4,size)
-     }
-    }else if(m===1){
-     paint(fluffGeo,'#2c234e',0,2,.27,.74,.98,.05)
-     paint(ringGeo,gold,0,2,.30,.72,.96,.4)
-     paint(fluffGeo,'!#ffdd95',0,2.15,.34,.37,.4,.035)
-     paint(fluffGeo,'#2c234e',.14,2.27,.37,.32,.35,.036)
-    }else if(m===2){
-     for(const j of [-1,1])paint(cube,portalLight,0,2,.26,j===1?.74:.22,j===1?.22:.74,.05)
-    }else if(m===3){
-     paint(fluffGeo,'!#88dcf7',0,1.91,.26,.61,.61,.065)
-     paint(ringGeo,gold,0,1.91,.29,.63,.63,.64)
-     paint(fluffGeo,cream,-.19,2.1,.33,.23,.075,.04)
-     paint(fluffGeo,'!#fff3b8',.23,2.13,.33,.13,.13,.04)
-    }else{
-     for(const k of [-1,1])paint(smallGeo,ink,.18*k,1.97,.28,.052,.095,.042)
-     paint(smallGeo,cream,0,1.76,.28,.19,.12,.04)
-     paint(smallGeo,ink,0,1.8,.31,.064,.046,.04)
-    }
-   }
-  }
   if(m===0||m===2){
    stripe(trim,0,1.97,len*.74,1.62,.46)
    stripe(m===0?'#252956':'#447b97',0,1.97,len*.65,1.36,.48)
@@ -2107,39 +2451,27 @@ function buildMap(m){
    for(let j=-1;j<=1;j++)stripe([pink,gold,cream][j+1],j*len*.28,1.85,len*.23,1.35,.52)
   }
  }
- for(let sign of [-1,1])for(let z=-h+2;z<h;z+=4){
-  const x=sign*(w-.14)
-  if(m===0){
-   ball(g,'#202448',x,2.04,z,.13,1.23,1.23);ring(g,c,x-sign*.1,2.04,z,1.2).rotation.y=1.57
-   for(let j=0;j<6;j++)ball(g,'!#ffffff',x-sign*.24,2+Math.cos(j*4)*.63,z+Math.sin(j*8)*.7,.04)
-  }else if(m===1){
-   box(g,'#381947',x,2.6,z,.25,2.5,1.7);ball(g,'#ac73d0',x,3.67,z,.22,.9,.88);box(g,gold,x-sign*.2,2.76,z,.13,2.4,.09);ball(g,'!#ffcc76',x-sign*.25,1.37,z,.17,.42,.17)
-  }else if(m===2){
-   cyl(g,trim,x,2,z,.45,4);for(let j=0;j<4;j++)ring(g,c,x,.6+j*.93,z,.48,true)
-  }else if(m===3){
-   cyl(g,cream,x,1,z,.125,2);ring(g,'#ff7059',x-sign*.16,1.25,z,.58).rotation.y=1.57
-   ball(g,'#fff5f8',x*2.5,5,z,4,1.8,2)
-  }else{
-   for(let j=0;j<3;j++)box(g,[pink,gold,cream][j],x,1+j,z,.66,.93,1.2,true)
-  }
- }
- if(m===3)box(g,'#57afe4',0,-3,0,112,.4,112)
+ // Ceiling rafters & map lighting fixtures
  if(m===0)for(let j=-12;j<=12;j+=6){
-  for(let sign of [-1,1])box(g,trim,sign*(w-.5),3.29,j,1,6.5,1).rotation.z=sign*.21
+  for(const sign of [-1,1])box(g,trim,sign*(w-.5),3.29,j,1,6.5,1).rotation.z=sign*.21
   box(g,trim,0,6.4,j,2*w,.5,1);box(g,c,0,6.1,j,9,.08,.22)
  }
- if(m===1){for(let j of [-7,0,7]){cyl(g,gold,0,6,j,.06,3);ring(g,gold,0,4.6,j,1.1,true);for(let k=0;k<6;k++)ball(g,'!#ffd387',Math.sin(k*1.05),4.93,j+Math.cos(k*1.05),.13,.26,.13)}}
+ if(m===1)for(const j of [-7,0,7]){cyl(g,gold,0,6,j,.06,3);ring(g,gold,0,4.6,j,1.1,true);for(let k=0;k<6;k++)ball(g,'!#ffd387',Math.sin(k*1.05),4.93,j+Math.cos(k*1.05),.13,.26,.13)}
  if(m===2||m===4)for(let x=-15;x<=15;x+=6){const a=cyl(g,m===4?pink:trim,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
  furnishDeck(g,m,trim,wall)
  spots.forEach(([,x,z],i)=>station(g,m,i,x,z,accent))
+ deliveryBeacon=group(actors,0,0,0)
+ ring(deliveryBeacon,'!#ffd95e',0,.25,0,1.9,true)
+ cyl(deliveryBeacon,'!#ffe588',0,1.75,0,.22,3.4)
+ deliveryBeacon.visible=false
  batch(g)
  syncShadows()
- // Moving shutters live in the actor layer. Keep the baked map transforms across frames.
  for(const child of decor.children){
   if(stations.includes(child))continue
   child.updateMatrixWorld(true)
   child.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false})
  }
+ syncAmbience(m)
  setLoadProgress(100)
 }
 const google='<svg viewBox="0 0 24 24"><path fill="#4285f4" d="M22.6 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.94a5.1 5.1 0 0 1-2.22 3.35v2.77h3.6c2.1-1.94 3.28-4.8 3.28-8.13z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.73C12 20 7.3 18.27 5.96 14.1H2.25v2.85A11 11 0 0 0 12 23z"/><path fill="#fbbc05" d="M5.96 14.1a6.67 6.67 0 0 1 0-4.2V7H2.25a11 11 0 0 0 0 10z"/><path fill="#ea4335" d="M12 5.35c1.62 0 3.08.56 4.22 1.65l3.18-3.19A11 11 0 0 0 2.25 7l3.71 2.9A6.4 6.4 0 0 1 12 5.35z"/></svg>'
@@ -2156,7 +2488,7 @@ function title(page){
  const login=page==='login'
  ui.innerHTML=topbar(login?'<div class="pill">'+icon('people')+'3–5 players</div>':badge())+'<div id="hero">'+logo+'<div class="tag">Cute Looks. Dangerous Secrets.</div><div class="choices col">'+(login?
  btn('google',google+'CONTINUE WITH GOOGLE')+btn('guest','PLAY AS GUEST','ghost','primary'):
- btn('public','Quick play','play','gold')+'<div class="row">'+btn('create','Create','plus','grow primary')+btn('join','Join','people','grow')+'</div><div class="row">'+btn('closet','Closet','shirt','grow')+btn('stats','Stats','trophy','grow')+(rtdbDirect?btn('ranks','Ranks','star','grow'):'')+'</div>')+'</div><div id="connBar" hidden></div>'+(login?'<div class="small">One imposter. Who’s hiding in the fluff?</div>':'')+'</div>'
+ btn('public','Quick play','play','gold')+'<div class="row">'+btn('create','Create','plus','grow primary')+btn('join','Join','people','grow')+'</div><div class="row">'+btn('closet','Closet','shirt','grow')+btn('stats','Stats','trophy','grow')+btn('ranks','Ranks','star','grow')+'</div>')+'</div><div id="connBar" hidden></div>'+(login?'<div class="small">One imposter. Who’s hiding in the fluff?</div>':'')+'</div>'
  renderConnBar()
 }
 function nameDialog(first=false){
@@ -2225,7 +2557,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 addEventListener('appinstalled',()=>{installEvent=null;if(modal==='settings')settings()})
 function info(){
  const ctl=isMobileUI()?'Use the left joystick to move and swipe the right side to look around. Tap glowing action buttons to interact.':'Move with WASD or Arrow keys. Drag to orbit, scroll to zoom. Press C to recenter, E to interact, R to report, M for meeting, and F for fullscreen.'
- dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by completing all tasks or voting out the imposter. Only living crew tasks are required. Ghosts can still finish missions for XP. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a meeting.</p><p><b>Imposter</b> can fake tasks, cut the lights and eliminate neighbors. Eliminate every opponent or survive 15 minutes to win. A voted-out Jester also earns a personal win at the end.</p><p>Gold locks open in pairs at 2, 4, 6 and 8 completed living crew missions. Open rooms stay open through meetings. The blue portal in the central hall leads to Room 1. Each room links to the next or previous number. Walk through doors to return to the hall. Every role travels the same way. Only nearby bodies in your line of sight can be reported. Living players can still call a vote anywhere after cooldown. Choose one living suspect or skip within 45 seconds. The most votes decide. Missing votes do not count. Ties and a winning skip eject nobody. Keep personal information out of chat.</p>')
+ dialog('help','How to play','<div class="tile"><h3>Find the imposter</h3><p>Gather 3–5 friends with a private code or try Quick play. Ready up, then the host starts. Your role is private.</p></div><p>'+ctl+'</p><p><b>Crew</b> win by removing the Imposter or when every living Crew member finishes all <b>4 unique personal missions</b>. Ghosts can finish tasks for XP without blocking Crew victory. The Doctor can shield a neighbor. The Reviver can bring back one fallen player before a report.</p><p><b>Imposter</b> can fake tasks, dim the lights, and eliminate neighbors. Eliminate opponents or survive <b>10 active minutes</b> (paused in meetings) to win. A voted-out Jester also earns a personal win.</p><p>All map corridors are open from the start, and glowing blue portals connect rooms. Deliveries require a pickup step followed by carrying the item to the gold beacon room. Meetings move through 12s Discussion, 30s Strict Voting (one vote for another living player, no skip or self-votes), 1.5s Tallying, and 6s Results.</p>')
 }
 function selectMap(){
  const edit=!!room
@@ -2263,12 +2595,27 @@ function leaderboard(){
    const batch=entries.slice(shown,shown+20)
    list.insertAdjacentHTML('beforeend',batch.map(([id,r],i)=>{
     const rank=shown+i+1
-    return '<div class="rankLine '+(id===uid?'mine':'')+'"><b>#'+rank+'</b><span class="face" style="background:'+colors[r.color]+'">'+['🐰','🐼','🐱','🐻','🐥','🐑'][r.species]+'</span><span class="name">'+esc(r.displayName)+'</span><small>Lv '+esc(r.level)+'</small><strong>'+Number(r[key]).toLocaleString()+'</strong></div>'
+    const ava=renderPuffAvatar({species:r.species||0,color:r.color||0})
+    return '<div class="rankLine '+(id===uid?'mine':'')+'"><b>#'+rank+'</b><img class="meetAva" style="width:34px;height:34px;border-radius:10px" alt="" src="'+ava+'"><span class="name">'+esc(r.displayName)+'</span><small>Lv '+esc(r.level)+'</small><strong>'+Number(r[key]||0).toLocaleString()+'</strong></div>'
    }).join(''))
    shown+=batch.length;more.hidden=shown>=entries.length
   }
   more.onclick=paint
   try{
+   if(!rtdbDirect){
+    const token=await user.getIdToken()
+    const res=await safeFetch(apiBase+'/local/ranks?by='+encodeURIComponent(key),{headers:{Authorization:'Bearer '+token},cache:'no-store'})
+    if(!current())return
+    const data=await res.json()
+    if(!res.ok||data.error)throw Error(data.error||'Rankings unavailable')
+    entries=(data.rows||[]).map(r=>[r.uid,r])
+    list.textContent=entries.length?'':'No ranked matches yet.'
+    paint()
+    const pos=entries.findIndex(([id])=>id===uid)
+    if(pos>=0)own.textContent='Your rank · #'+(pos+1)+'   /   '+Number(entries[pos][1][key]||0).toLocaleString()+' '+categories[key]
+    else own.textContent='Choose a player name and finish a match to rank.'
+    return
+   }
    const raw=rankProfile
    if(!current())return
    if(!raw)throw Error('Profile sync pending')
@@ -2297,7 +2644,7 @@ function leaderboard(){
    if(!current())return
    if(!entries.length)list.textContent='Rankings unavailable.'
    own.textContent='Could not load your rank. Check the connection and retry.'
-   rtdbDiag('get/set','ppRanks',e,'leaderboard')
+   if(rtdbDirect)rtdbDiag('get/set','ppRanks',e,'leaderboard')
   }
  }
  picker.onchange=load
@@ -2340,27 +2687,73 @@ function lobby(){
  '<div class="row">'+btn('ready',s.players[u].ready?'Unready':'Ready','check','grow '+(s.players[u].ready?'':'primary'))+(host?btn('start','Start','play','grow gold',ready?'':'disabled'):'')+'</div><small>★ Host starts when 3–5 players are ready.</small></div>'
 }
 function meeting(){
- const u=user.uid,p=s.players[u],us=Object.keys(s.players),voted=s.voted?.[u]
+ const u=user.uid,p=s.players[u],us=Object.keys(s.players),voted=!!s.voted?.[u]
+ const phase=s.meetPhase||'discussion',myVote=me?.lastVote||null
  if(modal==='exit')return
+ const caller=esc(s.players[s.caller]?.name||'Someone')
+ const reasonTxt=s.reported?caller+' found '+esc(s.players[s.reported]?.name||'a fallen player'):caller+' called an emergency meeting'
+ const phaseLabels={discussion:'Discussion · Voting opens soon',voting:'Voting · Pick 1 other living suspect',processing:'Tallying Votes…',results:'Vote Results'}
  if(screen!=='meeting'){
-  close();screen='meeting';$('labels').hidden=true;$('shade').style.opacity=0;ui.replaceChildren()
-  const caller=esc(s.players[s.caller]?.name||'Someone')
-  dialog('meeting','Vote out a suspect','<div class="between"><p>'+caller+(s.reported?' found '+esc(s.players[s.reported]?.name||'a player'):' called a vote')+'</p><b id="timer"></b></div><div id="messages" class="tile"></div>'+(p.dead?'<p>Ghosts can watch the discussion.</p>':'<form class="row" id="chat"><input placeholder="What did you see?" autocomplete="off" maxlength="150" id="msg"><button class="primary">Send</button></form>')+'<div id="votes" class="wrap"></div>'+btn('confirmLeave','Leave room','back'),true,true)
-  if($('chat'))$('chat').onsubmit=async e=>{e.preventDefault();const msg=$('msg').value.trim();if(msg)try{await api('chat',{msg});if($('msg'))$('msg').value=''}catch(e){toast(e.message)}}
+  close();screen='meeting';syncAmbience(-1);$('labels').hidden=true;$('shade').style.opacity=0;ui.replaceChildren()
+  lastMeetView='';lastResCue=''
+  dialog('meeting','Emergency Meeting',
+   '<div id="meetHead"><div class="col" style="gap:4px"><span id="mPhasePill" class="meetPhase phase-'+esc(phase)+'">'+esc(phaseLabels[phase]||phase)+'</span><small>'+reasonTxt+'</small></div><div id="meetTimerBox"><b id="timer"></b></div></div>'+
+   '<div id="voteBanner" hidden class="voteResBanner"></div>'+
+   '<div class="meetBody"><div id="meetPlayers" class="meetPlayers"></div><div id="meetChatPanel"><div class="between"><b>Discussion Chat</b><small id="chatHint"></small></div><div id="messages"></div><form class="row" id="chat"><input placeholder="Share clues here…" autocomplete="off" maxlength="150" id="msg"><button class="primary">Send</button></form></div></div>'+
+   '<div class="between"><small id="voteRuleHint">One immutable vote per living player · No self-vote or skip</small>'+btn('confirmLeave','Leave room','back')+'</div>',true,true)
+  const card=pop.querySelector('.card');if(card)card.id='meetWrap'
+  if($('chat'))$('chat').onsubmit=async e=>{e.preventDefault();const msg=$('msg').value.trim();if(msg)try{await api('chat',{msg});if($('msg'))$('msg').value=''}catch(ex){toast(ex.message)}}
   cue('meeting')
  }
- if(!$('votes'))return
- $('votes').innerHTML=us.filter(v=>!s.players[v].dead).map(v=>btn('vote:'+v,person(s.players[v]),s.voted?.[v]?'check':'','',p.dead||voted?'disabled':'')).join('')+(p.dead?'':voted?'<small>Vote recorded</small>':btn('vote:skip','Skip','','primary'))
+ if(!$('meetPlayers'))return
+ const vr=s.voteResult
+ if(phase==='results'&&vr&&lastResCue!==s.round+'|'+phase){
+  lastResCue=s.round+'|'+phase
+  cue(vr.ejected?'eject':'vote')
+ }
  const chatRows=Array.isArray(s.chat)?s.chat:s.chat?Object.values(s.chat).sort((a,b)=>(a.ts||0)-(b.ts||0)):rtdbRoomChat
- $('messages').innerHTML=(chatRows||[]).map(({u,msg})=>'<p><b>'+esc(s.players[u]?.name||'Player')+'</b> · '+esc(msg)+'</p>').join('')||'Discussion is open.'
- $('messages').scrollTop=1e6
+ const viewKey=JSON.stringify([phase,voted,myVote,vr,us.map(v=>[v,s.players[v].dead,!!s.voted?.[v]]),(chatRows||[]).length])
+ if(lastMeetView!==viewKey){
+  lastMeetView=viewKey
+  const pill=$('mPhasePill')
+  if(pill){pill.className='meetPhase phase-'+phase;pill.textContent=phaseLabels[phase]||phase}
+  const ban=$('voteBanner')
+  if(ban){
+   if(phase==='results'&&vr){ban.hidden=false;ban.textContent=vr.summary||'Voting complete'}
+   else ban.hidden=true
+  }
+  const maxVotes=vr?Math.max(1,...Object.values(vr.counts||{}),1):1
+  const sorted=us.slice().sort((a,b)=>Number(s.players[a].dead)-Number(s.players[b].dead))
+  $('meetPlayers').innerHTML=sorted.map(v=>{
+   const q=s.players[v],dead=!!q.dead,hasVoted=!!s.voted?.[v],isMe=v===u,picked=myVote===v
+   const canVote=!p.dead&&phase==='voting'&&!voted&&!isMe&&!dead
+   const ava=renderPuffAvatar(q.look,dead)
+   const vCount=phase==='results'&&vr?(vr.counts?.[v]||0):0
+   const badges=[
+    '<span class="meetBadge '+(dead?'out':'live')+'">'+(dead?'Eliminated':'Living')+'</span>',
+    isMe?'<span class="meetBadge mine">You</span>':'',
+    !dead&&hasVoted?'<span class="meetBadge voted">Voted ✓</span>':'',
+    picked?'<span class="meetBadge mine">Your vote</span>':''
+   ].filter(Boolean).join('')
+   const right=canVote?btn('vote:'+v,'Vote','check','primary'):(picked?'<small>Picked</small>':isMe&&phase==='voting'&&!dead?'<small>Cannot self-vote</small>':'')
+   const meter=(phase==='results'&&vr&&!dead)?'<div class="voteMeter"><div class="between"><small>Votes received</small><b>'+vCount+'</b></div><div class="voteTrack"><div class="voteFill" style="width:'+Math.round(100*vCount/maxVotes)+'%"></div></div></div>':''
+   return '<div class="meetCard '+(dead?'dead ':'')+(picked?'sel':'')+'"><img class="meetAva" alt="" src="'+ava+'"><div class="meetInfo"><div class="meetNameRow"><b>'+esc(q.name)+'</b>'+badges+'</div></div><div>'+right+'</div>'+meter+'</div>'
+  }).join('')
+  const chatOpen=!p.dead&&(phase==='discussion'||phase==='voting')
+  if($('chat'))$('chat').style.display=chatOpen?'':'none'
+  if($('chatHint'))$('chatHint').textContent=p.dead?'Ghost spectator':chatOpen?'Open':'Locked'
+  if($('messages')){
+   $('messages').innerHTML=(chatRows||[]).map(({u:sender,msg})=>'<p><b>'+esc(s.players[sender]?.name||'Player')+'</b> · '+esc(msg)+'</p>').join('')||(phase==='discussion'?'Discussion is open — compare locations and alibis.':'No messages yet.')
+   $('messages').scrollTop=1e6
+  }
+ }
 }
 function end(){
  if(screen==='end'&&modal==='end'&&rtdbDirect)return
- if(screen!=='end'){screen='end';close();ui.replaceChildren();$('labels').hidden=true;$('shade').style.opacity=0;cue(s.jesterEjected===user.uid||(s.winner==='Crew'?s.roles?.[user.uid]!=='Imposter':s.roles?.[user.uid]===s.winner)?'win':'loss')}
+ if(screen!=='end'){screen='end';close();syncAmbience(-1);ui.replaceChildren();$('labels').hidden=true;$('shade').style.opacity=0;cue(s.jesterEjected===user.uid||(s.winner==='Crew'?s.roles?.[user.uid]!=='Imposter':s.roles?.[user.uid]===s.winner)?'win':'loss')}
  dialog('end',esc(s.winner)+' wins!', '<p>'+esc(s.reason)+'</p><div class="tile col">'+Object.entries(s.players).map(([u,p])=>'<div class="between"><div class="row">'+person(p)+'</div>'+esc(s.roles?.[u]||'')+'</div>').join('')+'</div><h3 id="reward">'+(rtdbDirect?'Saving…':'+'+(s.awards?.[user.uid]??0)+' XP · '+(s.saved?'Progress saved':'Saving…'))+'</h3>'+btn('leave','Main menu','back','primary'),false,true)
 }
-const tips={Imposter:'Eliminate nearby players. Sabotage dims the lights. Your tasks are fake.',Doctor:'Shield a nearby player for 16 seconds. Finish your missions.',Citizen:'Complete your missions. Report fallen players and find the imposter.',Reviver:'Revive one fallen player before a report. Finish your missions.',Jester:'Get voted out for a personal win when the match ends. Your tasks are fake.'}
+const tips={Imposter:'Eliminate nearby players. Sabotage dims the lights. Your tasks are fake.',Doctor:'Shield a nearby player for 16 seconds. Finish all 4 of your personal missions.',Citizen:'Complete your 4 unique missions. Report fallen players and find the imposter.',Reviver:'Revive one fallen player before a report. Finish your 4 personal missions.',Jester:'Get voted out for a personal win when the match ends. Your tasks are fake.'}
 const good=()=>me&&!['Imposter','Jester'].includes(me.role)
 let seenRole=false,prevDead=false
 const remoteBuf=new Map()
@@ -2370,6 +2763,7 @@ async function play(forceUI=false){
   if(!forceUI)close()
   releaseKeys();screen='play';round=s.round
   if(worldMap!==s.map)buildMap(s.map)
+  else syncAmbience(s.map)
   $('labels').hidden=false
   for(const v in s.players){
    const q=s.players[v]
@@ -2383,17 +2777,17 @@ async function play(forceUI=false){
   avatar=people[u];if(!forceUI){following.copy(avatar.position);recenter()}
   const mob=isMobileUI()
   syncBodyMode()
-  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill" id="locationName"></span><span id="gateHint" aria-live="polite"></span></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>P</kbd> Portal</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
+  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill" id="locationName"></span><div id="missionList" class="'+(missionExpanded?'':'compact')+'"><div class="mHead"><span id="mSummary">Missions</span><button data-do="toggleMissions" class="mToggle">'+(missionExpanded?'Hide':'Show')+'</button></div><div class="mItems" id="mItems"></div></div></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>P</kbd> Portal</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
   if(mob){$('mission').style.pointerEvents='none';bindStick();bindCamPad()}
   if(!forceUI){
    me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
    if(s.event)toast(s.event)
    api('self').then(info=>{if(screen!=='play')return;me=info
-    if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. Rooms 1–4 start open. Every two living crew missions open two more rooms. Mint dots mark missions. Blue rings are portals for every role.</small>'+btn('close','Let’s go','play','gold'),false,true)}
+    if(!seenRole){seenRole=true;dialog('role','You’re the '+me.role,'<p>'+tips[me.role]+'</p><small>Keep your role secret. All corridors are unlocked. Mint dots mark your 4 personal missions; gold dots mark delivery targets; blue rings are portals.</small>'+btn('close','Let’s go','play','gold'),false,true)}
    }).catch(e=>toast(e.message))
   }else{actionKey='';hudCache={}}
  }
- if(prevDead!==p.dead){if(!fresh)cue(p.dead?'puff':'revive');prevDead=p.dead;close();avatar.position.set(p.x,0,p.z);lastSent={x:p.x,z:p.z,yaw:p.yaw};toast(p.dead?'Ghost mode · Finish any crew tasks':'Back to life!')}
+ if(prevDead!==p.dead){if(!fresh)cue(p.dead?'puff':'revive');prevDead=p.dead;close();avatar.position.set(p.x,0,p.z);lastSent={x:p.x,z:p.z,yaw:p.yaw};toast(p.dead?'Ghost mode · Finish your remaining crew tasks':'Back to life!')}
  for(const v in people){
   if(!s.players[v]){
    const a=people[v]
@@ -2425,15 +2819,21 @@ let miniBg=null,miniBgMap=-1,hudCache={}
 function getMiniBg(m){
  if(miniBg&&miniBgMap===m)return miniBg
  miniBg??=document.createElement('canvas');miniBg.width=320;miniBg.height=320
- const c=miniBg.getContext('2d'),[,,w,h,,walls]=maps[m],scale=144/Math.max(w,h)
+ const c=miniBg.getContext('2d'),[,,w,h,,walls,meta]=maps[m],scale=144/Math.max(w,h)
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,320,320);c.translate(160,160);c.scale(scale,scale)
- c.fillStyle='#ffffff20';c.fillRect(-w,-h,w*2,h*2)
- for(const p of maps[m][6].pads){
+ c.fillStyle='#ffffff1c';c.fillRect(-w,-h,w*2,h*2)
+ if(meta.voids){
+  c.fillStyle='#0a1026'
+  for(const [vx,vz,vw,vd] of meta.voids)c.fillRect(vx-vw/2,vz-vd/2,vw,vd)
+ }
+ for(const p of meta.pads){
+  const z=meta.zones?.[p.id]
   c.fillStyle=p.id===hubId?'#9762ee66':'#939fee30'
-  c.fillRect(p.cx-5,p.cz-5,10,10)
+  if(z)c.fillRect(z[0]-z[2]/2,z[1]-z[3]/2,z[2],z[3])
+  else c.fillRect(p.cx-5,p.cz-5,10,10)
   if(p.number){
-   c.fillStyle='#fff';c.font='bold 3.5px sans-serif';c.textAlign='center';c.textBaseline='middle'
-   c.fillText(p.number,p.cx+2*Math.sign(p.cx),p.cz-2*Math.sign(p.cz))
+   c.fillStyle='#fff';c.font='bold 3.4px sans-serif';c.textAlign='center';c.textBaseline='middle'
+   c.fillText(p.number,p.cx,p.cz)
   }
  }
  c.fillStyle='#bab2dd';for(let [x,z,a,b] of walls)c.fillRect(x-a/2,z-b/2,a,b)
@@ -2449,20 +2849,18 @@ function portalMenu(){
  if(!pad)return toast('Step onto a glowing blue portal.')
  const {pads}=maps[s.map][6]
  const tiles=pads.filter(dest=>linked(pad,dest)).sort((a,b)=>a.number-b.number).map(({id,number,name})=>{
-  if(number>openRooms(s.progress))return '<button disabled class="destination locked"><b>'+number+'</b><span><small>Locked · '+(number-3)+' crew tasks</small>'+esc(name)+'</span></button>'
-  const direction=number<pad.number?'Previous room':'Next room'
+  const direction=number<pad.number?'Previous sector':'Next sector'
   return '<button class="destination" data-do="warp:'+id+'"><b>'+String(number).padStart(2,'0')+'</b><span><small>'+direction+'</small>'+esc(name)+'</span></button>'
  }).join('')
- dialog('portal','Portal','<div class="routeNote">From '+esc(roomLabel(pad))+'</div><div class="routeList">'+tiles+'</div><small class="routeNote">4s recharge · Walk back to the central hall</small>')
+ dialog('portal','Portal','<div class="routeNote">From '+esc(roomLabel(pad))+'</div><div class="routeList">'+tiles+'</div><small class="routeNote">4s recharge · Walk freely through unlocked corridors</small>')
  pop.querySelector('.destination:enabled')?.focus({preventScroll:true})
 }
 async function travel(to){
  if(warping||modal!=='portal'||screen!=='play')return
  const rid=room,epoch=round,who=user.uid
- if(!portalTrip(s.map,avatar.position,to,clock(),0,s.progress))throw Error('Portal unavailable. Step closer or wait for recharge.')
+ if(!portalTrip(s.map,avatar.position,to,clock(),0))throw Error('Portal unavailable. Step closer or wait for recharge.')
  warping=true;releaseKeys()
  try{
-  // Wait for the final walking packet before checking the departure point.
   if(sending)await pendingMove
   if(room!==rid||screen!=='play'||round!==epoch||modal!=='portal')return
   const from=avatar.position
@@ -2483,16 +2881,26 @@ async function travel(to){
 }
 function hud(){
  if(!avatar||!me||!$('actions')||!s?.players?.[user.uid])return
- const u=user.uid,p=s.players[u],at=avatar.position,nowC=clock(),seconds=left(s.started+900000),dark=s.dark>nowC&&me.role!=='Imposter'&&!p.dead
+ const u=user.uid,p=s.players[u],at=avatar.position,nowC=clock()
+ const activeElapsed=s.playResumedAt?Math.max(0,nowC-s.playResumedAt):0
+ const remMs=Math.max(0,(s.matchRemaining??MATCH_DURATION_MS)-activeElapsed)
+ const seconds=Math.ceil(remMs/1000)
+ const dark=s.dark>nowC&&me.role!=='Imposter'&&!p.dead
  const timeStr=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
- const open=openRooms(s.progress)
- const gateHint=open<12?'Rooms 1–'+open+' open':'All rooms open'
- if($('gateHint').textContent!==gateHint)$('gateHint').textContent=gateHint
- const count=me.done.length,goal=maps[s.map][4].length
- if(hudCache.progKey!==count){
-  hudCache.progKey=count
-  $('progress').textContent='Missions · '+count+' / '+goal
-  $('bar').style.width=100*count/goal+'%'
+ const spots=maps[s.map][4],done=me.done||[],myMissions=Array.isArray(me.missions)&&me.missions.length?me.missions:[],carrying=me.carrying??null
+ const count=myMissions.length?myMissions.filter(id=>done.includes(id)).length:done.length
+ const goal=myMissions.length||MISSIONS_PER_PLAYER
+ const progKey=count+'|'+goal+'|'+carrying+'|'+done.join(',')+'|'+s.progress+'|'+s.total
+ if(hudCache.progKey!==progKey){
+  hudCache.progKey=progKey
+  $('progress').textContent=(good()?'My missions · ':'Fake tasks · ')+count+' / '+goal+(s.total?' (Team '+s.progress+'/'+s.total+')':'')
+  $('bar').style.width=(goal?100*count/goal:0)+'%'
+  if($('mItems')){
+   $('mItems').innerHTML=myMissions.map(id=>{
+    const sp=spots[id]||['Mission'],isDone=done.includes(id),isCarry=carrying===id&&!isDone,destName=sp[5]>=0&&spots[sp[5]]?spots[sp[5]][0]:''
+    return '<div class="mItem'+(isDone?' done':'')+(isCarry?' carry':'')+'"><i></i><span>'+esc(sp[0])+(isCarry&&destName?' → '+esc(destName):'')+'</span></div>'
+   }).join('')
+  }
  }
  const roleStr=p.dead?'Ghost':me.role
  if(hudCache.time!==timeStr){$('time').textContent=timeStr;hudCache.time=timeStr}
@@ -2515,23 +2923,32 @@ function hud(){
   const q=bMap[v],dx=q.x-at.x,dz=q.z-at.z,d2=dx*dx+dz*dz
   if(d2<bodyD&&inSight(s.map,at,q,2.94)){bodyD=d2;body=v}
  }
- const spots=maps[s.map][4],done=me.done
- let spotIdx=-1
- for(let j=0;j<spots.length;j++){
-  if(j!==zoneAt(s.map,at)||done.includes(j))continue
-  const dx=spots[j][1]-at.x,dz=spots[j][2]-at.z
-  if(dx*dx+dz*dz<3.1*3.1){spotIdx=j;break}
+ let spotIdx=-1,curZone=zoneAt(s.map,at)
+ if(carrying!==null&&spots[carrying]&&!done.includes(carrying)){
+  const destIdx=spots[carrying][5],dest=destIdx>=0?spots[destIdx]:null
+  if(dest&&dest[6]===curZone){
+   const dx=dest[1]-at.x,dz=dest[2]-at.z
+   if(dx*dx+dz*dz<3.3*3.3)spotIdx=carrying
+  }
+ }
+ if(spotIdx<0){
+  const pool=myMissions.length?myMissions:spots.map((_,idx)=>idx)
+  for(const j of pool){
+   if(done.includes(j)||carrying===j||spots[j][6]!==curZone)continue
+   const dx=spots[j][1]-at.x,dz=spots[j][2]-at.z
+   if(dx*dx+dz*dz<3.2*3.2){spotIdx=j;break}
+  }
  }
  let aa=''
  const add=(id,label,k,c='primary',cool=0)=>aa+=btn(id,cool?label+' '+cool:label,k,c,cool?'disabled':'')
- const zone=zoneAt(s.map,at),pad=padAt(s.map,at)
- if(hudCache.zone!==zone){
-  $('locationName').textContent=roomLabel(maps[s.map][6].pads[zone])
-  hudCache.zone=zone
+ const pad=padAt(s.map,at)
+ if(hudCache.zone!==curZone){
+  $('locationName').textContent=roomLabel(maps[s.map][6].pads[curZone])
+  hudCache.zone=curZone
  }
  if(pad)add('portal','Portal','star','portalButton',left((p.warpAt||0)+portalCooldown))
  const cd=left(me.next)
- if(spotIdx>=0&&(!p.dead||good()))add('begin:'+spotIdx,good()?'Mission':'Fake task','star','gold')
+ if(spotIdx>=0&&(!p.dead||good()))add('begin:'+spotIdx,carrying===spotIdx?'Deliver':good()?'Mission':'Fake task','star','gold')
  if(!p.dead){
   const report=body
   if(rtdbAlive(s).length>1){
@@ -2547,51 +2964,108 @@ function hud(){
   if(target&&(me.role==='Doctor'||me.role==='Imposter'))aa='<span class="pill">'+person(s.players[target])+'</span>'+aa
  }
  if(actionKey!==aa){$('actions').innerHTML=aa;actionKey=aa}
- for(let j=0;j<spots.length;j++)if(stations[j])stations[j].visible=!done.includes(j)
- const miniKey=s.map+'|'+at.x.toFixed(1)+'|'+at.z.toFixed(1)+'|'+yaw.toFixed(2)+'|'+done.join(',')
+ for(let j=0;j<spots.length;j++)if(stations[j])stations[j].visible=myMissions.includes(j)&&!done.includes(j)&&carrying!==j
+ if(deliveryBeacon){
+  const destIdx=carrying!==null&&spots[carrying]&&!done.includes(carrying)?spots[carrying][5]:-1
+  const dest=destIdx>=0?spots[destIdx]:null
+  deliveryBeacon.visible=!!dest
+  if(dest)deliveryBeacon.position.set(dest[1],.09,dest[2])
+ }
+ const miniKey=s.map+'|'+at.x.toFixed(1)+'|'+at.z.toFixed(1)+'|'+yaw.toFixed(2)+'|'+done.join(',')+'|'+myMissions.join(',')+'|'+carrying
  if(hudCache.miniKey===miniKey)return
  hudCache.miniKey=miniKey
  const miniEl=$('mini'),ctx=miniEl.getContext('2d'),[,,w,h]=maps[s.map],scale=144/Math.max(w,h)
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,320,320);ctx.drawImage(getMiniBg(s.map),0,0)
  ctx.translate(160,160);ctx.scale(scale,scale)
  const point=(x,z,c,r)=>{ctx.beginPath();ctx.arc(x,z,r,0,tau);ctx.fillStyle=c;ctx.fill()}
- for(const pad of maps[s.map][6].pads){
-  if(pad.number>open){
-   ctx.fillStyle='#21193ad9';ctx.fillRect(pad.cx-5,pad.cz-5,10,10)
-   ctx.strokeStyle=ctx.fillStyle='#ffcf86';ctx.lineWidth=.63;ctx.beginPath()
-   ctx.arc(pad.cx,pad.cz-.4,1.15,Math.PI,2*Math.PI);ctx.stroke()
-   ctx.fillRect(pad.cx-1.75,pad.cz-.4,3.5,2.3)
-   continue
-  }
-  point(pad.x,pad.z,'#8febff',1.16)
-  point(pad.x,pad.z,'#543895',.61)
+ for(const pd of maps[s.map][6].pads){
+  point(pd.x,pd.z,'#8febff',1.08)
+  point(pd.x,pd.z,'#543895',.56)
  }
- for(let j=0;j<spots.length;j++)if(maps[s.map][6].pads[j].number<=open)point(spots[j][1],spots[j][2],done.includes(j)?'#6a6b90':'#61ffcc',1.19)
+ for(const j of myMissions){
+  if(!spots[j])continue
+  const isDone=done.includes(j),isCarry=carrying===j&&!isDone
+  if(isCarry&&spots[j][5]>=0&&spots[spots[j][5]]){
+   const d=spots[spots[j][5]]
+   point(d[1],d[2],'#ffe066',1.65)
+   point(d[1],d[2],'#ff9838',.95)
+  }else{
+   point(spots[j][1],spots[j][2],isDone?'#6a6b90':'#61ffcc',1.24)
+  }
+ }
  ctx.translate(at.x,at.z);ctx.rotate(-yaw);ctx.fillStyle='#ffdf6b';ctx.beginPath();ctx.moveTo(0,-2.1);ctx.lineTo(-1.25,1.32);ctx.lineTo(1.25,1.32);ctx.fill();point(0,0,'#fff',.73)
 }
 async function mission(i){
  let data=await api('begin',{i})
  if(screen!=='play')return
  const [,,,,spots]=maps[s.map],spot=spots[i]
- if((i+s.map)%3===1){
-  const seq=data.sequence,readings=seq.map(v=>(v+2)%4)
-  dialog('task',spot[3],'<p>'+spot[0]+' · Slide each control to its target.</p><div class="tile col">'+seq.map((v,j)=>'<div class="row"><b>'+String.fromCharCode(65+j)+'</b><input style="padding:4px" type="range" min="0" max="3" step="1" aria-label="Control '+(j+1)+'" value="'+readings[j]+'" id="dial'+j+'"><span id="val'+j+'">'+(readings[j]+1)+'</span>→<b>'+(v+1)+'</b></div>').join('')+'</div>'+btn('submit','Calibrate','check','primary'))
-  task={i,seq,answer:readings,start:Date.now(),submitting:false}
+ const kind=data.kind??spot[4]
+ if(kind===1){
+  const seq=data.sequence,readings=seq.map(v=>(v+2)%4),holdMs=data.holdMs||1800
+  dialog('task',spot[3],'<p>'+esc(spot[0])+' · Align each dial, then hold <b>Stabilize</b>.</p><div class="tile col">'+seq.map((v,j)=>'<div class="row"><b>'+String.fromCharCode(65+j)+'</b><input style="padding:4px" type="range" min="0" max="3" step="1" aria-label="Control '+(j+1)+'" value="'+readings[j]+'" id="dial'+j+'"><span id="val'+j+'">'+(readings[j]+1)+'</span>→<b>'+(v+1)+'</b></div>').join('')+'</div><div class="track"><div id="holdProg" style="width:0%"></div></div><button type="button" class="primary holdBtn" id="holdBtn">Hold to Stabilize ('+(holdMs/1000).toFixed(1)+'s)</button>')
+  const cur=task={i,kind,seq,answer:readings,holdMs,held:false,start:Date.now(),submitting:false}
   readings.forEach((v,j)=>$('dial'+j).oninput=e=>{
    const value=+e.target.value
    readings[j]=value;$('val'+j).textContent=value+1;$('val'+j).style.color=value===seq[j]?'#139077':'#d44084';beep(285+value*95)
   })
+  const hb=$('holdBtn')
+  let raf=0,t0=0
+  const stopHold=()=>{if(raf){cancelAnimationFrame(raf);raf=0};if(!cur.held&&$('holdProg'))$('holdProg').style.width='0%'}
+  const tick=()=>{
+   if(task!==cur||cur.submitting||cur.held)return
+   if(readings.some((v,j)=>v!==seq[j])){stopHold();return toast('Align all dials to target values first')}
+   const pct=Math.min(100,100*(Date.now()-t0)/holdMs)
+   if($('holdProg'))$('holdProg').style.width=pct+'%'
+   if(pct>=100){cur.held=true;stopHold();act('submit');return}
+   raf=requestAnimationFrame(tick)
+  }
+  hb.onpointerdown=()=>{if(!cur.submitting&&!cur.held){t0=Date.now();tick()}}
+  hb.onpointerup=hb.onpointercancel=hb.onpointerleave=stopHold
   return
  }
- if((i+s.map)%3===2){
-  const seq=data.sequence,tiles=['#e670a2','#9567df','#46b8a0','#e59c2d']
-  dialog('task',spot[3],'<p>'+spot[0]+' · Connect each numbered port to the matching color.</p><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">'+(v+1)+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Cycle port '+(j+1)+'"')+'</div>').join('')+'</div>'+btn('submit','Connect','check','primary'))
-  task={i,seq,answer:seq.map(()=>-1),tiles,start:Date.now(),submitting:false}
+ if(kind===2){
+  const seq=data.sequence,tiles=['#e670a2','#9567df','#46b8a0','#e59c2d'],relay=(data.relay||[1,0,1,0,1,0,1,0,1]).slice()
+  dialog('task',spot[3],'<p>'+esc(spot[0])+' · Match port colors and switch all 9 relays ON.</p><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">'+(v+1)+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Cycle port '+(j+1)+'"')+'</div>').join('')+'</div><div class="relayGrid">'+relay.map((on,idx)=>'<button type="button" class="relayCell'+(on?' on':'')+'" id="relay'+idx+'" data-do="relay:'+idx+'">'+(on?'ON':'OFF')+'</button>').join('')+'</div>'+btn('submit','Connect','check','primary'))
+  task={i,kind,seq,answer:seq.map(()=>-1),relay,tiles,start:Date.now(),submitting:false}
   return
  }
- const tiles=[['star','#ff96b7'],['moon','#ad9fff'],['flask','#8df0cc'],['factory','#ffd878']]
- dialog('task',spot[3],'<p>'+spot[0]+' · <span id="cue">Watch the signal</span></p><div class="wrap" style="display:grid;grid-template-columns:1fr 1fr">'+tiles.map(([k,c],j)=>btn('pad:'+j,String(j+1),k,'','id="pad'+j+'" style="background:'+c+';height:80px;opacity:.45"')).join('')+'</div><div class="track"><div id="step" style="width:0%"></div></div>'+btn('replay','Replay signal','play'))
- const current=task={i,seq:data.sequence,answer:[],watch:true,submitting:false}
+ if(kind===3){
+  const stg=data.stage||0,seq=data.sequence,tiles=['#e670a2','#9567df','#46b8a0','#e59c2d']
+  const destName=spot[5]>=0&&spots[spot[5]]?spots[spot[5]][0]:'Destination'
+  const intro=stg===0?'Pack & seal cargo for <b>'+esc(destName)+'</b>':'Unload & verify manifest from <b>'+esc(spot[0])+'</b>'
+  dialog('task',spot[3],'<p>'+intro+'</p><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">#'+(v+1)+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Seal code '+(j+1)+'"')+'</div>').join('')+'</div>'+btn('submit',stg===0?'Pick Up Cargo':'Complete Delivery','check','primary'))
+  task={i,kind,stage:stg,seq,answer:seq.map(()=>-1),tiles,destName,start:Date.now(),submitting:false}
+  return
+ }
+ if(kind===4){
+  const syms=data.syms||[0,0,1,1,2,2,3,3],seq=data.sequence,icons=['★','◆','▲','●']
+  const tiles=['#e670a2','#9567df','#46b8a0','#e59c2d']
+  dialog('task',spot[3],'<p>'+esc(spot[0])+' · Match all 4 sample pairs &amp; enter cipher.</p><div class="memGrid">'+syms.map((v,idx)=>'<button type="button" class="memCard" id="mem'+idx+'" data-do="mem:'+idx+'">?</button>').join('')+'</div><div class="tile col">'+seq.map((v,j)=>'<div class="between"><div class="pill" style="color:white;background:'+tiles[v]+'">'+icons[v]+'</div><div style="height:5px;border-radius:8px;background:#ddd5ee" class="grow" id="wire'+j+'"></div>'+btn('wire:'+j,'?','','','id="port'+j+'" aria-label="Cipher '+(j+1)+'"')+'</div>').join('')+'</div>'+btn('submit','Verify Analysis','check','primary'))
+  task={i,kind,syms,seq,answer:seq.map(()=>-1),tiles,icons,open:[],matched:Array(8).fill(false),locked:false,start:Date.now(),submitting:false}
+  return
+ }
+ if(kind===5){
+  const seq=data.sequence,holdMs=data.holdMs||1600
+  dialog('task',spot[3],'<p>'+esc(spot[0])+' · Neutralize active hazards in order (<b id="pProg">0</b>/'+seq.length+'), then hold Flush.</p><div class="purgeGrid">'+Array.from({length:6},(_,idx)=>'<button type="button" class="purgePad'+(idx===seq[0]?' hot':'')+'" id="purge'+idx+'" data-do="purge:'+idx+'">Node '+(idx+1)+'</button>').join('')+'</div><div class="track"><div id="holdProg" style="width:0%"></div></div><button type="button" class="primary holdBtn" id="holdBtn">Hold to Flush ('+(holdMs/1000).toFixed(1)+'s)</button>')
+  const cur=task={i,kind,seq,answer:[],holdMs,held:false,start:Date.now(),submitting:false}
+  const hb=$('holdBtn')
+  let raf=0,t0=0
+  const stopHold=()=>{if(raf){cancelAnimationFrame(raf);raf=0};if(!cur.held&&$('holdProg'))$('holdProg').style.width='0%'}
+  const tick=()=>{
+   if(task!==cur||cur.submitting||cur.held)return
+   if(cur.answer.length<cur.seq.length){stopHold();return toast('Clear all highlighted hazard nodes first')}
+   const pct=Math.min(100,100*(Date.now()-t0)/holdMs)
+   if($('holdProg'))$('holdProg').style.width=pct+'%'
+   if(pct>=100){cur.held=true;stopHold();act('submit');return}
+   raf=requestAnimationFrame(tick)
+  }
+  hb.onpointerdown=()=>{if(!cur.submitting&&!cur.held){t0=Date.now();tick()}}
+  hb.onpointerup=hb.onpointercancel=hb.onpointerleave=stopHold
+  return
+ }
+ const tiles=[['star','#ff96b7'],['moon','#ad9fff'],['flask','#8df0cc'],['factory','#ffd878']],locks=(data.locks||[2,1,2]).slice()
+ dialog('task',spot[3],'<p>'+esc(spot[0])+' · Seal 3 locks &amp; <span id="cue">Watch the signal</span></p><div class="row">'+locks.map((c,k)=>btn('lock:'+k,'Lock '+(k+1)+' ('+c+')','','grow','id="lock'+k+'"')).join('')+'</div><div class="wrap" style="display:grid;grid-template-columns:1fr 1fr">'+tiles.map(([k,c],j)=>btn('pad:'+j,String(j+1),k,'','id="pad'+j+'" style="background:'+c+';height:74px;opacity:.45"')).join('')+'</div><div class="track"><div id="step" style="width:0%"></div></div>'+btn('replay','Replay signal','play'))
+ const current=task={i,kind:0,seq:data.sequence,locks,answer:[],watch:true,start:Date.now(),submitting:false}
  const sleep=n=>new Promise(r=>setTimeout(r,n))
  await sleep(400)
  for(let j of current.seq){
@@ -2604,28 +3078,32 @@ async function mission(i){
  current.watch=false;if($('cue'))$('cue').textContent='Repeat the pattern'
  for(let j=0;j<4;j++)if($('pad'+j))$('pad'+j).style.opacity=1
 }
+async function finishKind0(cur){
+ if(!cur||cur.submitting||cur.answer.length<cur.seq.length||cur.locks.some(v=>v>0))return
+ cur.submitting=true
+ if($('cue'))$('cue').textContent='Saving progress…'
+ for(let k=0;k<4;k++)if($('pad'+k))$('pad'+k).disabled=true
+ try{
+  const info=await api('task',{i:cur.i,answer:{seq:cur.answer,locksDone:true}})
+  if(task===cur)close()
+  if(screen==='play'){me=info;toast(good()?'Mission complete!':'Fake task complete');cue('mission')}
+ }catch(e){
+  if(task===cur){
+   cur.submitting=false
+   if($('cue'))$('cue').textContent='Connection hiccup — tap a pad or Replay'
+   cur.answer.pop();if($('step'))$('step').style.width=cur.answer.length*20+'%'
+   for(let k=0;k<4;k++)if($('pad'+k))$('pad'+k).disabled=false
+  }
+  toast(e.message)
+ }
+}
 async function pad(j){
- if(!task||task.watch||task.submitting)return
+ if(!task||task.watch||task.submitting||task.answer.length>=5)return
  if(j!==task.seq[task.answer.length]){beep(122);task.answer=[];if($('cue'))$('cue').textContent='Try again from the start';if($('step'))$('step').style.width=0;return}
  beep(310+j*105);task.answer.push(j);if($('step'))$('step').style.width=task.answer.length*20+'%'
  if(task.answer.length===5){
-  const cur=task,{i,answer}=cur
-  cur.submitting=true
-  if($('cue'))$('cue').textContent='Saving progress…'
-  for(let k=0;k<4;k++)if($('pad'+k))$('pad'+k).disabled=true
-  try{
-   const info=await api('task',{i,answer})
-   if(task===cur)close()
-   if(screen==='play'){me=info;toast(good()?'Mission complete!':'Fake task complete');cue('mission')}
-  }catch(e){
-   if(task===cur){
-    cur.submitting=false
-    if($('cue'))$('cue').textContent='Connection hiccup — tap a pad or Replay'
-    cur.answer.pop();if($('step'))$('step').style.width=cur.answer.length*20+'%'
-    for(let k=0;k<4;k++)if($('pad'+k))$('pad'+k).disabled=false
-   }
-   toast(e.message)
-  }
+  if(task.locks.some(v=>v>0)){if($('cue'))$('cue').textContent='Signal matched — now seal remaining locks!';return}
+  await finishKind0(task)
  }
 }
 const keys=new Set(),stick={x:0,z:0}
@@ -2695,10 +3173,10 @@ function camera(dt){
  const cp=Math.cos(pitch)
  _dir.set(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp)
  _base.set(following.x,1.55,following.z)
- if(solid(s.map,_base.x,_base.z,.2,s.progress)){_base.x=pos.x;_base.z=pos.z}
+ if(solid(s.map,_base.x,_base.z,.2)){_base.x=pos.x;_base.z=pos.z}
  let reach=zoom
  for(let k=.16;k<zoom;k+=.24){
-  if(solid(s.map,_base.x+_dir.x*k,_base.z+_dir.z*k,.18,s.progress)){reach=Math.max(.18,k-.18);break}
+  if(solid(s.map,_base.x+_dir.x*k,_base.z+_dir.z*k,.18)){reach=Math.max(.18,k-.18);break}
  }
  cam.position.copy(_base).addScaledVector(_dir,reach);cam.lookAt(_base)
  if(key.castShadow){
@@ -2734,8 +3212,8 @@ function motion(dt,t){
  if(walk){
   avatar.rotation.y=Math.atan2(dx,dz)
   const x=pos.x+dx*dt*4.8,z=pos.z+dz*dt*4.8
-  if(!solid(m,x,pos.z,.57,s.progress))pos.x=x
-  if(!solid(m,pos.x,z,.57,s.progress))pos.z=z
+  if(!solid(m,x,pos.z,.57))pos.x=x
+  if(!solid(m,pos.x,z,.57))pos.z=z
   pendingStop=false
  }else if(moving)pendingStop=true
  const moveGap=rtdbDirect?125:90
@@ -2785,6 +3263,12 @@ function motion(dt,t){
  }
  const zone=zoneAt(m,pos),vision=s.dark>clock()&&me?.role!=='Imposter'&&!s.players[uid].dead?3.2:14
  for(const v in bodies)bodies[v].visible=!!s.bodies?.[v]&&inSight(m,pos,s.bodies[v],vision)
+ for(const c of conveyors){
+  const travel=((t*.0015+c.off+c.len/2)%c.len)-c.len/2
+  if(c.horz)c.mesh.position.x=travel*.84;else c.mesh.position.z=travel*.84
+ }
+ if(oceanWaves)oceanWaves.position.y=-3.18+Math.sin(t*.0014)*.14
+ if(deliveryBeacon&&deliveryBeacon.visible){deliveryBeacon.rotation.y+=dt*2.4;const sc=1+Math.sin(t*.005)*.12;deliveryBeacon.scale.set(sc,1,sc)}
  camera(dt);cam.updateMatrixWorld()
  for(let li=0;li<labels.length;li++){
   const l=labels[li]
@@ -2950,10 +3434,10 @@ function watch(id){
    processRtdbEvent(id,evId,ev)
   },e=>{if(!leaving)rtdbDiag('onChildAdded',path+'/events',e,'watch')}))
   stopRoom.push(onValue(ref(rt,path+'/live/voted'),snap=>{
-   if(updateBlocked||room!==id||!s||s.host!==uid||s.phase!=='meeting')return
+   if(updateBlocked||room!==id||!s||s.host!==uid||s.phase!=='meeting'||s.meetPhase!=='voting')return
    const live=Object.keys(s.players||{}).filter(v=>!s.players[v].dead)
    const vd=snap.val()||{}
-   if(live.length&&live.every(v=>vd[v]))resolveRtdbMeeting(id).catch(e=>rtdbDiag('update',path+'/live',e,'resolveMeeting'))
+   if(live.length&&live.every(v=>vd[v]))advanceRtdbMeetingPhase(id,true).catch(e=>rtdbDiag('update',path+'/live',e,'advanceMeeting'))
   },e=>{if(!leaving)rtdbDiag('onValue',path+'/live/voted',e,'watch')}))
  }
  stopRoom.push(onValue(ref(rt,'.info/connected'),async snap=>{
@@ -3089,7 +3573,7 @@ async function act(id){
   case 'gfxBack':return settings()
   case 'preset':if(gfxPresets[x]){opt.preset=x;Object.assign(opt,gfxPresets[x]);remember();applyGfx()}return gfxDialog()
   case 'full':if(document.fullscreenEnabled)document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{});return
-  case 'sound':opt.sound=!opt.sound;remember();if(modal==='settings')settings();document.querySelectorAll('.top [data-do=sound]').forEach(b=>b.innerHTML=icon(opt.sound?'sound':'mute'));return
+  case 'sound':opt.sound=!opt.sound;remember();syncAmbience(screen==='play'?worldMap:-1);if(modal==='settings')settings();document.querySelectorAll('.top [data-do=sound]').forEach(b=>b.innerHTML=icon(opt.sound?'sound':'mute'));return
   case 'install':if(installEvent){await installEvent.prompt();installEvent=null}return settings()
   case 'iosInstall':return dialog('iosInstall','Install on iOS','<div class="tile"><p>1. Tap the <b>Share</b> button in Safari.</p><p>2. Scroll down and tap <b>Add to Home Screen</b>.</p></div>'+btn('settings','Back','back','primary'))
   case 'quality':opt.preset=opt.preset==='low'?'high':'low';Object.assign(opt,gfxPresets[opt.preset]);remember();applyGfx();return settings()
@@ -3136,25 +3620,92 @@ async function act(id){
   case 'confirmLeave':return dialog('exit','Leave room?','<p>'+(s.phase==='lobby'?'You can join again while the room is open.':'Leaving a live game forfeits your rewards.')+'</p>'+btn('leave','Leave room','back','rose')+btn('cancel','Stay'))
   case 'cancel':if(s.phase==='meeting'){screen='';return meeting()}return close()
   case 'leave':return leave()
+  case 'toggleMissions':{
+   missionExpanded=!missionExpanded
+   const ml=$('missionList')
+   if(ml){ml.classList.toggle('compact',!missionExpanded);const tb=ml.querySelector('.mToggle');if(tb)tb.textContent=missionExpanded?'Hide':'Show'}
+   return
+  }
   case 'portal':return portalMenu()
   case 'warp':return travel(i)
   case 'begin':return mission(i)
+  case 'lock':{
+   if(!task||task.kind!==0||task.submitting||!task.locks?.[i])return
+   task.locks[i]=Math.max(0,task.locks[i]-1)
+   const b=$('lock'+i)
+   if(b){b.textContent=task.locks[i]?'Lock '+(i+1)+' ('+task.locks[i]+')':'Lock '+(i+1)+' ✓';if(!task.locks[i])b.classList.add('primary')}
+   if(task.answer.length===5&&task.locks.every(v=>v===0))await finishKind0(task)
+   return
+  }
+  case 'relay':{
+   if(!task||task.kind!==2||task.submitting)return
+   task.relay[i]=task.relay[i]?0:1
+   const b=$('relay'+i)
+   if(b){b.classList.toggle('on',!!task.relay[i]);b.textContent=task.relay[i]?'ON':'OFF'}
+   return
+  }
+  case 'mem':{
+   if(!task||task.kind!==4||task.submitting||task.locked||task.matched[i]||task.open.includes(i))return
+   const icons=task.icons
+   task.open.push(i)
+   const c=$('mem'+i);if(c){c.classList.add('open');c.textContent=icons[task.syms[i]]}
+   if(task.open.length===2){
+    const [a,b]=task.open
+    if(task.syms[a]===task.syms[b]){
+     task.matched[a]=task.matched[b]=true;task.open=[]
+     $('mem'+a)?.classList.add('pair');$('mem'+b)?.classList.add('pair');beep(620)
+    }else{
+     task.locked=true;beep(160)
+     const cur=task
+     setTimeout(()=>{
+      if(task!==cur)return
+      cur.open=[];cur.locked=false
+      for(const k of [a,b]){const el=$('mem'+k);if(el&&!cur.matched[k]){el.classList.remove('open');el.textContent='?'}}
+     },550)
+    }
+   }
+   return
+  }
+  case 'purge':{
+   if(!task||task.kind!==5||task.submitting||task.answer.length>=task.seq.length)return
+   const expected=task.seq[task.answer.length]
+   if(i!==expected){beep(130);return toast('Tap the highlighted flashing node ('+(expected+1)+')')}
+   beep(340+task.answer.length*65);task.answer.push(i)
+   if($('pProg'))$('pProg').textContent=String(task.answer.length)
+   for(let k=0;k<6;k++)$('purge'+k)?.classList.toggle('hot',k===task.seq[task.answer.length])
+   return
+  }
   case 'wire':{
    if(!task||task.submitting)return
    const value=task.answer[i]=(task.answer[i]+1)%4
-   $('port'+i).textContent=value+1;$('port'+i).style.color='white'
+   $('port'+i).textContent=task.icons?task.icons[value]:String(value+1);$('port'+i).style.color='white'
    $('wire'+i).style.background=$('port'+i).style.background=task.tiles[value];return
   }
   case 'submit':{
    if(!task||task.watch||task.submitting)return
-   if(task.answer.some((v,j)=>v!==task.seq[j]))return toast('Check the highlighted targets again')
-   if(Date.now()-task.start<1550)return toast('Let the system settle for a moment')
-   const cur=task,{i,answer}=cur
+   if(task.answer.length!==task.seq.length||task.answer.some((v,j)=>v!==task.seq[j]))return toast('Check all targets again')
+   if(task.kind===1&&!task.held)return toast('Hold Stabilize until full')
+   if(task.kind===2&&task.relay.some(v=>!v))return toast('Switch all 9 relays ON')
+   if(task.kind===4&&task.matched.some(v=>!v))return toast('Match all 4 card pairs')
+   if(task.kind===5&&!task.held)return toast('Hold Flush until full')
+   if(Date.now()-task.start<1800)return toast('Let the system settle for a moment')
+   const cur=task,{i,kind,stage,destName}=cur
+   const payload={seq:cur.answer}
+   if(kind===1)payload.held=true
+   if(kind===2)payload.relayDone=true
+   if(kind===4)payload.pairsDone=true
+   if(kind===5)payload.purged=true
    cur.submitting=true
    try{
-    const info=await api('task',{i,answer})
+    if(kind===3&&stage===0){
+     const info=await api('stage',{i,answer:payload})
+     if(task===cur)close()
+     if(screen==='play'){me=info;hudCache.miniKey='';hudCache.progKey='';toast('Cargo sealed! Carry to '+destName);cue('mission')}
+     return
+    }
+    const info=await api('task',{i,answer:payload})
     if(task===cur)close()
-    if(screen==='play'){me=info;toast(good()?'Mission complete!':'Fake task complete');cue('mission')}
+    if(screen==='play'){me=info;hudCache.miniKey='';hudCache.progKey='';toast(kind===3?'Delivery complete!':good()?'Mission complete!':'Fake task complete');cue('mission')}
    }catch(e){
     if(task===cur)cur.submitting=false
     throw e
@@ -3174,7 +3725,7 @@ async function act(id){
 }
 document.addEventListener('click',async e=>{
  const el=e.target.closest('button[data-do]');if(!el||el.disabled)return
- const id=el.dataset.do,lock=/^(guest|google|map:|public|enter|start|ready|save|leave|vote:|warp:|kill:|revive:|protect:|alarm|report:|begin:|submit|dark)/.test(id)
+ const id=el.dataset.do,lock=/^(guest|google|map:|public|enter|start|ready|save|leave|vote:|warp:|kill:|revive:|protect:|alarm|report:|begin:|submit|dark|replay)/.test(id)
  if(lock&&busy)return
  if(lock){busy=true;el.disabled=true}
  try{await act(id)}catch(e){if(e.name!=='AbortError')toast(e.message);else if(id!=='invite')toast('Connection timed out. Try again.')}
@@ -3521,24 +4072,25 @@ async function rtdbFinishMatch(id,st,winner,reason){
 async function rtdbVictory(id,st){
  if(!st||!['play','meeting'].includes(st.phase))return false
  const alive=rtdbAlive(st)
- const roles={}
+ const secs={}
  await Promise.all(alive.map(async v=>{
-  try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())roles[v]=sec.val().role}catch(e){rtdbDiag('get','ppLive/'+id+'/secrets/'+v,e,'rtdbVictory')}
+  try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())secs[v]=sec.val()}catch(e){rtdbDiag('get','ppLive/'+id+'/secrets/'+v,e,'rtdbVictory')}
  }))
- if(alive.some(v=>!roles[v])){
+ if(alive.some(v=>!secs[v]?.role)){
   logErr('warning','multiplayer','Skipped victory check because one or more player roles could not be read',{url:'ppLive/'+id+'/secrets',component:'rtdbVictory'})
   return false
  }
  if(room!==id||s?.host!==user?.uid||s.phase!==st.phase||s.round!==st.round||s.progress!==st.progress||
     rtdbAlive(s).join(',')!==alive.join(','))return false
- if(!alive.some(v=>roles[v]==='Imposter')){await rtdbFinishMatch(id,st,'Crew','Imposter removed');return true}
+ if(!alive.some(v=>secs[v].role==='Imposter')){await rtdbFinishMatch(id,st,'Crew','Imposter removed');return true}
  if(alive.length===1){await rtdbFinishMatch(id,st,'Imposter','Last player standing');return true}
- const crew=alive.filter(v=>rtdbCrew(roles[v]))
- const spots=maps[st.map][4]
+ const crew=alive.filter(v=>rtdbCrew(secs[v].role))
  let remaining=0
- for(const v of crew)for(let i=0;i<spots.length;i++)if(!st.doneKeys?.[v+'_'+i])remaining++
+ for(const v of crew){
+  const mList=Array.isArray(secs[v].missions)?secs[v].missions:[]
+  for(const mid of mList)if(!st.doneKeys?.[v+'_'+mid])remaining++
+ }
  if(crew.length&&remaining===0){await rtdbFinishMatch(id,st,'Crew','All missions complete');return true}
- // Keep credited work. Drop unfinished assignments on death and restore them on revival.
  const total=st.progress+remaining
  if(total!==st.total)await update(ref(rt,'ppLive/'+id+'/live'),{total})
  return false
@@ -3556,9 +4108,9 @@ async function recordResult(id,st){
   if(!raw.history?.[id]){
    const role=st.roles[uid]
    const won=(role==='Jester'&&st.jesterEjected===uid)||(st.winner==='Crew'?role!=='Imposter':role===st.winner)
-   const tasks=rtdbCrew(role)?maps[st.map][4].reduce((n,_,i)=>n+Number(st.doneKeys?.[uid+'_'+i]===true),0):0
+   const tasks=rtdbCrew(role)?Array.from({length:20},(_,i)=>i).reduce((n,i)=>n+Number(st.doneKeys?.[uid+'_'+i]===true),0):0
    const xp=20+tasks*5+(won?40:0),total=raw.xp+xp
-   const achievements=[...new Set([...(raw.achievements||[]),'First flight',...(won?['Winner']:[]),...(tasks>=5?['All systems go']:[])])]
+   const achievements=[...new Set([...(raw.achievements||[]),'First flight',...(won?['Winner']:[]),...(tasks>=MISSIONS_PER_PLAYER?['All systems go']:[])])]
    try{
     await update(ref(rt,path),{
      lastMatchId:id,xp:total,level:1+Math.floor(total/100),
@@ -3569,7 +4121,6 @@ async function recordResult(id,st){
      ['history/'+id]:{at:serverTimestamp(),role,map:st.map,won,winner:st.winner,xp,tasks}
     })
    }catch(e){
-    // Another tab can win the same history claim.
     if(!(await get(ref(rt,path+'/history/'+id))).exists())throw e
    }
    raw=(await get(ref(rt,path))).val()
@@ -3586,7 +4137,6 @@ async function recordResult(id,st){
   rtdbDiag('update','ppProfiles/'+uid,e,'recordResult')
  }
 }
-// Delete only occupied keys. Older rules grant host cleanup on individual children.
 async function commitMeeting(id,patch,changes={}){
  const base='ppLive/'+id
  await Promise.all(['votes','chat'].map(async branch=>{
@@ -3596,31 +4146,53 @@ async function commitMeeting(id,patch,changes={}){
  for(const [path,value] of Object.entries(patch))changes['live/'+path]=value
  await update(ref(rt,base),changes)
 }
-async function resolveRtdbMeeting(id){
+async function advanceRtdbMeetingPhase(id,allVoted=false){
  if(rtdbHostBusy)return;rtdbHostBusy=true
  try{
-  const [liveSnap,votesSnap]=await Promise.all([get(ref(rt,'ppLive/'+id+'/live')),get(ref(rt,'ppLive/'+id+'/votes'))])
+  const liveSnap=await get(ref(rt,'ppLive/'+id+'/live'))
   if(!liveSnap.exists())return
-  const st=liveSnap.val(),votes=votesSnap.val()||{},live=rtdbAlive(st)
+  const st=liveSnap.val(),t=clock()
   if(st.phase!=='meeting'||st.host!==user?.uid)return
-  const top=voteTarget(live,votes),eject=!!top
-  const patch={phase:'play',round:(Number(st.round)||1)+1,alarm:clock()+20000,voted:null,event:eject?st.players[top].name+' was voted out':'No one was voted out',eventAt:clock()}
-  const roster=rtdbRoster(st)
-  roster.forEach((v,i)=>{
-   const sp=rtdbSpawn(roster,i,roster.length)
-   Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/mvAt']:clock()})
-  })
-  if(eject){
-   const role=(await get(ref(rt,'ppLive/'+id+'/secrets/'+top))).val()?.role
-   if(!role)throw Error('Cannot verify the voted player')
-   patch['players/'+top+'/dead']=true
-   if(role==='Jester')patch.jesterEjected=top
+  const mp=st.meetPhase||'discussion'
+  if(mp==='discussion'&&t>=(st.until||0)){
+   await update(ref(rt,'ppLive/'+id+'/live'),{meetPhase:'voting',until:t+MEET_VOTE_MS})
+   return
   }
-  await commitMeeting(id,patch)
-  // The new round triggers the same victory check as a kill.
+  if(mp==='voting'&&(allVoted||t>=(st.until||0))){
+   await update(ref(rt,'ppLive/'+id+'/live'),{meetPhase:'processing',until:t+MEET_PROC_MS})
+   return
+  }
+  if(mp==='processing'&&t>=(st.until||0)){
+   const votes=(await get(ref(rt,'ppLive/'+id+'/votes'))).val()||{}
+   const live=rtdbAlive(st),vr=voteTarget(live,votes)
+   let summary='No votes cast — no one ejected'
+   if(vr.outcome==='ejected'&&vr.ejected)summary=(st.players[vr.ejected]?.name||'Someone')+' was ejected'
+   else if(vr.outcome==='tie')summary='Tie vote — no one ejected'
+   const patch={meetPhase:'results',until:t+MEET_RES_MS,voteResult:{...vr,summary}}
+   if(vr.ejected){
+    const role=(await get(ref(rt,'ppLive/'+id+'/secrets/'+vr.ejected))).val()?.role
+    if(!role)throw Error('Cannot verify the voted player')
+    patch['players/'+vr.ejected+'/dead']=true
+    if(role==='Jester')patch.jesterEjected=vr.ejected
+   }
+   await update(ref(rt,'ppLive/'+id+'/live'),patch)
+   return
+  }
+  if(mp==='results'&&t>=(st.until||0)){
+   const vr=st.voteResult,eject=vr?.ejected
+   const patch={phase:'play',meetPhase:null,voteResult:null,round:(Number(st.round)||1)+1,alarm:t+20000,voted:null,playResumedAt:t,event:eject?st.players[eject].name+' was voted out':'No one was voted out',eventAt:t}
+   const roster=rtdbRoster(st),extra={}
+   roster.forEach((v,i)=>{
+    const sp=rtdbSpawn(roster,i,roster.length)
+    Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/mvAt']:t})
+    extra['secrets/'+v+'/lastVote']=null
+   })
+   await commitMeeting(id,patch,extra)
+   const after=(await get(ref(rt,'ppLive/'+id+'/live'))).val()
+   if(after)await rtdbVictory(id,after)
+  }
  }finally{rtdbHostBusy=false}
 }
-// Serialize actions so a report cannot overtake the final elimination.
 const eventExpired=ts=>Number.isFinite(ts)&&clock()-ts>30000
 let hostQueue=Promise.resolve()
 function processRtdbEvent(id,evId,ev){
@@ -3634,7 +4206,6 @@ function processRtdbEvent(id,evId,ev){
    stage=path
    return (await get(ref(rt,base+'/'+path))).val()
   }
-  // A failed write leaves both the event and its cooldown untouched.
   const consume=async(changes={},meetingPatch=null)=>{
    stage='events/'+evId+' ('+ev.op+' → '+(meetingPatch?'meeting':Object.keys(changes).join(', ')||'discard')+')'
    changes['events/'+evId]=null
@@ -3654,7 +4225,10 @@ function processRtdbEvent(id,evId,ev){
    if(ev.op==='alarm'||ev.op==='report'){
     const reported=ev.op==='report'?ev.target:''
     if(ev.op==='report'?(!Object.hasOwn(st.bodies||{},reported)||!inSight(st.map,actor,st.bodies[reported],3.5)):t<(st.alarm||0))return await consume()
-    return await consume({},{phase:'meeting',caller:ev.u,reported,until:t+45000,dark:0,voted:null,bodies:null})
+    const activeElapsed=st.playResumedAt?Math.max(0,t-st.playResumedAt):0
+    const matchRemaining=Math.max(0,(st.matchRemaining??MATCH_DURATION_MS)-activeElapsed)
+    const extra={};for(const r of rtdbRoster(st))extra['secrets/'+r+'/lastVote']=null
+    return await consume(extra,{phase:'meeting',meetPhase:'discussion',voteResult:null,caller:ev.u,reported,until:t+MEET_DISC_MS,dark:0,voted:null,bodies:null,matchRemaining,playResumedAt:null})
    }
    const own='secrets/'+ev.u,sec=await read(own)
    if(!sec)return await consume()
@@ -3679,7 +4253,6 @@ function processRtdbEvent(id,evId,ev){
    const patch={[own+'/next']:t+23000}
    if(victim.shield>t)return await consume({...patch,[other+'/shield']:0})
    await consume({...patch,[player+'/dead']:true,[body]:{x:target.x,z:target.z}})
-   // The host's live listener evaluates the resulting roster after this atomic write.
   }catch(e){
    rtdbDiag('host '+ev.op,base+'/'+stage,e,'rtdbHost')
    if(room===id)toast('Could not confirm '+ev.op+'. Check the room connection and permissions.')
@@ -3690,7 +4263,8 @@ function processRtdbEvent(id,evId,ev){
 async function rtdbHousekeep(id){
  if(!s||!user||room!==id)return
  const uid=user.uid,t=clock()
- if(t-rtdbLastClean<4000)return;rtdbLastClean=t
+ const hkGap=s.phase==='meeting'?1000:4000
+ if(t-rtdbLastClean<hkGap)return;rtdbLastClean=t
  const hostAlive=s.players?.[s.host]&&s.players[s.host].connected!==false&&(t-(s.players[s.host].lastSeen||t)<18000)
  if(!hostAlive){
   const cand=rtdbRoster(s).filter(v=>s.players[v].connected!==false&&(t-(s.players[v].lastSeen||t)<18000)).sort()[0]
@@ -3715,9 +4289,13 @@ async function rtdbHousekeep(id){
    await update(ref(rt,'ppLive/'+id+'/live/players/'+v),{connected:false}).catch(e=>rtdbDiag('update','ppLive/'+id+'/live/players/'+v,e,'housekeep'))
   }
  }
- if(s.phase==='meeting'&&t>=(s.until||0))await resolveRtdbMeeting(id)
+ if(s.phase==='meeting'&&t>=(s.until||0))await advanceRtdbMeetingPhase(id,false)
  if(s.phase==='play'&&(rtdbAlive(s).length===1||s.total>0&&s.progress>=s.total)&&await rtdbVictory(id,s))return
- if(s.phase==='play'&&t-(s.started||t)>=900000)await rtdbFinishMatch(id,s,'Imposter','Time ran out')
+ if(s.phase==='play'){
+  const activeElapsed=s.playResumedAt?Math.max(0,t-s.playResumedAt):0
+  const rem=(s.matchRemaining??MATCH_DURATION_MS)-activeElapsed
+  if(rem<=0)await rtdbFinishMatch(id,s,'Imposter','Time ran out')
+ }
  if((s.phase==='end'&&t-(s.ended||t)>150000)||(s.phase==='lobby'&&t-(s.started||s.createdAt||t)>1800000)){
   if(s.public)await remove(ref(rt,'ppPublic/'+id)).catch(e=>rtdbDiag('remove','ppPublic/'+id,e,'housekeep'))
   if(s.code)await remove(ref(rt,'ppCodes/'+s.code)).catch(e=>rtdbDiag('remove','ppCodes/'+s.code,e,'housekeep'))
@@ -3979,16 +4557,18 @@ async function rtdbApi(op,f={}){
   const us=rtdbRoster(st)
   if(us.length<3||us.length>5||!us.every(v=>st.players[v].ready&&st.players[v].connected!==false))throw Error('Everyone must be ready • 3–5 players')
   const pool=['Imposter','Doctor','Citizen','Reviver',st.jester?'Jester':'Citizen'].slice(0,us.length)
+  const assigned=dealMissions(st.map,us,n=>Math.floor(Math.random()*n))
   let total=0
-  const patch={phase:'play',round:1,progress:0,started:t,bodies:null,voted:null,doneKeys:null,processed:null,dark:0,event:'',alarm:t+12000}
+  const patch={phase:'play',round:1,progress:0,started:t,matchRemaining:MATCH_DURATION_MS,playResumedAt:t,meetPhase:null,voteResult:null,bodies:null,voted:null,doneKeys:null,processed:null,dark:0,event:'',alarm:t+12000}
   try{
    const startPatch={}
    us.forEach((v,idx)=>{
     const role=pool.splice(Math.floor(Math.random()*pool.length),1)[0]
-    if(rtdbCrew(role))total+=maps[st.map][4].length
+    const missions=assigned[v]||[]
+    if(rtdbCrew(role))total+=missions.length
     const sp=rtdbSpawn(us,idx,us.length)
     Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/dead']:false,['players/'+v+'/mvAt']:sp.mvAt})
-    startPatch['secrets/'+v]={role,done:[],next:t+12000,sabotage:t+15000,calls:1,revived:false,shield:0}
+    startPatch['secrets/'+v]={role,missions,done:[],carrying:null,lastVote:null,next:t+12000,sabotage:t+15000,calls:1,revived:false,shield:0}
    })
    patch.total=total
    for(const [key,val] of Object.entries(patch))startPatch['live/'+key]=val
@@ -4002,7 +4582,7 @@ async function rtdbApi(op,f={}){
  }
  if(op==='portal'){
   if(st.phase!=='play'||f.round!==st.round)throw Error('Round changed')
-  const trip=portalTrip(st.map,st.players[uid],f.to,t,Object.keys(st.players).sort().indexOf(uid),st.progress)
+  const trip=portalTrip(st.map,st.players[uid],f.to,t,Object.keys(st.players).sort().indexOf(uid))
   if(!trip)throw Error('Stand on a ready portal and choose another room')
   await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{...trip,lastSeen:serverTimestamp()})
   localChallenge=null
@@ -4010,32 +4590,48 @@ async function rtdbApi(op,f={}){
  }
  if(op==='move'){
   const {x,z,yaw}=f
-  if(![x,z,yaw].every(Number.isFinite)||Math.abs(x)>25||Math.abs(z)>25||Math.abs(yaw)>7)return {time:Date.now()}
+  if(![x,z,yaw].every(Number.isFinite)||Math.abs(x)>31||Math.abs(z)>31||Math.abs(yaw)>7)return {time:Date.now()}
   const from=st.players[uid]
-  if(st.phase!=='play'||!accessible(st.map,f,st.progress)||solid(st.map,x,z,.55,st.progress))return {correct:from}
+  if(st.phase!=='play'||solid(st.map,x,z,.55))return {correct:from}
   const anim=dist(st.players[uid]||{x,z},{x,z})>.01?'walk':'idle'
   await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{x,z,yaw,anim,mvAt:Date.now(),lastSeen:serverTimestamp()})
   return {time:Date.now()}
  }
  if(op==='begin'){
-  const station=maps[st.map][4][f.i]
-  if(st.phase!=='play'||!station||!accessible(st.map,st.players[uid],st.progress)||zoneAt(st.map,st.players[uid])!==f.i||me?.done?.includes(f.i)||Math.hypot(st.players[uid].x-station[1],st.players[uid].z-station[2])>3.9)throw Error('Move closer to an unfinished mission')
-  const sequence=Array.from({length:5},()=>Math.floor(Math.random()*4))
-  localChallenge={i:f.i,t:Date.now(),sequence,round:st.round}
-  return {time:Date.now(),sequence}
+  const spots=maps[st.map][4],station=spots[f.i],myMissions=me?.missions||[],carrying=me?.carrying??null
+  if(st.phase!=='play'||!station||!myMissions.includes(f.i)||me?.done?.includes(f.i))throw Error('Move closer to one of your assigned missions')
+  const deliverStage=carrying===f.i&&station[4]===3?1:0
+  const targetIdx=deliverStage?station[5]:f.i,targetSpot=spots[targetIdx]
+  if(!targetSpot||zoneAt(st.map,st.players[uid])!==targetSpot[6]||Math.hypot(st.players[uid].x-targetSpot[1],st.players[uid].z-targetSpot[2])>3.9)throw Error('Move closer to your objective')
+  const ch=buildChallenge(st.map,f.i,deliverStage)
+  if(!ch)throw Error('Objective unavailable')
+  localChallenge={...ch,t:Date.now(),round:st.round}
+  return {time:Date.now(),kind:ch.kind,stage:ch.stage,sequence:ch.seq,locks:ch.locks,relay:ch.relay,syms:ch.syms,holdMs:ch.holdMs}
+ }
+ if(op==='stage'){
+  const c=localChallenge;localChallenge=null
+  const spots=maps[st.map][4],station=spots[f.i]
+  if(!c||c.i!==f.i||c.round!==st.round||c.kind!==3||c.stage!==0||Date.now()-c.t<(c.minMs||1600)||!verifyChallengeAnswer(c,f.answer))throw Error('Retry the pickup')
+  if(st.phase!=='play'||!station||!(me?.missions||[]).includes(f.i)||me?.done?.includes(f.i)||zoneAt(st.map,st.players[uid])!==station[6])throw Error('Objective unavailable')
+  await update(ref(rt,'ppLive/'+rid+'/secrets/'+uid),{carrying:f.i})
+  return {time:Date.now(),...me,carrying:f.i}
  }
  if(op==='task'){
   const c=localChallenge;localChallenge=null
-  if(!c||c.i!==f.i||c.round!==st.round||Date.now()-c.t<1450||JSON.stringify(f.answer)!==JSON.stringify(c.sequence))throw Error('Retry the mission')
-  if(st.phase!=='play'||!accessible(st.map,st.players[uid],st.progress)||zoneAt(st.map,st.players[uid])!==f.i||st.doneKeys?.[uid+'_'+f.i])throw Error('Mission already counted or round closed')
+  const spots=maps[st.map][4],station=spots[f.i]
+  if(!c||c.i!==f.i||c.round!==st.round||Date.now()-c.t<(c.minMs||1600)||!verifyChallengeAnswer(c,f.answer))throw Error('Retry the mission')
+  if(st.phase!=='play'||!station||!(me?.missions||[]).includes(f.i)||st.doneKeys?.[uid+'_'+f.i])throw Error('Mission already counted or round closed')
+  const expectedSpot=c.kind===3?spots[station[5]]:station
+  if(c.kind===3&&me?.carrying!==f.i)throw Error('Pick up cargo first')
+  if(!expectedSpot||zoneAt(st.map,st.players[uid])!==expectedSpot[6])throw Error('Move closer to drop-off')
   const nextDone=[...new Set([...(me?.done||[]),f.i])]
-  const patch={['live/doneKeys/'+uid+'_'+f.i]:true,['secrets/'+uid+'/done']:nextDone}
+  const patch={['live/doneKeys/'+uid+'_'+f.i]:true,['secrets/'+uid+'/done']:nextDone,['secrets/'+uid+'/carrying']:null}
   if(rtdbCrew(me.role)&&!st.players[uid].dead)patch['live/progress']=increment(1)
   await update(ref(rt,'ppLive/'+rid),patch)
-  return {time:Date.now(),...me,done:nextDone}
+  return {time:Date.now(),...me,done:nextDone,carrying:null}
  }
  if(op==='chat'){
-  if(st.phase!=='meeting'||st.players[uid].dead)throw Error('Chat is closed')
+  if(st.phase!=='meeting'||!['discussion','voting'].includes(st.meetPhase||'discussion')||st.players[uid].dead)throw Error('Chat is closed')
   const msg=rtdbClean(f.msg)
   if(!msg||msg.length>150||Date.now()-lastChatAt<800)throw Error('Check message length or slow down')
   lastChatAt=Date.now()
@@ -4043,12 +4639,12 @@ async function rtdbApi(op,f={}){
   return {time:Date.now()}
  }
  if(op==='vote'){
-  if(st.phase!=='meeting'||clock()>=st.until||st.players[uid].dead||st.voted?.[uid])throw Error('Invalid vote')
-  if(f.target!=='skip'&&!rtdbAlive(st).includes(f.target))throw Error('Invalid vote')
+  if(st.phase!=='meeting'||st.meetPhase!=='voting'||clock()>=st.until||st.players[uid].dead||st.voted?.[uid])throw Error('Voting is closed')
+  if(!f.target||f.target==='skip'||f.target===uid||!rtdbAlive(st).includes(f.target))throw Error('Vote for one other living player')
   try{
-   await update(ref(rt,'ppLive/'+rid),{['votes/'+uid]:f.target,['live/voted/'+uid]:true})
+   await update(ref(rt,'ppLive/'+rid),{['votes/'+uid]:f.target,['live/voted/'+uid]:true,['secrets/'+uid+'/lastVote']:f.target})
   }catch(e){throw Error(rtdbDiag('set','ppLive/'+rid+'/votes/'+uid,e,'vote'))}
-  return {time:Date.now()}
+  return {time:Date.now(),lastVote:f.target}
  }
  if(['kill','protect','revive','report','alarm','dark'].includes(op)){
   if(st.phase!=='play'||st.players[uid].dead)throw Error('Action unavailable')
@@ -4284,7 +4880,10 @@ async function connectServer(manual=false){
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
  navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(e=>logErr('warning','pwa','Service worker registration failed: '+e.message,{url:'/sw.js',component:'pwa'}))
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkVersion(false);if(!updateBlocked&&connState==='offline'&&!retryTimer&&!retriesPaused)connectServer(false)}})
+document.addEventListener('visibilitychange',()=>{
+ syncAmbience(document.hidden||screen!=='play'?-1:worldMap)
+ if(!document.hidden){checkVersion(false);if(!updateBlocked&&connState==='offline'&&!retryTimer&&!retriesPaused)connectServer(false)}
+})
 addEventListener('online',()=>{checkVersion(false);if(!updateBlocked&&connState==='offline'){retryAttempt=0;retriesPaused=false;connectServer(false)}})
 updateErrBadge()
 lockRelease()
