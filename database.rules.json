@@ -1,0 +1,20 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "ppLive": {
+      "$id": {
+        "live": {
+          ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider"
+        },
+        "online": {
+          ".read": "auth != null && data.parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com')",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().parent().child('access').child($uid).val() === auth.token.firebase.sign_in_provider",
+            ".validate": "newData.isBoolean() && newData.val() === true"
+          }
+        }
+      }
+    }
+  }
+}
