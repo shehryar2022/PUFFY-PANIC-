@@ -1,9 +1,18 @@
 {
-  "mode": "self-hosted",
-  "selfHosted": true,
-  "firebaseProjectId": "",
-  "firebaseDatabaseUrl": "",
-  "firebaseConfig": {},
-  "transport": "sse+http",
-  "note": "Runs via server.cjs on port 3000 in local in-memory mode by default, or Firebase mode when FIREBASE_* environment variables are configured."
+  "mode": "firebase-direct",
+  "selfHosted": false,
+  "firebaseProjectId": "puffy-panic",
+  "firebaseDatabaseUrl": "https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  "firebaseConfig": {
+    "apiKey": "AIzaSyCs6haFN9rZkpMlP-YwAIZl6FiUYNTWz6M",
+    "authDomain": "puffy-panic.firebaseapp.com",
+    "projectId": "puffy-panic",
+    "storageBucket": "puffy-panic.firebasestorage.app",
+    "messagingSenderId": "906563095958",
+    "appId": "1:906563095958:web:330dc56292c646f16ea1b7",
+    "measurementId": "G-TDWKHR11KF",
+    "databaseURL": "https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app/"
+  },
+  "transport": "firebase-rtdb",
+  "note": "Connects directly to the existing puffy-panic Firebase Authentication and Realtime Database project."
 }

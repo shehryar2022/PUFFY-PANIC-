@@ -293,3 +293,47 @@ test('gameplay cues honor mute and reduced motion independently and remove parti
  assert.equal(n,notes)
  assert.equal(stars,0)
 })
+
+test('server-config.json provides full puffy-panic web config and client guards prevent duplicate Firebase init',async()=>{
+ const cfg=JSON.parse(fs.readFileSync('server-config.json','utf8'))
+ assert.equal(cfg.mode,'firebase-direct')
+ assert.equal(cfg.selfHosted,false)
+ assert.equal(cfg.firebaseProjectId,'puffy-panic')
+ assert.equal(cfg.transport,'firebase-rtdb')
+ assert.deepEqual(cfg.firebaseConfig,{
+  apiKey:'AIzaSyCs6haFN9rZkpMlP-YwAIZl6FiUYNTWz6M',
+  authDomain:'puffy-panic.firebaseapp.com',
+  projectId:'puffy-panic',
+  storageBucket:'puffy-panic.firebasestorage.app',
+  messagingSenderId:'906563095958',
+  appId:'1:906563095958:web:330dc56292c646f16ea1b7',
+  measurementId:'G-TDWKHR11KF',
+  databaseURL:'https://puffy-panic-default-rtdb.asia-southeast1.firebasedatabase.app/'
+ })
+ let fetches=0,onValCount=0
+ const c={
+  apiBase:'',apiBaseSource:'same-origin',serverCfg:null,serverCfgLoaded:false,serverCfgPromise:null,
+  normalizeServerUrl:u=>({ok:true,url:u}),
+  nativeFetch:async()=>{
+   fetches++
+   if(fetches===1)return {ok:false,status:503,headers:{get:()=>'application/json'}}
+   return {ok:true,status:200,headers:{get:()=>'application/json'},json:async()=>cfg}
+  }
+ }
+ vm.runInNewContext(section('async function discoverServerConfig','async function connectServer'),c)
+ await c.discoverServerConfig()
+ assert.equal(c.serverCfgLoaded,false)
+ await Promise.all([c.discoverServerConfig(),c.discoverServerConfig()])
+ assert.equal(fetches,2)
+ assert.equal(c.serverCfgLoaded,true)
+ assert.equal(c.serverCfg.firebaseConfig.messagingSenderId,'906563095958')
+ assert.equal(c.serverCfg.firebaseConfig.appId,'1:906563095958:web:330dc56292c646f16ea1b7')
+ const dbInitSnippet=section('async function ensureFirebaseDatabases','async function ensureFirebaseClient')
+ assert(dbInitSnippet.includes('if(dbReadyPromise)return dbReadyPromise'))
+ assert(dbInitSnippet.includes('if(!timeOffsetBound)'))
+ const authInitSnippet=section('async function ensureFirebaseAuth','async function ensureFirebaseDatabases')
+ assert(authInitSnippet.includes('if(!cfg?.apiKey||!cfg?.messagingSenderId||!cfg?.appId)return false'))
+ assert(authInitSnippet.includes('getApps?.().length?getApp():initializeApp(appCfg)'))
+ assert.equal(onValCount,0)
+})
+

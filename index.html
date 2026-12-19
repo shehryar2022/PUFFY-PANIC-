@@ -1025,7 +1025,7 @@ let getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs
 const $=s=>document.getElementById(s),ui=$('ui'),pop=$('pop'),canvas=$('world'),tau=Math.PI*2,clock=()=>Date.now()+offset
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 let auth,db,rt,fbApp=null,user,profile,legacyProfile=null,rtdbDirect=false,room='',s,me,offset=0,screen='',draft,tab='species',online={},stopRoom=[],stopProfile,modal='',actionKey='',task,toastTimer
-let authListenerBound=false,authReadyPromise=null,authState='idle',dbReady=false,rtdbConnSub=null,profileSyncState='',redirectChecked=false
+let authListenerBound=false,authReadyPromise=null,authState='idle',dbReady=false,dbReadyPromise=null,timeOffsetBound=false,rtdbConnSub=null,profileSyncState='',redirectChecked=false
 let localChallenge=null,lastChatAt=0,savedMatchIds=new Set(),rtdbEventsSeen=new Set(),rtdbHostBusy=false,rtdbRoomChat=[],rtdbLastClean=0,lastRtdbWriteAt=0,lastMeetView='',missionExpanded=true
 const hasTouch=navigator.maxTouchPoints>0,coarsePtr=matchMedia('(pointer:coarse)').matches,finePtr=matchMedia('(pointer:fine)').matches
 const gfxPresets={
@@ -1087,7 +1087,7 @@ function normalizeServerUrl(raw){
  if(isProdHttps&&isLocalHost(u.hostname))return {ok:false,url:'',error:'localhost cannot be used from a production HTTPS host'}
  return {ok:true,url:u.origin+u.pathname.replace(/\/+$/,'')}
 }
-let apiBase='',apiBaseSource='same-origin',serverCfg=null,serverCfgLoaded=false
+let apiBase='',apiBaseSource='same-origin',serverCfg=null,serverCfgLoaded=false,serverCfgPromise=null
 ;(()=>{try{
  const p=new URLSearchParams(location.search)
  if(p.has('server')){
@@ -3508,8 +3508,9 @@ async function act(id){
    if(!auth){
     try{await discoverServerConfig(AbortSignal.timeout(5000))}catch{}
     const fc=serverCfg?.firebaseConfig||{}
-    if(fc.apiKey&&fc.appId){
-     try{await ensureFirebaseAuth(fc,serverCfg?.mode==='firebase-direct')}catch(e){
+    if(fc.apiKey&&fc.messagingSenderId&&fc.appId){
+     const dbUrl=(fc.databaseURL||serverCfg?.firebaseDatabaseUrl||'').replace(/\/+$/,'')
+     try{await ensureFirebaseAuth({...fc,...(dbUrl?{databaseURL:dbUrl}:{})},serverCfg?.mode==='firebase-direct'||Boolean(dbUrl))}catch(e){
       const msg=firebaseAuthErrorMessage(e,op)
       logErr('error','auth','Firebase Auth init failed: '+(e?.code||e?.message),{component:'auth',stack:e?.stack})
       throw Error(msg)
@@ -4654,7 +4655,7 @@ async function rtdbApi(op,f={}){
  throw Error('Action unavailable')
 }
 async function ensureFirebaseAuth(cfg,directMode=true){
- if(!cfg?.apiKey||!cfg?.appId)return false
+ if(!cfg?.apiKey||!cfg?.messagingSenderId||!cfg?.appId)return false
  if(auth&&!auth.local){
   if(directMode)rtdbDirect=true
   return true
@@ -4672,7 +4673,7 @@ async function ensureFirebaseAuth(cfg,directMode=true){
    authDomain:cfg.authDomain||((cfg.projectId||'puffy-panic')+'.firebaseapp.com'),
    projectId:cfg.projectId||'puffy-panic',
    ...(cfg.storageBucket?{storageBucket:cfg.storageBucket}:{}),
-   ...(cfg.messagingSenderId?{messagingSenderId:cfg.messagingSenderId}:{}),
+   messagingSenderId:cfg.messagingSenderId,
    appId:cfg.appId,
    ...(cfg.measurementId?{measurementId:cfg.measurementId}:{}),
    ...(cfg.databaseURL?{databaseURL:String(cfg.databaseURL).replace(/\/+$/,'')}:{})
@@ -4701,22 +4702,28 @@ async function ensureFirebaseAuth(cfg,directMode=true){
 async function ensureFirebaseDatabases(dbUrl){
  if(!fbApp||!dbUrl)return false
  if(dbReady&&rt)return true
- const cleanUrl=String(dbUrl).replace(/\/+$/,'')
- const loadFs=Boolean(serverCfg?.legacyFirestore)||!rtdbDirect
- const [fDb,fFs]=await Promise.all([
-  import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'),
-  loadFs?import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'):Promise.resolve(null)
- ])
- ;({getDatabase,ref,get,update,onValue,onChildAdded,onChildRemoved,onDisconnect,set,remove,push,runTransaction,serverTimestamp,query:rtQuery,orderByChild,limitToLast,endBefore,increment}=fDb)
- if(fFs){
-  ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
-  try{db=getFirestore(fbApp)}catch{db=null}
- }else{db=null}
- if(dbReady&&rt)return true
- rt=getDatabase(fbApp,cleanUrl)
- onValue(ref(rt,'.info/serverTimeOffset'),snap=>{offset=Number(snap.val())||0})
- dbReady=true
- return true
+ if(dbReadyPromise)return dbReadyPromise
+ dbReadyPromise=(async()=>{
+  const cleanUrl=String(dbUrl).replace(/\/+$/,'')
+  const loadFs=Boolean(serverCfg?.legacyFirestore)||!rtdbDirect
+  const [fDb,fFs]=await Promise.all([
+   import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'),
+   loadFs?import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'):Promise.resolve(null)
+  ])
+  ;({getDatabase,ref,get,update,onValue,onChildAdded,onChildRemoved,onDisconnect,set,remove,push,runTransaction,serverTimestamp,query:rtQuery,orderByChild,limitToLast,endBefore,increment}=fDb)
+  if(fFs){
+   ;({getFirestore,doc,onSnapshot,query,collection,orderBy,limit,getDocs}=fFs)
+   try{db=getFirestore(fbApp)}catch{db=null}
+  }else{db=null}
+  if(!rt)rt=getDatabase(fbApp,cleanUrl)
+  if(!timeOffsetBound){
+   timeOffsetBound=true
+   onValue(ref(rt,'.info/serverTimeOffset'),snap=>{offset=Number(snap.val())||0})
+  }
+  dbReady=true
+  return true
+ })()
+ try{return await dbReadyPromise}finally{dbReadyPromise=null}
 }
 async function ensureFirebaseClient(cfg,dbUrl,directMode=false){
  const authOk=await ensureFirebaseAuth({...cfg,...(dbUrl?{databaseURL:dbUrl}:{})},directMode)
@@ -4729,22 +4736,40 @@ async function ensureFirebaseClient(cfg,dbUrl,directMode=false){
  return true
 }
 async function discoverServerConfig(signal){
- if(serverCfgLoaded)return serverCfg
- serverCfgLoaded=true
- try{
-  const res=await nativeFetch('/server-config.json?t='+Date.now(),{cache:'no-store',signal})
-  if(res.ok&&(res.headers.get('content-type')||'').includes('application/json')){
-   serverCfg=await res.json()
-   if(!apiBase&&serverCfg?.authorityServerUrl){
-    const n=normalizeServerUrl(serverCfg.authorityServerUrl)
-    if(n.ok&&n.url){apiBase=n.url;apiBaseSource='server-config.json'}
+ if(serverCfgLoaded&&serverCfg)return serverCfg
+ if(!serverCfgPromise){
+  serverCfgPromise=(async()=>{
+   try{
+    const res=await nativeFetch('/server-config.json?t='+Date.now(),{cache:'no-store'})
+    if(res.ok&&(res.headers.get('content-type')||'').includes('application/json')){
+     const data=await res.json()
+     if(data&&typeof data==='object'){
+      serverCfg=data
+      serverCfgLoaded=true
+      if(!apiBase&&serverCfg?.authorityServerUrl){
+       const n=normalizeServerUrl(serverCfg.authorityServerUrl)
+       if(n.ok&&n.url){apiBase=n.url;apiBaseSource='server-config.json'}
+      }
+     }
+    }
+   }catch{
+    if(!serverCfgLoaded)serverCfg=null
+   }finally{
+    serverCfgPromise=null
    }
-  }
- }catch(e){
-  if(e?.name==='AbortError')throw e
-  serverCfg=null
+   return serverCfg
+  })()
  }
- return serverCfg
+ if(!signal)return serverCfgPromise
+ if(signal.aborted)throw Object.assign(Error('Aborted'),{name:'AbortError'})
+ return await Promise.race([
+  serverCfgPromise,
+  new Promise((_,rej)=>{
+   const onAbort=()=>rej(Object.assign(Error('Aborted'),{name:'AbortError'}))
+   signal.addEventListener('abort',onAbort,{once:true})
+   serverCfgPromise.finally(()=>signal.removeEventListener('abort',onAbort))
+  })
+ ])
 }
 async function connectServer(manual=false){
  if(location.protocol==='file:'){
@@ -4781,7 +4806,7 @@ async function connectServer(manual=false){
    const fc=serverCfg.firebaseConfig||{}
    const dbUrl=(fc.databaseURL||serverCfg.firebaseDatabaseUrl||'').replace(/\/+$/,'')
    runtimeMode='firebase';runtimeTransport='firebase-rtdb';rtdbDirect=true
-   if(!fc.apiKey||!fc.appId){
+   if(!fc.apiKey||!fc.messagingSenderId||!fc.appId){
     connState='unconfigured'
     connMsg='Add public firebaseConfig (apiKey, messagingSenderId, appId) to server-config.json.'
     renderConnBar()

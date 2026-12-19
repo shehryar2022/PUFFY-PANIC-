@@ -1168,13 +1168,13 @@ const versionBuf=fs.existsSync(__dirname+'/version.json')?fs.readFileSync(__dirn
 const firebaseMeta={projectId,databaseURL:hasFirebaseUrl?databaseURL:'',rtdbConfigured:hasFirebaseUrl,adminConfigured:activeFirebase,webConfigPresent:Boolean(firebaseConfig)}
 let diskCfg=null
 try{diskCfg=JSON.parse(fs.readFileSync(__dirname+'/server-config.json','utf8'))}catch{}
-const diskWebCfg=diskCfg?.firebaseConfig&&diskCfg.firebaseConfig.apiKey&&diskCfg.firebaseConfig.appId?{
+const diskWebCfg=diskCfg?.firebaseConfig&&diskCfg.firebaseConfig.apiKey&&diskCfg.firebaseConfig.messagingSenderId&&diskCfg.firebaseConfig.appId?{
  apiKey:String(diskCfg.firebaseConfig.apiKey),
  authDomain:String(diskCfg.firebaseConfig.authDomain||projectId+'.firebaseapp.com'),
  databaseURL:String(diskCfg.firebaseConfig.databaseURL||diskCfg.firebaseDatabaseUrl||databaseURL||'').replace(/\/+$/,''),
  projectId:String(diskCfg.firebaseConfig.projectId||projectId),
  storageBucket:String(diskCfg.firebaseConfig.storageBucket||projectId+'.firebasestorage.app'),
- messagingSenderId:String(diskCfg.firebaseConfig.messagingSenderId||''),
+ messagingSenderId:String(diskCfg.firebaseConfig.messagingSenderId),
  appId:String(diskCfg.firebaseConfig.appId),
  ...(diskCfg.firebaseConfig.measurementId?{measurementId:String(diskCfg.firebaseConfig.measurementId)}:{})
 }:null
