@@ -1,10 +1,10 @@
 {
-  "currentVersion": "1.8.1",
-  "latestVersion": "1.8.1",
-  "minSupportedVersion": "1.8.1",
+  "currentVersion": "1.9.0",
+  "latestVersion": "1.9.0",
+  "minSupportedVersion": "1.9.0",
   "mandatory": true,
-  "title": "Puffy Panic — Role Wheel",
+  "title": "Puffy Panic — Open the Wings",
   "description": "Install the latest Puffy Panic build before joining a room.",
-  "releaseNotes": "Spin for your role, see the full vote tally and ejection, and play 15 unique missions on each refreshed map.",
+  "releaseNotes": "Explore five themed decks with 75 missions. Complete crew tasks to open new rooms and portal routes.",
   "updateUrl": "/"
 }

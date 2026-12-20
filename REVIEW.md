@@ -1,3 +1,11 @@
+# Puffy Panic 1.9.0
+
+Each player gets 15 missions on their map. Space Station retains the original challenges. The other four decks use independent puzzles with Undo and Reset, plus move validation in both transports. The maps include low-poly furnishings and themed mission markers.
+
+Each match starts with the hub and four rooms. Every two completed missions by living crew open two more rooms and their portals. Toy Factory opens fully at six completions and the other maps at eight. Fake tasks do not advance unlocks. The HUD shows the next threshold.
+
+Run npm run build for 24 checks, including 75 challenge solutions and route availability at each threshold. The Firebase client uses the existing progress counter. This release requires no new database paths.
+
 # Puffy Panic 1.8.1
 
 The eight-sector wheel follows the assigned role during the existing ten-second reveal. The meeting tally includes the ejected player, vote counts, voter chips, missed votes and an Imposter verdict. Only the last Imposter's removal grants a role-based crew win. Equal team sizes no longer end a match. The optional Jester, mission wins and timeout rules still apply.

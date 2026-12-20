@@ -167,7 +167,7 @@ test('Firebase-direct start deals 15 unique missions up to 10 players (15 spots)
  }
 })
 
-test('all 5 maps have distinct sizes, 15 unique mission spots each (75 total), kind 0..14 coverage, 10 portal seats, and BFS reachability',()=>{
+test('all 5 maps have distinct sizes, 15 unique mission spots each (75 total), kind 0..74 coverage, 10 portal seats, and BFS reachability',()=>{
  const c=deckContext()
  const srv={}
  vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps;this.portalTrip=portalTrip',srv)
@@ -206,12 +206,12 @@ test('all 5 maps have distinct sizes, 15 unique mission spots each (75 total), k
    if(!pad.links.length)continue
    const destPad=meta.pads.find(q=>q.id===pad.links[0])
    for(let seat=0;seat<10;seat++){
-    const trip=srv.portalTrip(m,{x:pad.x,z:pad.z,warpAt:-99999},destPad.id,10000,seat)
+    const trip=srv.portalTrip(m,{x:pad.x,z:pad.z,warpAt:-99999},destPad.id,10000,seat,8)
     assert(trip&&!c.solid(m,trip.x,trip.z),`${name} portal seat ${seat} to ${destPad.name} must be clear`)
    }
   }
  }
- assert.deepEqual([...seenKinds].sort((a,b)=>a-b),Array.from({length:15},(_,i)=>i),'All 15 mini-game kinds appear across maps')
+ assert.deepEqual([...seenKinds].sort((a,b)=>a-b),Array.from({length:75},(_,i)=>i),'All 75 mini-game kinds appear across maps')
 })
 
 test('kind 6 wave sync and kind 7 pipe flow mini-games verify strictly in both engines',()=>{
@@ -654,7 +654,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.8.1 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.9.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -837,7 +837,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.8.1')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.0')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1008,6 +1008,49 @@ test('graceful v1.6 RTDB rules fallback prevents PERMISSION_DENIED on login, roo
 
 
 
+test('each unlocked wing is reachable and offers enough tasks for the next doors',()=>{
+ const c=deckContext(),srv={}
+ vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps',srv)
+ for(const [m,[name,,w,h,spots,,{pads,costs}]] of c.maps.entries()){
+  assert.deepEqual({...srv.maps[m][6].costs},{...costs})
+  for(const p of [0,2,4,6,8]){
+   const open=pads.filter(q=>c.roomCost(m,q.id)<=p)
+   assert.equal(open.length,Math.min(5+p,pads.length))
+   const reached=new Set([0])
+   for(const id of reached){
+    const src=pads.find(q=>q.id===id)
+    for(const dest of src.links){
+     for(const e of [srv,c]){
+      const trip=e.portalTrip(m,src,dest,10000,0,p)
+      assert.equal(!!trip,c.roomCost(m,dest)<=p,name+' link '+id+' to '+dest+' at '+p)
+      if(trip){
+       assert.equal(c.zoneAt(m,trip),dest)
+       assert(!c.solid(m,trip.x,trip.z,.57,p))
+       reached.add(dest)
+      }
+     }
+    }
+   }
+   assert.equal(reached.size,open.length,name+' at '+p)
+   for(const q of pads)if(!reached.has(q.id))assert(c.solid(m,q.x,q.z,.57,p))
+   const queue=[[0,0],...open.map(q=>[Math.round(q.x*2)/2,Math.round(q.z*2)/2])],seen=new Set(),available=new Set()
+   for(const [x,z] of queue){
+    const key=x+','+z
+    if(seen.has(key))continue
+    seen.add(key)
+    if(Math.abs(x)>w||Math.abs(z)>h||c.solid(m,x,z,.57,p))continue
+    queue.push([x+.5,z],[x-.5,z],[x,z+.5],[x,z-.5])
+    const zone=c.zoneAt(m,{x,z})
+    spots.forEach((sp,i)=>{if(sp[6]===zone&&Math.hypot(x-sp[1],z-sp[2])<3)available.add(i)})
+   }
+   const ready=spots.map((_,i)=>i).filter(i=>c.missionCost(m,i)<=p)
+   assert(ready.length>=p+2,name+' insufficient missions at '+p)
+   for(const i of ready)assert(available.has(i),name+' unreachable '+spots[i][3]+' at '+p)
+  }
+ }
+})
+
+const solutions={"15":[0,3],"16":[0,0,1,2,2],"17":[1,0,2,1],"18":[0,1],"19":[0,1,4,5],"20":[0,0,0,2,1],"21":[0,1,0,2,0],"22":[1,2,0,0],"23":[0,0],"24":[0,0,0,0,1],"25":[1,2,5,4,3,6,7,8],"26":[0,1,0,1,0,1],"27":[0,1,1],"28":[0,1,4],"29":[0,1,2],"30":[0,0],"31":[0,2,1,2,0,2],"32":[0,1,3,5],"33":[0,1,0,1,1,1],"34":[0,0,1,1],"35":[0,0,0,1],"36":[0,0,0],"37":[0,2,3,0,2],"38":[2,4],"39":[3,5],"40":[1,4],"41":[1,0,0],"42":[0,0,0,1,0],"43":[0,0,1,2],"44":[0,0,1,0],"45":[1,1,1,2,1,0,1],"46":[0,1,2,1],"47":[0,2,0],"48":[0,1,2,3],"49":[0,1,0,1],"50":[0,0,2,0,1,2],"51":[0,2,1,2,1,2],"52":[0,0,1,0,1,0,1,1],"53":[1,2,1,2,1,2],"54":[2,2,1,2,2],"55":[0,1,2,1,0],"56":[0,1,0,1,1],"57":[0,1,0,2],"58":[0,2,4],"59":[0,1,2,2],"60":[1,0,1,0,1,0,1],"61":[0,1,2,2],"62":[0,0,1],"63":[0,1,2,1,3],"64":[0,0,1],"65":[0,1,2,3],"66":[0,1,0,1],"67":[0,1,2,3],"68":[0,1,0,0,1,1,1],"69":[0,0,1],"70":[0,1,0,1,0,1],"71":[0,0,1,1],"72":[1,1,0,1,0,0],"73":[0,0,1,2],"74":[0,0,0,1,0,0,1]}
 test('all 75 challenges are solvable, including conduits, and reject an incorrect answer',()=>{
  const client=deckContext(),server={}
  vm.runInNewContext(section('function pipePorts','const pipeSvg'),client)
@@ -1015,7 +1058,13 @@ test('all 75 challenges are solvable, including conduits, and reject an incorrec
  for(const engine of [client,server])for(let map=0;map<5;map++){
   for(let i=0;i<15;i++)for(const rand of [()=>0,n=>n-1]){
    const ch=engine.buildChallenge(map,i,0,rand)
-   assert.equal(ch.kind,i)
+   assert.equal(ch.kind,map*15+i)
+   if(map){
+    const seq=solutions[ch.kind]
+    assert(engine.verifyChallengeAnswer(ch,{seq}))
+    for(const bad of [seq.slice(0,-1),[99,...seq],[...seq,0]])assert(!engine.verifyChallengeAnswer(ch,{seq:bad}))
+    continue
+   }
    const answer={seq:ch.seq,locksDone:true,held:true,relayDone:true,pairsDone:true,purged:true,syncDone:true,pathDone:true}
    if(i===7)assert(client.pipeFlow(ch.layout,ch.layout.map(tile=>tile[1])).solved)
    if(i===8||i===14)assert.equal(new Set(ch.seq).size,ch.seq.length)

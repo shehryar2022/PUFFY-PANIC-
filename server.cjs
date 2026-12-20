@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.8.1',latestVersion:'1.8.1',minSupportedVersion:'1.8.1',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.9.0',latestVersion:'1.9.0',minSupportedVersion:'1.9.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -200,7 +200,17 @@ function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,link
   const px=z.px??z.cx,pz=z.pz??z.cz
   pads.push({id:z.id,number:z.number,name:z.name,cx:z.cx,cz:z.cz,x:px,z:pz,yaw:Math.atan2(-px,-pz),links:links[z.id]||[]})
  }
- return [name,accent,w,h,spots,walls,{pads,zones,doors,obstacles,voids,style,hubName,gates:[],screens:[]}]
+ // Each prefix is reachable from the hub without crossing a later wing.
+ const order=[
+  [1,4,8,9,2,3,5,7,6,10,11,12],
+  [2,4,7,1,3,5,9,11,6,12,8,10],
+  [2,3,6,1,4,7,5,8,9,10,11,12],
+  [1,6,7,2,3,4,5,8,9,11,10,12],
+  [2,4,7,1,3,5,6,8,9,10]
+ ][style]
+ const costs=Object.fromEntries(order.map((id,i)=>[id,Math.max(0,2*Math.floor((i-2)/2))]))
+ const gates=zones.filter(z=>costs[z.id]>0).map(z=>({...z,need:costs[z.id]}))
+ return [name,accent,w,h,spots,walls,{pads,zones,doors,obstacles,voids,style,hubName,gates,costs}]
 }
 function zoneAt(m,p){
  const map=maps[m];if(!map)return -1
@@ -216,8 +226,21 @@ function sameZone(m,a,b){
  const zone=zoneAt(m,a)
  return zone>=0&&zone===zoneAt(m,b)
 }
-function accessible(m,p){
- return zoneAt(m,p)>=0
+function cleared(st){return Math.max(0,st?.unlocked??st?.progress??0)}
+function roomCost(m,id){return maps[m][6].costs[id]||0}
+function accessible(m,p,progress=0){
+ const id=zoneAt(m,p)
+ return id>=0&&roomCost(m,id)<=progress
+}
+function missionCost(m,i){
+ const sp=maps[m][4][i]
+ return Math.max(roomCost(m,sp[6]),sp[5]<0?0:roomCost(m,maps[m][4][sp[5]][6]))
+}
+function sealed(m,x,z,pad,progress){
+ for(const g of maps[m][6].gates){
+  if(progress<g.need&&x>=g.x1-pad&&x<=g.x2+pad&&z>=g.z1-pad&&z<=g.z2+pad)return true
+ }
+ return false
 }
 function inSight(m,a,b,range){
  const x=a.x-b.x,z=a.z-b.z
@@ -232,13 +255,13 @@ function padAt(m,p,radius=2.1){
 function linked(from,to){
  return Boolean(from&&to&&from.id!==to.id&&Array.isArray(from.links)&&from.links.includes(to.id))
 }
-function portalTrip(m,p,to,t,seat=0){
+function portalTrip(m,p,to,t,seat=0,progress=0){
  const from=padAt(m,p,2.35),pad=Number.isInteger(to)&&maps[m]?.[6]?.pads?.find(q=>q.id===to)
- if(!from||!pad||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
+ if(!from||!pad||roomCost(m,from.id)>progress||roomCost(m,to)>progress||!linked(from,pad)||t<(p.warpAt||0)+portalCooldown||solid(m,pad.x,pad.z))return null
  for(let k=0;k<MAX_PLAYERS;k++){
   const angle=((seat+k)%MAX_PLAYERS)*Math.PI*2/MAX_PLAYERS
   const x=pad.x+1.24*Math.sin(angle),z=pad.z+1.24*Math.cos(angle)
-  if(!solid(m,x,z))return {x:+(x.toFixed(3)),z:+(z.toFixed(3)),yaw:+(Math.atan2(pad.cx-x,pad.cz-z).toFixed(3)),anim:'idle',mvAt:t,warpAt:t}
+  if(!solid(m,x,z,.57,progress)&&zoneAt(m,{x,z})===to)return {x:+(x.toFixed(3)),z:+(z.toFixed(3)),yaw:+(Math.atan2(pad.cx-x,pad.cz-z).toFixed(3)),anim:'idle',mvAt:t,warpAt:t}
  }
  return {x:+(pad.x.toFixed(3)),z:+(pad.z.toFixed(3)),yaw:+pad.yaw.toFixed(3),anim:'idle',mvAt:t,warpAt:t}
 }
@@ -373,21 +396,21 @@ const maps=[
   ],
   links:{0:[2,4,7,11],1:[0,2,4],2:[0,1,3],3:[2,6],4:[1,5,9],5:[0,4],6:[3,7],7:[0,6,12],8:[9,10],9:[4,8,10],10:[8,9,11],11:[0,10,12],12:[7,11]},
   spots:[
-   ["Dining Hall", -4.8, -17.8, "Align Haunted Candlesticks", 0, -1, 2, "Watch candle flicker order and light them back"],
-   ["Kitchen", -21.6, -18.2, "Brew Midnight Potion", 1, -1, 1, "Adjust cauldron dials to target runes and hold boil"],
-   ["Gallery", 21.8, -11.5, "Restore Painted Frames", 2, -1, 6, "Wire hidden sconces and light gallery switches"],
-   ["Library", -16.2, -3.6, "Deliver Dusty Grimoire", 3, 0, 4, "Seal the shipment and carry it to Dining Hall"],
-   ["Study & Manor", 14.5, 23.4, "Inspect Occult Ledger", 4, -1, 12, "Match inked sigils and record witness note"],
-   ["Basement", -21.5, 19.2, "Light Furnace Pilot", 5, -1, 10, "Purge ash embers quickly and ignite boiler"],
-   ["Secret Passage", -22.2, 2.8, "Slide Bookcase Latch", 6, -1, 9, "Align three counterweight frequencies inside hidden wall"],
-   ["Chapel", 12.8, -20.8, "Channel Bell Rope", 7, -1, 3, "Align stone belfry conduits from altar to spire"],
-   ["Library", -22.2, -12.5, "Sort Forbidden Tomes", 8, -1, 4, "Sort Forbidden Tomes in Library"],
-   ["Parlor", -12.2, -3.2, "Wind Grandfather Clock", 9, -1, 5, "Wind Grandfather Clock in Parlor"],
-   ["Crypt", 8.8, 23.4, "Trace Bone Sigils", 10, -1, 11, "Trace Bone Sigils in Crypt"],
-   ["Attic Stairs", -11.8, 13.5, "Pry Open Cedar Trunk", 11, -1, 8, "Pry Open Cedar Trunk in Attic Stairs"],
-   ["Portrait Hall", 21.6, 6.4, "Calm Moving Eyes", 12, -1, 7, "Calm Moving Eyes in Portrait Hall"],
-   ["Crypt", -0.8, 23.2, "Unlock Marble Tomb", 13, -1, 11, "Unlock Marble Tomb in Crypt"],
-   ["Attic Stairs", -11.2, 8.4, "Dust Cobweb Rafters", 14, -1, 8, "Dust Cobweb Rafters in Attic Stairs"]
+   ["Dining Hall", -4.8, -17.8, "Light Haunted Candles", 15, -1, 2, "Light Haunted Candles · Dining Hall"],
+   ["Kitchen", -21.6, -18.2, "Brew Midnight Potion", 16, -1, 1, "Brew Midnight Potion · Kitchen"],
+   ["Gallery", 21.8, -11.5, "Restore Painted Frames", 17, -1, 6, "Restore Painted Frames · Gallery"],
+   ["Library", -16.2, -3.6, "Break the Grimoire Seal", 18, -1, 4, "Break the Grimoire Seal · Library"],
+   ["Study & Manor", 14.5, 23.4, "Inspect Occult Ledger", 19, -1, 12, "Inspect Occult Ledger · Study & Manor"],
+   ["Basement", -21.5, 19.2, "Light Furnace Pilot", 20, -1, 10, "Light Furnace Pilot · Basement"],
+   ["Secret Passage", -22.2, 2.8, "Slide Bookcase Latch", 21, -1, 9, "Slide Bookcase Latch · Secret Passage"],
+   ["Chapel", 12.8, -20.8, "Ring the Chapel Bells", 22, -1, 3, "Ring the Chapel Bells · Chapel"],
+   ["Library", -22.2, -12.5, "Sort Forbidden Tomes", 23, -1, 4, "Sort Forbidden Tomes · Library"],
+   ["Parlor", -12.2, -3.2, "Wind Grandfather Clock", 24, -1, 5, "Wind Grandfather Clock · Parlor"],
+   ["Crypt", 8.8, 23.4, "Trace Bone Sigils", 25, -1, 11, "Trace Bone Sigils · Crypt"],
+   ["Attic Stairs", -11.8, 13.5, "Pry Open Cedar Trunk", 26, -1, 8, "Pry Open Cedar Trunk · Attic Stairs"],
+   ["Portrait Hall", 21.6, 6.4, "Calm Moving Eyes", 27, -1, 7, "Calm Moving Eyes · Portrait Hall"],
+   ["Crypt", -0.8, 23.2, "Unlock Marble Tomb", 28, -1, 11, "Unlock Marble Tomb · Crypt"],
+   ["Attic Stairs", -11.2, 8.4, "Dust Cobweb Rafters", 29, -1, 8, "Dust Cobweb Rafters · Attic Stairs"]
   ]
  }),
 
@@ -443,21 +466,21 @@ const maps=[
   ],
   links:{0:[2,3,6,7],1:[2,5,9],2:[0,1,3],3:[0,2,4],4:[3,8,12],5:[1,6,9],6:[0,5,10],7:[0,8,11],8:[4,7,12],9:[1,5,10],10:[6,9,11],11:[7,10,12],12:[4,8,11]},
   spots:[
-   ["Specimen Chamber", -11.2, 17.6, "Stabilize Pod Zero", 0, -1, 10, "Repeat containment chime and lock magnetic seal"],
-   ["Chemical Lab", -24.2, -17.5, "Blend Volatile Reagents", 1, -1, 1, "Adjust beaker valves to target mix and stabilize"],
-   ["Computer Lab", 1.8, -17.8, "Patch Kernel Matrix", 2, -1, 3, "Connect data ports and flip diagnostic relays"],
-   ["Bio-Greenhouse", 15.8, -17.6, "Deliver Seed Pod", 3, 13, 4, "Seal the shipment and carry it to Incubator Vault"],
-   ["Microscope Bay", -3.6, -17.6, "Inspect Slide Array", 4, -1, 2, "Pair stained tissue cells and log specimen ID"],
-   ["Generator Core", 16.8, 17.6, "Vent Arc Overload", 5, -1, 12, "Tap arc surges rapidly and discharge capacitor"],
-   ["Scanner Room", -19.2, 3.0, "Align MRI Harmonics", 6, -1, 5, "Match magnetic resonance waves inside green bands"],
-   ["Centrifuge Bay", -11.4, 3.0, "Route Vacuum Manifold", 7, -1, 6, "Connect centrifuge suction manifolds and seal chamber"],
-   ["Medical Lab", 10, -2.5, "Read Vital Telemetry", 8, -1, 7, "Read Vital Telemetry in Medical Lab"],
-   ["Centrifuge Bay", -9.5, -2.5, "Spin Tube Array", 9, -1, 6, "Spin Tube Array in Centrifuge Bay"],
-   ["Specimen Chamber", -3.0, 17.6, "Log Mutated Strain", 10, -1, 10, "Log Mutated Strain in Specimen Chamber"],
-   ["Freezer Vault", -24.2, 17.5, "Cool Cryo Samples", 11, -1, 9, "Cool Cryo Samples in Freezer Vault"],
-   ["Air Filter", 17.5, -2.5, "Flush Bio-Vents", 12, -1, 8, "Flush Bio-Vents in Air Filter"],
-   ["Incubator Vault", 3.2, 17.6, "Warm Culture Trays", 13, -1, 11, "Warm Culture Trays in Incubator Vault"],
-   ["Incubator Vault", 11.8, 11.8, "Check Embryo Culture", 14, -1, 11, "Check Embryo Culture in Incubator Vault"]
+   ["Specimen Chamber", -11.2, 17.6, "Stabilize Pod Zero", 30, -1, 10, "Stabilize Pod Zero · Specimen Chamber"],
+   ["Chemical Lab", -24.2, -17.5, "Blend Volatile Reagents", 31, -1, 1, "Blend Volatile Reagents · Chemical Lab"],
+   ["Computer Lab", 1.8, -17.8, "Patch Kernel Matrix", 32, -1, 3, "Patch Kernel Matrix · Computer Lab"],
+   ["Bio-Greenhouse", 15.8, -17.6, "Germinate Seed Pod", 33, -1, 4, "Germinate Seed Pod · Bio-Greenhouse"],
+   ["Microscope Bay", -3.6, -17.6, "Inspect Slide Array", 34, -1, 2, "Inspect Slide Array · Microscope Bay"],
+   ["Generator Core", 16.8, 17.6, "Vent Arc Overload", 35, -1, 12, "Vent Arc Overload · Generator Core"],
+   ["Scanner Room", -19.2, 3.0, "Align MRI Harmonics", 36, -1, 5, "Align MRI Harmonics · Scanner Room"],
+   ["Centrifuge Bay", -11.4, 3.0, "Route Vacuum Manifold", 37, -1, 6, "Route Vacuum Manifold · Centrifuge Bay"],
+   ["Medical Lab", 10, -2.5, "Read Vital Telemetry", 38, -1, 7, "Read Vital Telemetry · Medical Lab"],
+   ["Centrifuge Bay", -9.5, -2.5, "Spin Tube Array", 39, -1, 6, "Spin Tube Array · Centrifuge Bay"],
+   ["Specimen Chamber", -3.0, 17.6, "Log Mutated Strain", 40, -1, 10, "Log Mutated Strain · Specimen Chamber"],
+   ["Freezer Vault", -24.2, 17.5, "Cool Cryo Samples", 41, -1, 9, "Cool Cryo Samples · Freezer Vault"],
+   ["Air Filter", 17.5, -2.5, "Flush Bio-Vents", 42, -1, 8, "Flush Bio-Vents · Air Filter"],
+   ["Incubator Vault", 3.2, 17.6, "Warm Culture Trays", 43, -1, 11, "Warm Culture Trays · Incubator Vault"],
+   ["Incubator Vault", 11.8, 11.8, "Check Embryo Culture", 44, -1, 11, "Check Embryo Culture · Incubator Vault"]
   ]
  }),
 
@@ -516,21 +539,21 @@ const maps=[
   ],
   links:{0:[1,6,7,11],1:[0,2,3],2:[1,4],3:[1,5],4:[2,6],5:[3,7],6:[0,4,8],7:[0,5,9],8:[6,10],9:[7,12],10:[8,11],11:[0,10,12],12:[9,11]},
   spots:[
-   ["Radio Room", -16.2, 12.8, "Log Morse Dispatch", 0, -1, 3, "Repeat marine distress tone sequence into radio"],
-   ["Galley Kitchen", 12.4, -15.6, "Check Pantry Fridge", 1, -1, 8, "Adjust 4 freezer thermostats and seal door"],
-   ["Water Pump", 22.4, 6.2, "Wire Pump Relays", 2, -1, 11, "Patch bilge switch wires and toggle pump breakers"],
-   ["Galley Kitchen", 18.8, -15.2, "Deliver Gourmet Dish", 3, 10, 8, "Seal the shipment and carry it to Dining Hall"],
-   ["VIP Cabins", -11.5, -15.6, "Check Boarding Passes", 4, -1, 4, "Match suite keycard pairs and enter cabin code"],
-   ["Propeller Deck", 27.2, 14.8, "Clear Intake Grate", 5, -1, 12, "Clear kelp clogs quickly and restart stern prop"],
-   ["Radar Deck", -16.2, -12.8, "Sync Doppler Sweep", 6, -1, 2, "Match three coastal radar pulse frequencies"],
-   ["Swimming Pool", 3.2, -7.8, "Route Pool Circulation", 7, -1, 6, "Rotate deck filter conduits from skimmer to pump"],
-   ["Lifeboats", 11.8, 7.2, "Inventory Rations", 8, -1, 9, "Inventory Rations in Lifeboats"],
-   ["Control Bridge", -27.5, -6.2, "Plot Ocean Heading", 9, -1, 1, "Plot Ocean Heading in Control Bridge"],
-   ["Dining Hall", -1.2, 15.4, "Plate Captain Dessert", 10, -1, 7, "Plate Captain Dessert in Dining Hall"],
-   ["Engine Room", 27.2, -14.8, "Prime Steam Turbines", 11, -1, 10, "Prime Steam Turbines in Engine Room"],
-   ["Lifeboats", 12.4, 15.6, "Load Flare Packs", 12, -1, 9, "Load Flare Packs in Lifeboats"],
-   ["Lounge", -11.8, 15.4, "Tune Grand Piano", 13, -1, 5, "Tune Grand Piano in Lounge"],
-   ["Lifeboats", 18.8, 15.4, "Check Davit Winches", 14, -1, 9, "Check Davit Winches in Lifeboats"]
+   ["Radio Room", -16.2, 12.8, "Log Morse Dispatch", 45, -1, 3, "Log Morse Dispatch · Radio Room"],
+   ["Galley Kitchen", 12.4, -15.6, "Check Pantry Fridge", 46, -1, 8, "Check Pantry Fridge · Galley Kitchen"],
+   ["Water Pump", 22.4, 6.2, "Wire Pump Relays", 47, -1, 11, "Wire Pump Relays · Water Pump"],
+   ["Galley Kitchen", 18.8, -15.2, "Dress the Main Course", 48, -1, 8, "Dress the Main Course · Galley Kitchen"],
+   ["VIP Cabins", -11.5, -15.6, "Check Boarding Passes", 49, -1, 4, "Check Boarding Passes · VIP Cabins"],
+   ["Propeller Deck", 27.2, 14.8, "Clear Intake Grate", 50, -1, 12, "Clear Intake Grate · Propeller Deck"],
+   ["Radar Deck", -16.2, -12.8, "Sync Doppler Sweep", 51, -1, 2, "Sync Doppler Sweep · Radar Deck"],
+   ["Swimming Pool", 3.2, -7.8, "Route Pool Circulation", 52, -1, 6, "Route Pool Circulation · Swimming Pool"],
+   ["Lifeboats", 11.8, 7.2, "Inventory Rations", 53, -1, 9, "Inventory Rations · Lifeboats"],
+   ["Control Bridge", -27.5, -6.2, "Plot Ocean Heading", 54, -1, 1, "Plot Ocean Heading · Control Bridge"],
+   ["Dining Hall", -1.2, 15.4, "Plate Captain Dessert", 55, -1, 7, "Plate Captain Dessert · Dining Hall"],
+   ["Engine Room", 27.2, -14.8, "Prime Steam Turbines", 56, -1, 10, "Prime Steam Turbines · Engine Room"],
+   ["Lifeboats", 12.4, 15.6, "Load Flare Packs", 57, -1, 9, "Load Flare Packs · Lifeboats"],
+   ["Lounge", -11.8, 15.4, "Tune Grand Piano", 58, -1, 5, "Tune Grand Piano · Lounge"],
+   ["Lifeboats", 18.8, 15.4, "Check Davit Winches", 59, -1, 9, "Check Davit Winches · Lifeboats"]
   ]
  }),
 
@@ -585,21 +608,21 @@ const maps=[
   ],
   links:{0:[2,4,7,10],1:[0,2,10],2:[1,3,0],3:[2,4],4:[0,3,5],5:[4,6],6:[5,7],7:[0,6,8],8:[7,9],9:[8,10],10:[0,1,9]},
   spots:[
-   ["Control Centre", -22.2, -22.2, "Boot Factory Console", 0, -1, 1, "Repeat chime sequence to wake assembly robots"],
-   ["Paint Shop", -6.2, -22.4, "Mix Pastel Glazes", 1, -1, 2, "Calibrate 4 pigment sliders and hold vat blend"],
-   ["Storage Warehouse", -4.2, 22.8, "Wire Forklift Charger", 2, -1, 8, "Connect charger leads and toggle warehouse breakers"],
-   ["Stuffing Bay", 22.2, 11.2, "Deliver Ribbon Box", 3, 13, 5, "Seal the shipment and carry it to Packaging Room"],
-   ["Storage Warehouse", -6.4, 17.4, "Pair Plush Stock", 4, -1, 8, "Match boxed plushie tags and log shelf inventory"],
-   ["Production Floor", -17.8, 1.2, "Clear Jammed Gears", 5, -1, 10, "Tap snagged ribbon scraps rapidly off main spool"],
-   ["Workshop", 17.4, -5.4, "Sync Music Box Reed", 6, -1, 4, "Match three music-box chime bands cleanly"],
-   ["Mold Press", 17.2, -17.8, "Route Steam Press Line", 7, -1, 3, "Connect cast-iron steam conduits to mold cavity"],
-   ["Storage Warehouse", -22.4, 18.2, "Index Crate Shelves", 8, -1, 8, "Index Crate Shelves in Storage Warehouse"],
-   ["Workshop", 22.2, -3.2, "Calibrate Spring Gears", 9, -1, 4, "Calibrate Spring Gears in Workshop"],
-   ["Quality Lab", -22.2, 13.4, "Inspect Stitch Seams", 10, -1, 9, "Inspect Stitch Seams in Quality Lab"],
-   ["Stuffing Bay", 22.2, 3.4, "Fill Cloud Plushies", 11, -1, 5, "Fill Cloud Plushies in Stuffing Bay"],
-   ["Dispatch Dock", 22.4, 16.4, "Scan Parcel Barcodes", 12, -1, 6, "Scan Parcel Barcodes in Dispatch Dock"],
-   ["Packaging Room", 1.2, 22.4, "Fold Gift Cartons", 13, -1, 7, "Fold Gift Cartons in Packaging Room"],
-   ["Quality Lab", -22.2, 6.4, "Test Bounce Springs", 14, -1, 9, "Test Bounce Springs in Quality Lab"]
+   ["Control Centre", -22.2, -22.2, "Boot Factory Console", 60, -1, 1, "Boot Factory Console · Control Centre"],
+   ["Paint Shop", -6.2, -22.4, "Mix Pastel Glazes", 61, -1, 2, "Mix Pastel Glazes · Paint Shop"],
+   ["Storage Warehouse", -4.2, 22.8, "Wire Forklift Charger", 62, -1, 8, "Wire Forklift Charger · Storage Warehouse"],
+   ["Stuffing Bay", 22.2, 11.2, "Tie a Ribbon Bow", 63, -1, 5, "Tie a Ribbon Bow · Stuffing Bay"],
+   ["Storage Warehouse", -6.4, 17.4, "Pair Plush Stock", 64, -1, 8, "Pair Plush Stock · Storage Warehouse"],
+   ["Production Floor", -17.8, 1.2, "Clear Jammed Gears", 65, -1, 10, "Clear Jammed Gears · Production Floor"],
+   ["Workshop", 17.4, -5.4, "Sync Music Box Reed", 66, -1, 4, "Sync Music Box Reed · Workshop"],
+   ["Mold Press", 17.2, -17.8, "Clamp the Steam Mold", 67, -1, 3, "Clamp the Steam Mold · Mold Press"],
+   ["Storage Warehouse", -22.4, 18.2, "Index Crate Shelves", 68, -1, 8, "Index Crate Shelves · Storage Warehouse"],
+   ["Workshop", 22.2, -3.2, "Calibrate Spring Gears", 69, -1, 4, "Calibrate Spring Gears · Workshop"],
+   ["Quality Lab", -22.2, 13.4, "Inspect Stitch Seams", 70, -1, 9, "Inspect Stitch Seams · Quality Lab"],
+   ["Stuffing Bay", 22.2, 3.4, "Fill Cloud Plushies", 71, -1, 5, "Fill Cloud Plushies · Stuffing Bay"],
+   ["Dispatch Dock", 22.4, 16.4, "Scan Parcel Barcodes", 72, -1, 6, "Scan Parcel Barcodes · Dispatch Dock"],
+   ["Packaging Room", 1.2, 22.4, "Fold Gift Cartons", 73, -1, 7, "Fold Gift Cartons · Packaging Room"],
+   ["Quality Lab", -22.2, 6.4, "Test Bounce Springs", 74, -1, 9, "Test Bounce Springs · Quality Lab"]
   ]
  })
 ]
@@ -608,7 +631,8 @@ const closet={species:['Bunny','Panda','Cat','Bear','Duck','Sheep'],color:colors
 const basic=Object.fromEntries(Object.keys(closet).map(k=>[k,0]));
 function need(k,i){return ['hat','glasses','accessory','outfit'].includes(k)&&i>=3?i-1:1}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function solid(m,x,z,pad=.57){
+function solid(m,x,z,pad=.57,progress=Infinity){
+ if(Number.isFinite(progress)&&sealed(m,x,z,pad,progress))return true
  const map=maps[m];if(!map)return false
  const [,,w,h,spots,walls,meta]=map
  if(Math.abs(x)>w-pad||Math.abs(z)>h-pad)return true
@@ -627,19 +651,19 @@ function sightBlocked(m,x,z){
  for(const [ox,oz,ow,od,oh] of meta.obstacles)if(oh>=2.2&&Math.abs(x-ox)<ow/2&&Math.abs(z-oz)<od/2)return true
  return false
 }
-function clearLine(m,a,b,pad=.57){
+function clearLine(m,a,b,pad=.57,progress=Infinity){
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)
  const n=Math.max(1,Math.ceil(d*6))
  for(let i=1;i<=n;i++){
   const f=i/n,x=a.x+dx*f,z=a.z+dz*f
-  if(pad>0?solid(m,x,z,pad):sightBlocked(m,x,z))return false
+  if(pad>0?solid(m,x,z,pad,progress):sightBlocked(m,x,z))return false
  }
  return true
 }
-function clearMove(m,a,b){
- if(clearLine(m,a,b,.555))return true
- if(clearLine(m,a,{x:b.x,z:a.z},.555)&&clearLine(m,{x:b.x,z:a.z},b,.555))return true
- if(clearLine(m,a,{x:a.x,z:b.z},.555)&&clearLine(m,{x:a.x,z:b.z},b,.555))return true
+function clearMove(m,a,b,progress=0){
+ if(clearLine(m,a,b,.555,progress))return true
+ if(clearLine(m,a,{x:b.x,z:a.z},.555,progress)&&clearLine(m,{x:b.x,z:a.z},b,.555,progress))return true
+ if(clearLine(m,a,{x:a.x,z:b.z},.555,progress)&&clearLine(m,{x:a.x,z:b.z},b,.555,progress))return true
  return false
 }
 function dealMissions(m,uids,randFn){
@@ -650,10 +674,285 @@ function dealMissions(m,uids,randFn){
  }
  return Object.fromEntries(uids.map((uid,i)=>[uid,deck.slice(i).concat(deck.slice(0,i))]))
 }
+// A board is derived solely from its move log. Both transports replay the same
+// moves, including disabled choices, before crediting a finished station.
+function workshop(kind,h){
+ const n=h.length,last=h[n-1],count=i=>h.filter(k=>k===i).length
+ const sum=weights=>h.reduce((v,k)=>v+weights[k],0)
+ const limit=({19:4,22:4,28:3,29:3,35:4,38:2,39:2,40:2,44:4,45:7,46:4,49:4,55:5,57:4,58:3,61:4,63:5,72:6})[kind]||32
+ const show=(goal,status,keys,won,columns=2)=>({goal,status,keys:n>=limit&&!won?keys.map(()=>''):keys,won,columns})
+ const flip=(masks,init=0)=>h.reduce((v,k)=>v^masks[k],init)
+ const chips=(bits,len,a,b)=>Array.from({length:len},(_,i)=>bits&(1<<i)?a:b)
+ const grid=(size,fn)=>Array.from({length:size},(_,j)=>fn(j))
+ const path=route=>h.every((k,i)=>route[i]===k)&&n===route.length
+ const [a,b,c]=[count(0),count(1),count(2)]
+ switch(kind){
+  // Mansion — haunted objects, each with its own curse.
+  case 15:{
+   const lit=flip([3,7,14,12],0)
+   return show('Light every candle. A flame also toggles its neighbors.','Banquet candles',chips(lit,4,'🔥','🕯'),lit===15,4)
+  }
+  case 16:{
+   const heat=a+2*b-c
+   return show('Brew two herbs and one moonstone. Stir to cool the potion to 2.','Herbs '+a+' / 2 · Stone '+b+' / 1 · Heat '+heat,[a<2?'🌿 Herb +1':'',b<1?'🌙 Stone +2':'',heat>0?'Stir −1':''],a===2&&b===1&&heat===2,3)
+  }
+  case 17:{
+   const row=h.reduce((r,k)=>{[r[k],r[k+1]]=[r[k+1],r[k]];return r},['Dusk','Night','Dawn','Noon'])
+   return show('Restore the day from dawn to night. Swap neighboring paintings.',row.join('  ›  '),['1 ↔ 2','2 ↔ 3','3 ↔ 4'],row.join('')==='DawnNoonDuskNight',3)
+  }
+  case 18:{
+   const seals=flip([5,3,9,10])
+   return show('Break the two inner seals. Leave the outer wax intact.',chips(seals,4,'○','🔒').join('  '),['Claw 1+3','Fang 2+3','Wing 1+4','Eye 2+4'],seals===6&&n>=1)
+  }
+  case 19:{
+   const ledger=[13,31,17,29,31,13]
+   const suspects=h.map(k=>ledger[k])
+   return show('Strike both entries of each duplicated debt.',suspects.join(' · ')||'Pick four debts',ledger.map((v,j)=>h.includes(j)?'':'£'+v),n===4&&suspects.every(v=>v===13||v===31),3)
+  }
+  case 20:{
+   const lit=h.indexOf(2),air=a-b
+   return show('Open the draft to 3, spark the pilot, then close one notch.',(lit<0?'Cold':'Burning')+' · Draft '+air,[lit<0?'Open +1':'',air?'Close −1':'',air===3&&lit<0?'Spark':''],lit>=0&&air===2,3)
+  }
+  case 21:{
+   const slot=sum([2,-1,0]),bolt=h.includes(2)
+   return show('Move the shelf to slot 3, lift the latch, then slide to 5.',grid(6,j=>j===slot?'📚':j===3?'⚿':'·').join('   '),[slot<=(bolt?3:1)?'Slide +2':'',slot>0?'Back −1':'',slot===3&&!bolt?'Lift latch':''],slot===5&&bolt,3)
+  }
+  case 22:{
+   const sound=h.map(k=>['♩','♫','—'][k]).join(' ')
+   return show('Ring the chapel call. Long, rest, short, short.',sound||'♫   —   ♩   ♩',['♩ Short','♫ Long','— Rest'],path([1,2,0,0]),3)
+  }
+  case 23:{
+   const stack=h.reduce((r,k)=>k===0?[...r.slice(1),r[0]]:[...r].reverse(),['Fog','Ice','Ash','Bat'])
+   return show('Stack the titles A–Z by cycling or reversing the shelf.',stack.join(' · '),['First to last','Reverse'],stack.join('')==='AshBatFogIce')
+  }
+  case 24:{
+   const hour=(5+a+3*b)%12,minute=a*15%60
+   return show('Turn back the curse at exactly midnight. The small key advances both hands.',(hour||12)+':'+String(minute).padStart(2,'0'),['+1 h 15 min','+3 hours'],!hour&&!minute)
+  }
+  case 25:{
+   const pos=last??0
+   return show('Trace the bone trail from the top left. Visit all nine tiles once, never diagonally.',(n+1)+' / 9 bones',grid(9,j=>j===pos?'':j===0||h.includes(j)?'':Math.abs(j%3-pos%3)+Math.abs(Math.floor(j/3)-Math.floor(pos/3))===1?'✧':''),n===8,3)
+  }
+  case 26:{
+   const gap=a+b
+   return show('Pry both hinges evenly to 3. A side may lead by one notch.','Left '+a+'   ◈   Right '+b,[a<=b?'Left wedge':'',b<=a?'Right wedge':''],gap===6)
+  }
+  case 27:{
+   const gaze=[(1+a+b)%3,(2+b+c)%3,(a+c)%3]
+   return show('Make all three portraits look forward. Each whisper turns two heads.',gaze.map(v=>['←','●','→'][v]).join('       '),['Left + right','Left + middle','Middle + right'],gaze.every(v=>v===1),3)
+  }
+  case 28:{
+   const plates=[2,3,5,7,9]
+   return show('Weigh down the tomb with three tablets totaling 14.',sum(plates)+' / 14 · '+n+' tablets',plates.map((w,j)=>h.includes(j)?'':w+' kg'),n===3&&sum(plates)===14,3)
+  }
+  case 29:{
+   const dust=h.reduce((v,k)=>v&~[7,56,448,73,146,292][k],341)
+   return show('Sweep the five webs in three strokes.',chips(dust,9,'✳','·').map((v,j)=>v+(j%3===2?'\n':'   ')).join(''),['Top','Middle','Bottom','Left','Center','Right'],!dust&&n<=3,3)
+  }
+  // Laboratory — instrument readings and experiments.
+  case 30:{
+   const p=14-3*a+b,t=2+a-b
+   return show('Stabilize pressure at 8 and temperature at 4.','Pressure '+p+' · Temp '+t,['Bleed −3 / +1','Chill +1 / −1'],p===8&&t===4)
+  }
+  case 31:{
+   const [x,y]=h.reduce(([x,y],k)=>k===0?[5,y]:k===1?[x,0]:[x-Math.min(x,3-y),Math.min(3,x+y)],[0,0])
+   return show('Measure 4 ml in flask A using a 3 ml flask B.','A '+x+' / 5 ml   ·   B '+y+' / 3 ml',['Fill A','Empty B','Pour A → B'],x===4,3)
+  }
+  case 32:{
+   const bins=[1,2,4,8,16,32],value=flip(bins)
+   return show('Repair the register. Set its decimal output to 43.',value+' / 43',bins.map(bit=>(value&bit?'ON ':'OFF ')+bit),value===43,3)
+  }
+  case 33:{
+   const growth=h.reduce(([water,leaves],k)=>k===0?[water+2,leaves]:[water-1,leaves+1],[0,0])
+   return show('Grow four leaves. Each light cycle consumes one drop.','💧 '+growth[0]+'   🌱 '+growth[1]+' / 4',[growth[0]<2?'Mist +2':'',growth[0]?'Light cycle':''],growth[1]===4)
+  }
+  case 34:{
+   const mag=[1,2,4][a%3],focus=1+b-c
+   return show('Find the sharp image at 4× and focal depth 3.',mag+'×   '+(focus===3?'◉':'◎')+'   Depth '+focus,['Lens','Depth +','Depth −'],mag===4&&focus===3,3)
+  }
+  case 35:{
+   const charge=h.reduce((v,k)=>k===0?Math.floor(v/2):v-3,29)
+   return show('Ground the coil at exactly 0 in four pulses or fewer. Halves round down.',charge+' kV · '+n+' / 4',['Split ÷2','Vent −3'],charge===0&&n<=4)
+  }
+  case 36:{
+   const phase=(a*2+5*b)%9
+   return show('Shift the scan peak onto sample 6. Pulses wrap at 9.',grid(9,j=>j===phase?'▲':j===6?'◇':'·').join('  '),['Short +2','Long +5'],phase===6)
+  }
+  case 37:{
+   const ports=flip([1,2,4]),vac=h.includes(3)
+   return show('Isolate B. Evacuate A and C together, then seal all three.',vac?'Vacuum held':'Awaiting vacuum',[...chips(ports,3,'Open','Shut').map((v,j)=>'ABC'[j]+' '+v),ports===5&&!vac?'Evacuate':''],vac&&ports===0)
+  }
+  case 38:{
+   const rates=[68,74,114,82,49,90]
+   return show('Flag readings outside 60–100 bpm.',n+' alarms marked',rates.map((v,j)=>h.includes(j)?'':v+' bpm'),n===2&&h.includes(2)&&h.includes(4),3)
+  }
+  case 39:{
+   const occupied=[0,2,...h]
+   return show('Slots 1 and 3 are filled. Load their opposites on the six-slot rotor.',occupied.length+' / 4 loaded',grid(6,j=>occupied.includes(j)?'':'Slot '+(j+1)),n===2&&h.includes(3)&&h.includes(5),3)
+  }
+  case 40:{
+   const base='GATTAC',mutant='GCTTGC'
+   return show('Mark the two changed letters.',base.split('').join('   ')+'  reference',grid(6,j=>h.includes(j)?'':mutant[j]+' · '+(j+1)),n===2&&h.includes(1)&&h.includes(4),3)
+  }
+  case 41:{
+   const temp=h.reduce((v,k)=>k===0?v-8:-v,6)
+   return show('Reach −22°C. Each coolant capsule lowers the chamber by 8°C.',temp+' °C',['Cool −8','Invert sign'],temp===-22)
+  }
+  case 42:{
+   const filter=h.reduce((v,k)=>k===0?v-2:v*2,7)
+   return show('Remove particles in pairs. Duplicate the final odd particle to catch it.',filter+' particles',[filter>1?'Filter pair':'',!b?'Duplicate':''],filter===0&&b===1)
+  }
+  case 43:{
+   const trays=[a+b,b+c,c+a]
+   return show('Warm trays A, B, C to 3, 2, 3 heat units.',trays.join('    ·    '),['A+C','A+B','B+C'],trays.join()==='3,2,3',3)
+  }
+  case 44:{
+   const cells=h.reduce((v,k)=>k===0?v*2:v+1,1)
+   return show('Grow 10 cells in four cycles.',cells+' cells · '+n+' / 4',['Divide ×2','Seed +1'],cells===10&&n<=4)
+  }
+  // Cruise ship — chart work, passenger service and deck operations.
+  case 45:{
+   const signal=h.map(k=>['•','—',' / '][k]).join('')
+   return show('Transmit OK in Morse. O = ——— and K = —•—. Separate the letters.',signal||'Radio ready',['Dot •','Dash —','Letter gap'],signal==='——— / —•—',3)
+  }
+  case 46:{
+   const stock=['Fish','Cream','Fruit','Juice']
+   const bins=['Ice','Chill','Cool']
+   return show('Ice the fish, chill dairy and drinks, and keep fruit cool.',stock[n]||'Pantry sorted',bins,path([0,1,2,1]),3)
+  }
+  case 47:{
+   const circuit=h.reduce((v,k)=>k===2?v.slice().reverse():v.map((x,j)=>j===k?1-x:x),[0,0])
+   return show('Start the port pump, cross the leads, then power both. The starboard fuse is missing.',circuit.map(x=>x?'⚡':'○').join('       '),['Port fuse','', 'Cross leads'],circuit.every(Boolean),3)
+  }
+  case 48:{
+   const dish=['Rice','Fish','Herb','Lemon']
+   return show('Build a rice base, lay the fish on top, then add both garnishes.',h.map(k=>dish[k]).join(' + ')||'Empty plate',dish.map((v,j)=>h.includes(j)||j>n&&n<2?'':v),n===4)
+  }
+  case 49:{
+   const passes=['B-14 · Aft','A-14 · Bow','B-12 · Aft','A-12 · Aft']
+   return show('Board deck B, aft cabins only. Reject the others.',passes[n]||'Manifest closed',['Board','Reject'],path([0,1,0,1]))
+  }
+  case 50:{
+   const grate=h.reduce((r,k)=>r.map((v,j)=>j===k?v-1:v),[3,1,2])
+   return show('Clear seaweed from the tallest pile first to prevent a backflow.',grate.map(x=>'≋'.repeat(x)||'✓').join('     '),grate.map((v,j)=>v&&v===Math.max(...grate)?'Rake '+(j+1):''),grate.every(x=>!x),3)
+  }
+  case 51:{
+   const angle=(a+3*b)%8,found=h.reduce(([p,f],k)=>k===2?[p,f|(1<<p)]:[(p+(k?3:1))%8,f],[0,0])[1]
+   return show('Record echoes NE, S and NW. The scanner turns clockwise.', ['N','NE','E','SE','S','SW','W','NW'][angle]+' · '+c+' echoes',['+45°','+135°',[1,4,7].includes(angle)&&!(found&(1<<angle))?'Record':''],found===146,3)
+  }
+  case 52:{
+   const [pool,tank]=h.reduce(([x,y],k)=>k===0?[x-1,y+1]:k===1?[x,y-1]:[x+2,y],[4,0])
+   return show('Drain all four units through the filter. The filter holds two.','Pool '+pool+'   ·   Filter '+tank,[pool&&tank<2?'Pump':'',tank?'Clean filter':''],!pool&&!tank)
+  }
+  case 53:{
+   const left=6-a-2*b,right=6-2*c
+   return show('Give each boat 6 rations. A serves one, B and C serve two. Alternate boats.', 'Port needs '+left+' · Starboard needs '+right,[last===2||!n?'A → Port':'',last===2||!n?'B → Port':'',last!==2?'C → Starboard':''],!left&&!right,3)
+  }
+  case 54:{
+   const [x,y,d]=h.reduce(([x,y,d],k)=>k===2?[x+[0,1,0,-1][d],y+[-1,0,1,0][d],d]:[x,y,(d+(k?1:3))%4],[0,2,0])
+   const chart=grid(9,j=>j===3*y+x?'↑→↓←'[d]:j===2?'⚑':j===4?'✖':'·')
+   const nx=x+[0,1,0,-1][d],ny=y+[-1,0,1,0][d]
+   return show('Pilot the ship to the flag. Avoid the reef.',chart.map((v,j)=>v+(j%3===2?'\n':'    ')).join(''),['Port ↶','Right ↷',nx>=0&&ny>=0&&nx<3&&ny<3&&!(nx===1&&ny===1)?'Sail':''],x===2&&y===0,3)
+  }
+  case 55:{
+   const flavors=['🍓','🍋','🍫']
+   return show('Plate a mirrored fruit fan with chocolate in the middle. Use each fruit twice.',h.map(k=>flavors[k]).join(' ')||'Fruit · Fruit · Chocolate · Fruit · Fruit',flavors,n===5&&h[0]===h[4]&&h[1]===h[3]&&a===2&&b===2&&h[2]===2,3)
+  }
+  case 56:{
+   const pressure=3*a-2*b
+   return show('Give the turbine three strokes. Never exceed pressure 5.',pressure+' bar · '+b+' / 3 strokes',[pressure<=2?'Stoke +3':'',pressure>=2?'Drive −2':''],b===3&&!pressure)
+  }
+  case 57:{
+   const colors=['Red','White','Orange']
+   return show('Load two red flares separated by white. Finish with orange.',h.map(k=>colors[k]).join(' · ')||'Four empty slots',colors.map((v,j)=>last===j?'':v),path([0,1,0,2]),3)
+  }
+  case 58:{
+   const keys=['C','D','E','F','G','A','B']
+   return show('Play a C major chord. Start at C and skip one key between notes.',h.map(k=>keys[k]).join('    ')||'♪',keys,path([0,2,4]),4)
+  }
+  case 59:{
+   const drop=[a+2*c,b+2*c]
+   return show('Lower both hooks to mark 5. The shared crank lowers both by 2 and works twice.',drop.map(x=>'│'.repeat(x)+'⚓ '+x).join('\n'),[a<=b?'Bow +1':'',b<=a?'Stern +1':'',c<2?'Crank':''],drop.every(x=>x===5),3)
+  }
+  // Toy factory — moving belts, molds, stitching and assembly.
+  case 60:{
+   const bots=h.reduce((v,k)=>k===0?((v<<1)|(v>>3))&15:v|1,0)
+   return show('Wake the four robots. The charger reaches only the first slot.',chips(bots,4,'🤖','○').join(' '),['Rotate belt','Charge slot 1'],bots===15)
+  }
+  case 61:{
+   const pigments=['Red','Blue','White','Yellow']
+   return show('Make lavender. Mix one red drop, one blue and two white.',h.map(k=>['🔴','🔵','⚪','🟡'][k]).join(' ')||'4 drops',pigments,n===4&&a===1&&b===1&&c===2)
+  }
+  case 62:{
+   const plugs=h.reduce((v,k)=>k===0?[v[1],v[2],v[0]]:v.map(x=>-x),[-1,1,-1])
+   return show('Fit the socket  +  +  − . Move the harness or reverse all polarities.',plugs.map(v=>v>0?'⊕':'⊖').join('     '),['Shift pins','Reverse'],plugs.join()==='1,1,-1')
+  }
+  case 63:{
+   const ribbon=['Cross','Loop','Wrap','Pull']
+   return show('Cross the ribbons. Make a loop, wrap it, make a second loop and pull.',h.map(j=>ribbon[j]).join(' › ')||'🎀',ribbon,path([0,1,2,1,3]))
+  }
+  case 64:{
+   const toys=['🐼','🐰','🐻'],pairs=['🐰','🐻','🐼']
+   return show('Move the right-hand rack to match the three plushies.',toys.map((v,j)=>v+'  ↔  '+pairs[(j+a)%3]).join('\n'),['Shift rack','Pack sets'],a%3===2&&last===1)
+  }
+  case 65:{
+   const teeth=[3,1,4,2],held=teeth.filter((_,i)=>!h.includes(i))
+   return show('Free the gears from the outside in. Only exposed end gears move.',held.join('   ⚙   '),teeth.map((v,j)=>held.includes(v)&&(held[0]===v||held.at(-1)===v)?'Gear '+v:''),!held.length)
+  }
+  case 66:{
+   const pitch=h.reduce((v,k)=>k===0?v*2:v-1,3)
+   return show('Tune the music reed from 3 to 9 with a doubler and a file.',pitch+' ♪',['Double pitch','File −1'],pitch===9)
+  }
+  case 67:{
+   const state=h.reduce((v,k)=>k===0?v|1:k===1?v|2:k===2?v|4:v|8,0)
+   return show('Seat both halves of the mold, clamp it, then release steam.',(state&4?'Clamped':'Open')+' · '+(a+b)+' halves',[!a?'Left mold':'',!b?'Right mold':'',a&&b&&!c?'Clamp':'',c?'Steam':''],state===15)
+  }
+  case 68:{
+   const queue=h.reduce((v,k)=>k===0?v.slice(1)+v[0]:v.slice(1),'BACD')
+   const packed=h.reduce(([line,log],k)=>k===0?[line.slice(1)+line[0],log]:[line.slice(1),log+line[0]],['BACD',''])[1]
+   return show('Ship the crates A B C D. Pack only from the front of the belt.',queue+' → '+(packed||'Empty'),['Send to back','Pack front'],packed==='ABCD')
+  }
+  case 69:{
+   const l=(a*2+b)%6,r=(36-a+2*b)%6
+   return show('Set the large gear to 5 and the small gear to 0. Both cycle 0–5.','⚙ '+l+'   ⚙ '+r,['Large +2 / −1','Small +1 / +2'],l===5&&r===0)
+  }
+  case 70:{
+   const seam='╲╱╲╱╲╱'
+   return show('Repair the seam. Alternate stitches from left to right, starting with ╲.',h.map(k=>k?'╱':'╲').join('')+'·'.repeat(Math.max(0,6-n)),['╲','╱'],h.map(k=>k?'╱':'╲').join('')===seam)
+  }
+  case 71:{
+   const fill=h.reduce(([x,y],k)=>k===0?[x+3,y]:[x-1,y+1],[0,0])
+   return show('Stuff the cloud to 4 and transfer 2 to the tail.', '☁ '+fill[0]+'   Tail '+fill[1],[a<2?'Fill +3':'',fill[0]?'Push to tail':''],fill[0]===4&&fill[1]===2)
+  }
+  case 72:{
+   const code='▏▏█▏██',scan=h.map(k=>k?'█':'▏').join('')
+   return show('Read the parcel code from right to left.',code+'\n'+(scan||'Scan here'),['Thin ▏','Wide █'],scan===[...code].reverse().join(''))
+  }
+  case 73:{
+   const folded=h.reduce((v,k)=>k===0?[v[0]/2,v[1]]:k===1?[v[0],v[1]/2]:[v[1],v[0]],[8,6])
+   return show('Fold a gift sheet into a 3 × 2 carton.',folded.join(' × '),[folded[0]%2===0?'Fold width':'',folded[1]%2===0?'Fold height':'','Turn'],folded[0]===3&&folded[1]===2,3)
+  }
+  case 74:{
+   const bounce=h.reduce(([t,y],k)=>k===0?[t+1,y]:[0,y+t*t],[0,0])
+   return show('Bounce to 13 in two jumps. Height equals compression squared.', 'Spring '+bounce[0]+' · Height '+bounce[1]+' · Jumps '+b,[bounce[0]<4?'Compress':'',bounce[0]&&b<2?'Jump':''],bounce[1]===13&&b===2)
+  }
+ }
+}
+function checkWorkshop(kind,moves){
+ if(!Array.isArray(moves)||!moves.length||moves.length>32)return false
+ const history=[]
+ for(const k of moves){
+  const board=workshop(kind,history)
+  if(!Number.isInteger(k)||!board||board.won||!board.keys[k])return false
+  history.push(k)
+ }
+ return workshop(kind,history).won
+}
 function buildChallenge(m,i,stage=0,randFn=n=>Math.floor(Math.random()*n)){
  const spot=maps[m]?.[4]?.[i]
  if(!spot)return null
  const kind=spot[4]
+ if(kind>=15)return {i,kind,m,stage:0,minMs:1600}
  if(kind>=8){
   const n=[6,4,9,1,6,4,5][kind-8]
   let seq=Array.from({length:n},()=>randFn(4))
@@ -710,6 +1009,7 @@ function buildChallenge(m,i,stage=0,randFn=n=>Math.floor(Math.random()*n)){
 }
 function verifyChallengeAnswer(challenge,answer){
  if(!challenge||!answer||typeof answer!=='object')return false
+ if(challenge.kind>=15)return checkWorkshop(challenge.kind,answer.seq)
  if(JSON.stringify(answer.seq)!==JSON.stringify(challenge.seq))return false
  if(challenge.kind===0)return answer.locksDone===true
  if(challenge.kind===1)return answer.held===true
@@ -842,7 +1142,7 @@ function start(r){
  const roles=dealRoles(n,Boolean(s.jester),randomInt)
  const assigned=dealMissions(s.map,us,randomInt)
  const t=now(),playAt=t+REVEAL_MS
- Object.assign(s,{phase:'play',total:0,progress:0,started:t,revealUntil:playAt,matchRemaining:MATCH_DURATION_MS,playResumedAt:playAt,bodies:{},voted:{},playerDone:{},chat:[],dark:0,event:'',jesterEjected:'',alarm:playAt+12000,round:1,meetPhase:'',meetMeta:null,voteResult:null,matchKills:{},matchDeaths:{},acFlags:{},acLog:[]})
+ Object.assign(s,{phase:'play',total:0,progress:0,unlocked:0,started:t,revealUntil:playAt,matchRemaining:MATCH_DURATION_MS,playResumedAt:playAt,bodies:{},voted:{},playerDone:{},chat:[],dark:0,event:'',jesterEjected:'',alarm:playAt+12000,round:1,meetPhase:'',meetMeta:null,voteResult:null,matchKills:{},matchDeaths:{},acFlags:{},acLog:[]})
  r.votes={};r.dirty?.clear()
  const imposterUids=[]
  us.forEach((u,i)=>{
@@ -1047,7 +1347,7 @@ function game(r,u,b){
   check(false,'Role reveal in progress')
  }
  if(op==='portal'){
-  const trip=portalTrip(s.map,p,b.to,t,roster(r).sort().indexOf(u))
+  const trip=portalTrip(s.map,p,b.to,t,roster(r).sort().indexOf(u),cleared(s))
   check(trip,'Stand on a ready portal and choose another room')
   Object.assign(p,trip)
   Object.assign(a,{moving:t,credit:.65,challenge:null})
@@ -1058,7 +1358,7 @@ function game(r,u,b){
  if(op==='move'){
   if(a.acUntil&&t<a.acUntil)return {correct:{x:p.x,z:p.z,yaw:p.yaw},cooldownUntil:a.acUntil}
   const {x,z,yaw}=b,d=dist(p,b),budget=Math.min(2.6,a.credit+(t-a.moving)*.0056)
-  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!accessible(s.map,b)||!clearMove(s.map,p,b)){
+  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!accessible(s.map,b,cleared(s))||!clearMove(s.map,p,b,cleared(s))){
    a.acStrikes=(a.acStrikes||0)+1;a.acLastStrike=t
    if(a.acStrikes>=3){
     a.acUntil=t+(a.acStrikes>=6?10000:4000)
@@ -1081,6 +1381,7 @@ function game(r,u,b){
   check(Number.isInteger(i)&&Array.isArray(a.missions)&&a.missions.includes(i)&&!a.done.includes(i),'Mission not assigned or already finished')
   const spot=maps[s.map][4][i]
   check(spot&&(!p.dead||crew(a)),'Mission unavailable')
+  check(missionCost(s.map,i)<=cleared(s),'This room is still locked')
   const isDelivery=spot[4]===3
   if(op==='begin'){
    const step=isDelivery&&a.carrying===i?1:0
@@ -1105,7 +1406,7 @@ function game(r,u,b){
   a.challenge=null
   a.done.push(i)
   if(a.carrying===i)a.carrying=null
-  if(crew(a)){s.playerDone[u]=a.done.length;victory(r)}
+  if(crew(a)){if(!p.dead)s.unlocked=cleared(s)+1;s.playerDone[u]=a.done.length;victory(r)}
  }else{
   check(!p.dead)
   if(op==='report'){
