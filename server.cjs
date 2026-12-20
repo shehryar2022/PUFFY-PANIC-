@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.9.3',latestVersion:'1.9.3',minSupportedVersion:'1.9.3',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.9.4',latestVersion:'1.9.4',minSupportedVersion:'1.9.4',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -181,7 +181,20 @@ function voteTarget(living,votes){
  if(topCount===secondCount)return {outcome:'tie',ejected:null,counts,votesByVoter,didNotVote,totalVotes}
  return {outcome:'ejected',ejected:top,counts,votesByVoter,didNotVote,totalVotes}
 }
+const MAP_SCALE=2
 function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,links,voids=[]}){
+ // Layout coordinates are authored in the original blueprint units. Expand
+ // the floor plan once, keeping avatars, console footprints and reach in world units.
+ const k=MAP_SCALE
+ w*=k;h*=k
+ zones=zones.map(src=>{
+  const z={...src}
+  for(const field of ['x1','x2','z1','z2','cx','cz','px','pz'])if(z[field]!=null)z[field]*=k
+  return z
+ })
+ voids=voids.map(bounds=>bounds.map(v=>v*k))
+ spots=spots.map(([room,x,z,...rest])=>[room,x*k,z*k,...rest])
+ obstacles=obstacles.map(([x,z,...rest])=>[x*k,z*k,...rest])
  const walls=[],doors=[],pads=[]
  const wallWithDoors=(vert,pos,a,b,gaps=[])=>{
   const sorted=[...gaps].sort((u,v)=>u[0]-v[0])
@@ -194,7 +207,7 @@ function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,link
   }
   if(b-cur>.15){const mid=(cur+b)/2,len=b-cur;walls.push(vert?[pos,mid,.44,len]:[mid,pos,len,.44])}
  }
- for(const [axis,pos,a,b,gaps] of lines)wallWithDoors(axis==='v',pos,a,b,gaps)
+ for(const [axis,pos,a,b,gaps] of lines)wallWithDoors(axis==='v',pos*k,a*k,b*k,(gaps||[]).map(([center,gap=1.85])=>[center*k,gap*k]))
  for(const z of zones){
   if(z.pad===false)continue
   const px=z.px??z.cx,pz=z.pz??z.cz
@@ -210,7 +223,7 @@ function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,link
  ][style]
  const costs=Object.fromEntries(order.map((id,i)=>[id,Math.max(0,2*Math.floor((i-2)/2))]))
  const gates=zones.filter(z=>costs[z.id]>0).map(z=>({...z,need:costs[z.id]}))
- return [name,accent,w,h,spots,walls,{pads,zones,doors,obstacles,voids,style,hubName,gates,costs}]
+ return [name,accent,w,h,spots,walls,{pads,zones,doors,obstacles,voids,style,hubName,gates,costs,scale:k}]
 }
 function zoneAt(m,p){
  const map=maps[m];if(!map)return -1
@@ -267,7 +280,7 @@ function portalTrip(m,p,to,t,seat=0,progress=0){
  return {x:+(pad.x.toFixed(3)),z:+(pad.z.toFixed(3)),yaw:+pad.yaw.toFixed(3),anim:'idle',mvAt:t,warpAt:t}
 }
 const maps=[
- // 0: Space Station — Asymmetric cross-wing orbital deck (52 x 44) with ring maintenance spines
+ // 0: Space Station — Asymmetric cross-wing orbital deck (104 x 88) with ring maintenance spines
  makeMap({
   name:'Space Station',accent:'#72e9ff',w:26,h:22,style:0,hubName:'Command Core',
   zones:[
@@ -297,7 +310,7 @@ const maps=[
    ['h',-13,-26,14,[[-20,1.85],[-7,1.85],[7,1.85]]],
    ['v',-14,-22,13,[[-17.5,1.85],[-9.5,1.85],[2.5,1.85],[10.5,1.85]]],
    ['v',0,-22,-13,[]],
-   ['v',14,-22,13,[[-17.5,1.85],[-9.5,1.85],[-2,1.85],[9.5,1.85]]],
+   ['v',14,-22,13,[[-17.5,1.85],[-8.5,1.85],[-2,1.85],[9.5,1.85]]],
    ['h',-11,14,26,[[20,1.85]]],
    ['h',-2,-26,-14,[[-20,1.85]]],
    ['h',7,-26,-14,[[-20,1.85]]],
@@ -339,7 +352,7 @@ const maps=[
   ]
  }),
 
- // 1: Haunted Mansion — Gothic Manor (48 x 52) with Secret Passage behind Library
+ // 1: Haunted Mansion — Gothic Manor (96 x 104) with Secret Passage behind Library
  makeMap({
   name:'Haunted Mansion',accent:'#fcb1da',w:24,h:26,style:1,hubName:'Grand Hall',
   zones:[
@@ -366,7 +379,7 @@ const maps=[
   lines:[
    ['h',-7,-14,14,[[-10.5,1.85],[0,1.95],[10.5,1.9]]],
    ['h',7,-18,14,[[-10,1.85],[0,1.95],[10.5,1.9]]],
-   ['v',-7,-15,7,[[-11,1.85],[0,1.95]]],
+   ['v',-7,-15,7,[[-11,1.85],[3,1.95]]],
    ['v',7,-7,15,[[0,1.95],[11,1.85]]],
    ['h',-15,-24,24,[[-19,1.85],[0,1.95],[16,1.85]]],
    ['v',-8,-26,-15,[[-20.5,1.85]]],
@@ -413,7 +426,7 @@ const maps=[
   ]
  }),
 
- // 2: Secret Laboratory — Twin-Spine Research Bunker (54 x 40)
+ // 2: Secret Laboratory — Twin-Spine Research Bunker (108 x 80)
  makeMap({
   name:'Secret Laboratory',accent:'#66ffd2',w:27,h:20,style:2,hubName:'Security Atrium',
   zones:[
@@ -483,7 +496,7 @@ const maps=[
   ]
  }),
 
- // 3: Luxury Cruise Ship — Ocean Vessel Hull (60 x 36) with Tapered Bow & Sunlit Pool Deck
+ // 3: Luxury Cruise Ship — Ocean Vessel Hull (120 x 72) with Tapered Bow & Sunlit Pool Deck
  makeMap({
   name:'Luxury Cruise Ship',accent:'#ffd36c',w:30,h:18,style:3,hubName:'Ship Atrium',
   voids:[[-30,-18,-24,-11],[-30,11,-24,18]],
@@ -556,7 +569,7 @@ const maps=[
   ]
  }),
 
- // 4: Toy Factory — Conveyor Ring + Warehouse Maze (50 x 50)
+ // 4: Toy Factory — Conveyor Ring + Warehouse Maze (100 x 100)
  makeMap({
   name:'Toy Factory',accent:'#ff9d79',w:25,h:25,style:4,hubName:'Clock Plaza',
   zones:[
@@ -583,7 +596,7 @@ const maps=[
    ['v',6,-6,6,[[0,1.95]]],
    ['h',-16,-25,25,[[-14,1.85],[0,1.9],[13,1.85]]],
    ['v',-16,-16,16,[[-11,1.85],[9.5,1.85]]],
-   ['v',16,-16,25,[[-8,1.85],[7,1.85],[20.5,1.85]]],
+   ['v',16,-16,25,[[-8,1.85],[10,1.85],[20.5,1.85]]],
    ['h',16,-25,16,[[-11,1.85],[6,1.85]]],
    ['h',14,16,25,[[20.5,1.85]]],
    ['v',-9,-25,-16,[]],

@@ -325,7 +325,7 @@ test('all role abilities (Detective, Bodyguard, Hacker, Imposter anti-team-kill)
    applyPatch(patch);writes.push(patch)
   },
   toast:()=>{},rtdbDiag:(op,path,error)=>errors.push([op,path,error.message])}
- vm.runInNewContext(section('const MATCH_DURATION_MS=','function makeMap(')+section('async function commitMeeting','const eventExpired')+section('const eventExpired','async function rtdbHousekeep'),c)
+ vm.runInNewContext(section('const MATCH_DURATION_MS=','function makeMap(')+section('function rtdbPoint','const rtdbClean=')+section('async function commitMeeting','const eventExpired')+section('const eventExpired','async function rtdbHousekeep'),c)
  const send=(id,op,u,target='')=>c.processRtdbEvent('id',id,{op,u,target,round:1,ts:c.clock()})
 
  // 1. Imposter cannot kill fellow Imposter
@@ -654,7 +654,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.9.3 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.9.4 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -837,7 +837,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.3')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.4')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1097,7 +1097,7 @@ test('last kill by a guest ends a private game on the dead host without waiting 
    if(value)Object.assign(live,value)
    return {committed:!!value,snapshot:{val:()=>value}}
   }}
- vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('const rtdbRoster=','function firebaseAuthErrorMessage')+section('async function rtdbFinishMatch','async function recordResult')+section('const eventExpired','async function rtdbHousekeep'),ctx)
+ vm.runInNewContext(section('const MAP_SCALE=','function makeMap(')+section('const rtdbCrew=','const rtdbClean=')+section('const rtdbRoster=','function firebaseAuthErrorMessage')+section('async function rtdbFinishMatch','async function recordResult')+section('const eventExpired','async function rtdbHousekeep'),ctx)
  await ctx.processRtdbEvent('id','ev',{op:'kill',u:'i',target:'c',ts:70000,round:1})
  assert.deepEqual(errors,[])
  assert.equal(live.winner,'Imposter')
@@ -1343,5 +1343,61 @@ test('Low limits the 3D buffer on 4 GB and touch devices without scaling up smal
    assert(scale*scale*w*h<=(compact?720000:1000000)+.01)
    if(w*h<720000)assert.equal(scale,1)
   }
+ }
+})
+
+test('2x blueprint keeps every door traversable only when both sides are unlocked',()=>{
+ const c=deckContext()
+ const sizes=[[104,88],[96,104],[108,80],[120,72],[100,100]]
+ for(const [m,[name,,w,h,,,meta]] of c.maps.entries()){
+  assert.deepEqual([w*2,h*2],sizes[m])
+  for(const [x,z,v,gap] of meta.doors){
+   const point=(d,offset)=>({x:x+(v?d:offset),z:z+(v?offset:d)})
+   const need=Math.max(...[-1,1].map(d=>c.roomCost(m,c.zoneAt(m,point(d,0)))))
+   for(let step=-8;step<=8;step++){
+    const offset=step*(gap-.6)/8
+    const a=point(-1,offset),b=point(1,offset)
+    const msg=name+' door '+[x,z,offset]
+    assert(c.clearLine(m,a,b,.57,need),msg)
+    if(need)assert(!c.clearLine(m,a,b,.57,need-1),msg+' unlocked early')
+   }
+  }
+ }
+})
+
+test('outer-room movement, portals and bodies round trip through bounded Firebase coordinates',async()=>{
+ const c=deckContext()
+ let wire
+ Object.assign(c,{user:{uid:'a'},auth:null,room:'r',rt:{},clock:()=>100000,serverTimestamp:()=>100000,
+  rtdbProviderOf:()=> 'anonymous',ref:(_,p)=>p,rtdbMoveCooldown:0,rtdbMoveStrikes:0,localChallenge:null,
+  update:async(path,patch)=>{
+   assert.equal(path,'ppLive/r/live/players/a')
+   assert(Math.abs(patch.x)<=32&&Math.abs(patch.z)<=32)
+   wire=patch
+  }})
+ vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('async function rtdbApi','async function ensureFirebaseAuth'),c)
+ for(const [m,[name,,w,h,,,{pads}]] of c.maps.entries()){
+  let beyond=0
+  for(const src of pads)for(const to of src.links){
+   c.s={phase:'play',map:m,round:1,progress:8,players:{a:{x:src.x,z:src.z}}}
+   wire=null
+   const trip=await c.rtdbApi('portal',{to,round:1})
+   const raw={players:{a:wire},bodies:{b:{x:wire.x,z:wire.z}}}
+   const live=c.worldSnapshot(raw)
+   for(const p of [live.players.a,live.bodies.b]){
+    assert.equal(p.x,trip.x);assert.equal(p.z,trip.z)
+   }
+   assert.equal(raw.players.a.x,trip.x/2)
+   if(Math.max(Math.abs(trip.x),Math.abs(trip.z))<=32)continue
+   beyond++
+   c.s.players=live.players
+   const target=pads.find(p=>p.id===to)
+   const x=trip.x*.8+target.x*.2,z=trip.z*.8+target.z*.2
+   wire=null
+   const res=await c.rtdbApi('move',{x,z,yaw:0,round:1})
+   assert(!res.correct&&wire,name+' movement lost in '+target.name)
+   assert.equal(wire.x*2,x);assert.equal(wire.z*2,z)
+  }
+  assert(beyond>0,name)
  }
 })

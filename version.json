@@ -1,10 +1,10 @@
 {
-  "currentVersion": "1.9.3",
-  "latestVersion": "1.9.3",
-  "minSupportedVersion": "1.9.3",
+  "currentVersion": "1.9.4",
+  "latestVersion": "1.9.4",
+  "minSupportedVersion": "1.9.4",
   "mandatory": true,
-  "title": "Puffy Panic — Smooth Play",
+  "title": "Puffy Panic — Bigger Maps",
   "description": "Install the latest Puffy Panic build before joining a room.",
-  "releaseNotes": "Lighter 3D scenes and smaller avatar previews on 4 GB devices. Improved frame timing on high-refresh displays, new dashboard map previews and more responsive meeting timers.",
+  "releaseNotes": "Explore five expanded maps, each twice as wide and twice as long. Updated entrances, room previews and minimap markers help you find every portal and mission.",
   "updateUrl": "/"
 }

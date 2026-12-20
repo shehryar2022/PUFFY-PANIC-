@@ -1,4 +1,4 @@
-const SW_VERSION='1.9.3'
+const SW_VERSION='1.9.4'
 const CACHE_NAME='pp-shell-'+SW_VERSION
 const BYPASS_PATHS=['/version.json','/server-config.json','/runtime','/health','/diagnostics','/api','/local/','/__/auth/']
 const STATIC_ASSETS=['/small.png','/puff.png','/manifest.webmanifest']

@@ -318,7 +318,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
 .pipeGrid button.pipeTile.flow svg{opacity:1}
 #pipeState{text-align:center;color:#226758}
-/* v1.9.3 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.9.4 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -756,7 +756,20 @@ function voteTarget(living,votes){
  if(topCount===secondCount)return {outcome:'tie',ejected:null,counts,votesByVoter,didNotVote,totalVotes}
  return {outcome:'ejected',ejected:top,counts,votesByVoter,didNotVote,totalVotes}
 }
+const MAP_SCALE=2
 function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,links,voids=[]}){
+ // Layout coordinates are authored in the original blueprint units. Expand
+ // the floor plan once, keeping avatars, console footprints and reach in world units.
+ const k=MAP_SCALE
+ w*=k;h*=k
+ zones=zones.map(src=>{
+  const z={...src}
+  for(const field of ['x1','x2','z1','z2','cx','cz','px','pz'])if(z[field]!=null)z[field]*=k
+  return z
+ })
+ voids=voids.map(bounds=>bounds.map(v=>v*k))
+ spots=spots.map(([room,x,z,...rest])=>[room,x*k,z*k,...rest])
+ obstacles=obstacles.map(([x,z,...rest])=>[x*k,z*k,...rest])
  const walls=[],doors=[],pads=[]
  const wallWithDoors=(vert,pos,a,b,gaps=[])=>{
   const sorted=[...gaps].sort((u,v)=>u[0]-v[0])
@@ -769,7 +782,7 @@ function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,link
   }
   if(b-cur>.15){const mid=(cur+b)/2,len=b-cur;walls.push(vert?[pos,mid,.44,len]:[mid,pos,len,.44])}
  }
- for(const [axis,pos,a,b,gaps] of lines)wallWithDoors(axis==='v',pos,a,b,gaps)
+ for(const [axis,pos,a,b,gaps] of lines)wallWithDoors(axis==='v',pos*k,a*k,b*k,(gaps||[]).map(([center,gap=1.85])=>[center*k,gap*k]))
  for(const z of zones){
   if(z.pad===false)continue
   const px=z.px??z.cx,pz=z.pz??z.cz
@@ -785,7 +798,7 @@ function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,link
  ][style]
  const costs=Object.fromEntries(order.map((id,i)=>[id,Math.max(0,2*Math.floor((i-2)/2))]))
  const gates=zones.filter(z=>costs[z.id]>0).map(z=>({...z,need:costs[z.id]}))
- return [name,accent,w,h,spots,walls,{pads,zones,doors,obstacles,voids,style,hubName,gates,costs}]
+ return [name,accent,w,h,spots,walls,{pads,zones,doors,obstacles,voids,style,hubName,gates,costs,scale:k}]
 }
 function zoneAt(m,p){
  const map=maps[m];if(!map)return -1
@@ -842,7 +855,7 @@ function portalTrip(m,p,to,t,seat=0,progress=0){
  return {x:+(pad.x.toFixed(3)),z:+(pad.z.toFixed(3)),yaw:+pad.yaw.toFixed(3),anim:'idle',mvAt:t,warpAt:t}
 }
 const maps=[
- // 0: Space Station — Asymmetric cross-wing orbital deck (52 x 44) with ring maintenance spines
+ // 0: Space Station — Asymmetric cross-wing orbital deck (104 x 88) with ring maintenance spines
  makeMap({
   name:'Space Station',accent:'#72e9ff',w:26,h:22,style:0,hubName:'Command Core',
   zones:[
@@ -872,7 +885,7 @@ const maps=[
    ['h',-13,-26,14,[[-20,1.85],[-7,1.85],[7,1.85]]],
    ['v',-14,-22,13,[[-17.5,1.85],[-9.5,1.85],[2.5,1.85],[10.5,1.85]]],
    ['v',0,-22,-13,[]],
-   ['v',14,-22,13,[[-17.5,1.85],[-9.5,1.85],[-2,1.85],[9.5,1.85]]],
+   ['v',14,-22,13,[[-17.5,1.85],[-8.5,1.85],[-2,1.85],[9.5,1.85]]],
    ['h',-11,14,26,[[20,1.85]]],
    ['h',-2,-26,-14,[[-20,1.85]]],
    ['h',7,-26,-14,[[-20,1.85]]],
@@ -914,7 +927,7 @@ const maps=[
   ]
  }),
 
- // 1: Haunted Mansion — Gothic Manor (48 x 52) with Secret Passage behind Library
+ // 1: Haunted Mansion — Gothic Manor (96 x 104) with Secret Passage behind Library
  makeMap({
   name:'Haunted Mansion',accent:'#fcb1da',w:24,h:26,style:1,hubName:'Grand Hall',
   zones:[
@@ -941,7 +954,7 @@ const maps=[
   lines:[
    ['h',-7,-14,14,[[-10.5,1.85],[0,1.95],[10.5,1.9]]],
    ['h',7,-18,14,[[-10,1.85],[0,1.95],[10.5,1.9]]],
-   ['v',-7,-15,7,[[-11,1.85],[0,1.95]]],
+   ['v',-7,-15,7,[[-11,1.85],[3,1.95]]],
    ['v',7,-7,15,[[0,1.95],[11,1.85]]],
    ['h',-15,-24,24,[[-19,1.85],[0,1.95],[16,1.85]]],
    ['v',-8,-26,-15,[[-20.5,1.85]]],
@@ -988,7 +1001,7 @@ const maps=[
   ]
  }),
 
- // 2: Secret Laboratory — Twin-Spine Research Bunker (54 x 40)
+ // 2: Secret Laboratory — Twin-Spine Research Bunker (108 x 80)
  makeMap({
   name:'Secret Laboratory',accent:'#66ffd2',w:27,h:20,style:2,hubName:'Security Atrium',
   zones:[
@@ -1058,7 +1071,7 @@ const maps=[
   ]
  }),
 
- // 3: Luxury Cruise Ship — Ocean Vessel Hull (60 x 36) with Tapered Bow & Sunlit Pool Deck
+ // 3: Luxury Cruise Ship — Ocean Vessel Hull (120 x 72) with Tapered Bow & Sunlit Pool Deck
  makeMap({
   name:'Luxury Cruise Ship',accent:'#ffd36c',w:30,h:18,style:3,hubName:'Ship Atrium',
   voids:[[-30,-18,-24,-11],[-30,11,-24,18]],
@@ -1131,7 +1144,7 @@ const maps=[
   ]
  }),
 
- // 4: Toy Factory — Conveyor Ring + Warehouse Maze (50 x 50)
+ // 4: Toy Factory — Conveyor Ring + Warehouse Maze (100 x 100)
  makeMap({
   name:'Toy Factory',accent:'#ff9d79',w:25,h:25,style:4,hubName:'Clock Plaza',
   zones:[
@@ -1158,7 +1171,7 @@ const maps=[
    ['v',6,-6,6,[[0,1.95]]],
    ['h',-16,-25,25,[[-14,1.85],[0,1.9],[13,1.85]]],
    ['v',-16,-16,16,[[-11,1.85],[9.5,1.85]]],
-   ['v',16,-16,25,[[-8,1.85],[7,1.85],[20.5,1.85]]],
+   ['v',16,-16,25,[[-8,1.85],[10,1.85],[20.5,1.85]]],
    ['h',16,-25,16,[[-11,1.85],[6,1.85]]],
    ['h',14,16,25,[[20.5,1.85]]],
    ['v',-9,-25,-16,[]],
@@ -1653,7 +1666,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.9.3'
+const APP_VERSION='1.9.4'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -3488,7 +3501,7 @@ function buildMap(m){
  resetWorld();gateRigs=[];lastAccess=-1;worldMap=m;$('stars').hidden=true
  cam.zoom=1;cam.updateProjectionMatrix()
  const sc=key.shadow.camera;sc.left=-13;sc.right=13;sc.top=13;sc.bottom=-13;sc.updateProjectionMatrix()
- const [,accent,w,h,spots,walls,meta]=maps[m],c='!'+accent,g=decor
+ const [,accent,w,h,spots,walls,meta]=maps[m],k=meta.scale,c='!'+accent,g=decor
  const [floor,wall,trim,sky]=[
  ['#515b89','#8796c9','#34436e','#191940'],['#965971','#623958','#3f2643','#48204b'],['#89babc','#d0f2ef','#337085','#4b91a1'],['#cf916b','#efe6dd','#416493','#83cefc'],['#ffc177','#90b9dd','#784580','#ef9acf']][m]
  const fogRange=opt.preset==='low'?[14,42]:opt.preset==='medium'?[17,56]:[20,76]
@@ -3503,8 +3516,8 @@ function buildMap(m){
   box(g,floor,0,-.17,0,w*2,.34,h*2)
  }
  for(let z=-h;z<=h;z+=m===3?2:4){
-  const prow=m===3&&Math.abs(z)<=11
-  box(g,trim,m===3&&!prow?3:0,.003,z,m===3&&!prow?w*2-6:w*2,.01,.027)
+  const prow=m===3&&Math.abs(z)<=11*k
+  box(g,trim,m===3&&!prow?3*k:0,.003,z,m===3&&!prow?w*2-6*k:w*2,.01,.027)
  }
  const height=5
  if(m!==3){
@@ -3513,11 +3526,11 @@ function buildMap(m){
    box(g,c,x,.23,z,u+.06,.085,v+.06)
   }
  }else{
-  // Cruise Ship open perimeter deck rails overlooking the ocean + full stern corners [-24..+30]
-  for(const [x,z,u,v] of [[w+.2,0,.4,h*2],[3,-h-.2,w*2-6,.4],[3,h+.2,w*2-6,.4],[-w-.2,0,.4,22]]){
+  // Cruise Ship open perimeter deck rails overlooking the ocean + full stern corners [-48..+60]
+  for(const [x,z,u,v] of [[w+.2,0,.4,h*2],[3*k,-h-.2,w*2-6*k,.4],[3*k,h+.2,w*2-6*k,.4],[-w-.2,0,.4,22*k]]){
    box(g,cream,x,.95,z,u,1.9,v);box(g,trim,x,1.95,z,u+.14,.16,v+.14)
   }
-  oceanWaves=box(actors,'#39a5df',0,-3.2,0,150,.4,150)
+  oceanWaves=box(actors,'#39a5df',0,-3.2,0,2*w+120,.4,2*h+120)
  }
  for(const [x,z,u,v] of walls){
   const high=height
@@ -3581,7 +3594,7 @@ function buildMap(m){
  }
  // Ceiling rafters, animated landmarks & map-unique architectural atmosphere
  if(m===0){
-  for(let j=-12;j<=12;j+=6){
+  for(let j=-12*k;j<=12*k;j+=6*k){
    for(const sign of [-1,1])box(g,trim,sign*(w-.5),3.29,j,1,6.5,1).rotation.z=sign*.21
    box(g,trim,0,6.4,j,2*w,.5,1);box(g,c,0,6.1,j,9,.08,.22)
   }
@@ -3590,22 +3603,22 @@ function buildMap(m){
   for(let k=0;k<12;k++){const a=k*tau/12;ball(g,'!#d7f6ff',Math.sin(a)*(w+7),3.5+(k%3)*2.2,Math.cos(a)*(h+7),.26)}
  }
  if(m===1){
-  for(const j of [-7,0,7]){cyl(g,gold,0,6,j,.06,3);ring(g,gold,0,4.6,j,1.1,true);for(let k=0;k<6;k++)ball(g,'!#ffd387',Math.sin(k*1.05),4.93,j+Math.cos(k*1.05),.13,.26,.13)}
+  for(const j of [-7*k,0,7*k]){cyl(g,gold,0,6,j,.06,3);ring(g,gold,0,4.6,j,1.1,true);for(let k=0;k<6;k++)ball(g,'!#ffd387',Math.sin(k*1.05),4.93,j+Math.cos(k*1.05),.13,.26,.13)}
   // Floating manor spirit wisps around Grand Hall eaves
   for(let k=0;k<4;k++){const wp=group(actors,Math.sin(k*1.57)*5.2,3.4,Math.cos(k*1.57)*5.2);ball(wp,'!#fcb1da',0,0,0,.2);ring(wp,'!#fff4ff',0,0,0,.32);spinners.push({mesh:wp,ry:1.1,bob:.22,baseY:4.93+k*.14})}
  }
  if(m===2){
-  for(let x=-15;x<=15;x+=6){const a=cyl(g,trim,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
+  for(let x=-15*k;x<=15*k;x+=6*k){const a=cyl(g,trim,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
   // Atrium cryo scanner ring
   const scan=group(actors,0,5.15,0);ring(scan,'!#66ffd2',0,0,0,2.4,true).rotation.x=Math.PI/2;spinners.push({mesh:scan,ry:-.9,bob:.16,baseY:5.15})
  }
  if(m===3){
   // Funnel smokestack & rotating bridge radar dome
-  cyl(g,'#d84c6f',14,5.4,0,1.7,3.4);cyl(g,'#241d3c',14,7.2,0,1.78,.7)
-  const rad=group(actors,-19,6.2,-14.5);box(rad,cream,0,0,0,2.6,.22,.45,true);cyl(rad,gold,0,-.3,0,.18,.6);spinners.push({mesh:rad,ry:1.6})
+  cyl(g,'#d84c6f',14*k,5.4,0,1.7,3.4);cyl(g,'#241d3c',14*k,7.2,0,1.78,.7)
+  const rad=group(actors,-19*k,6.2,-14.5*k);box(rad,cream,0,0,0,2.6,.22,.45,true);cyl(rad,gold,0,-.3,0,.18,.6);spinners.push({mesh:rad,ry:1.6})
  }
  if(m===4){
-  for(let x=-15;x<=15;x+=6){const a=cyl(g,pink,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
+  for(let x=-15*k;x<=15*k;x+=6*k){const a=cyl(g,pink,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
   // Giant spinning pastel clock-gear centerpiece above Clock Plaza
   const gear=group(actors,0,5.2,0);ring(gear,gold,0,0,0,2.1,true);for(let k=0;k<8;k++){const a=k*Math.PI/4;box(gear,pink,Math.sin(a)*2.25,Math.cos(a)*2.25,0,.34,.55,.28).rotation.z=-a}
   spinners.push({mesh:gear,rz:.65})
@@ -3779,8 +3792,8 @@ function mapCard(i,selected,edit){
   const tint=['#80d9ff','#ffacdb','#70f1d4','#ffcd73','#d2acff'][i]
   const rooms=meta.zones.map(z=>'<rect x="'+z.x1+'" y="'+z.z1+'" width="'+(z.x2-z.x1)+'" height="'+(z.z2-z.z1)+'" fill="'+tint+'" opacity="'+(z.number?.32:.14)+'"/>').join('')
   const lines=walls.map(([x,z,a,b])=>'<rect x="'+(x-a/2)+'" y="'+(z-b/2)+'" width="'+a+'" height="'+b+'"/>').join('')
-  const dots=meta.pads.map(p=>'<circle cx="'+p.x+'" cy="'+p.z+'" r="'+(p.number?.98:2.2)+'" fill="'+(p.number?tint:'#fff')+'"/>').join('')
-  floorPlans.set(i,'<svg class="plan" aria-hidden="true" viewBox="-32 -28 64 56">'+rooms+'<g fill="#edeaff">'+lines+'</g>'+dots+'</svg>')
+  const dots=meta.pads.map(p=>'<circle cx="'+p.x+'" cy="'+p.z+'" r="'+(p.number?.98:2.2)*meta.scale+'" fill="'+(p.number?tint:'#fff')+'"/>').join('')
+  floorPlans.set(i,'<svg class="plan" aria-hidden="true" viewBox="'+[-w-4,-h-4,2*w+8,2*h+8].join(' ')+'" >'+rooms+'<g fill="#edeaff" stroke="#edeaff" stroke-width=".4">'+lines+'</g>'+dots+'</svg>')
  }
  return '<button type="button" data-do="'+(edit?'map:':'crMap:')+i+'" class="map worldChoice'+(selected?' selected':'')+'" aria-pressed="'+selected+'">'+floorPlans.get(i)+'<span>'+esc(name)+'<small>'+spots.length+' missions · '+(meta.pads.length-1)+' rooms</small></span></button>'
 }
@@ -4639,7 +4652,7 @@ function getMiniBg(m){
  c.fillStyle='#ffffff1c';c.fillRect(-w,-h,w*2,h*2)
  if(meta.voids){
   c.fillStyle='#0a1026'
-  for(const [vx,vz,vw,vd] of meta.voids)c.fillRect(vx-vw/2,vz-vd/2,vw,vd)
+  for(const [x1,z1,x2,z2] of meta.voids)c.fillRect(x1,z1,x2-x1,z2-z1)
  }
  for(const p of meta.pads){
   const z=meta.zones?.find(q=>q.id===p.id)
@@ -4647,11 +4660,11 @@ function getMiniBg(m){
   if(z)c.fillRect(z.x1,z.z1,z.x2-z.x1,z.z2-z.z1)
   else c.fillRect(p.cx-5,p.cz-5,10,10)
   if(p.number){
-   c.fillStyle='#fff';c.font='bold 3.4px sans-serif';c.textAlign='center';c.textBaseline='middle'
+   c.fillStyle='#fff';c.font='bold '+(3.4*meta.scale)+'px sans-serif';c.textAlign='center';c.textBaseline='middle'
    c.fillText(p.number,p.cx,p.cz)
   }
  }
- c.fillStyle='#bab2dd';for(let [x,z,a,b] of walls)c.fillRect(x-a/2,z-b/2,a,b)
+ c.fillStyle='#bab2dd';for(let [x,z,a,b] of walls){a=Math.max(a,.44*meta.scale);b=Math.max(b,.44*meta.scale);c.fillRect(x-a/2,z-b/2,a,b)}
  miniBgMap=m;return miniBg
 }
 function zoneLabel(m,id){
@@ -4838,11 +4851,11 @@ function hud(){
  const miniEl=$('mini'),ctx=miniEl.getContext('2d'),[,,w,h]=maps[s.map],scale=144/Math.max(w,h)
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,320,320);ctx.drawImage(getMiniBg(s.map),0,0)
  ctx.translate(160,160);ctx.scale(scale,scale)
- const point=(x,z,c,r)=>{ctx.beginPath();ctx.arc(x,z,r,0,tau);ctx.fillStyle=c;ctx.fill()}
+ const point=(x,z,c,r)=>{ctx.beginPath();ctx.arc(x,z,r*MAP_SCALE,0,tau);ctx.fillStyle=c;ctx.fill()}
  for(const pd of maps[s.map][6].pads){
   if(roomCost(s.map,pd.id)>credits){
    point(pd.x,pd.z,'#ffbd66',1.6);ctx.fillStyle='#462145'
-   ctx.fillRect(pd.x-.85,pd.z-.5,1.7,1.25);point(pd.x,pd.z-.55,'#462145',.6);continue
+   ctx.fillRect(pd.x-.85*MAP_SCALE,pd.z-.5*MAP_SCALE,1.7*MAP_SCALE,1.25*MAP_SCALE);point(pd.x,pd.z-.55*MAP_SCALE,'#462145',.6);continue
   }
   point(pd.x,pd.z,'#8febff',1.08)
   point(pd.x,pd.z,'#543895',.56)
@@ -4858,7 +4871,7 @@ function hud(){
    point(spots[j][1],spots[j][2],isDone?'#6a6b90':'#61ffcc',1.24)
   }
  }
- ctx.translate(at.x,at.z);ctx.rotate(-yaw);ctx.fillStyle='#ffdf6b';ctx.beginPath();ctx.moveTo(0,-2.1);ctx.lineTo(-1.25,1.32);ctx.lineTo(1.25,1.32);ctx.fill();point(0,0,'#fff',.73)
+ ctx.translate(at.x,at.z);ctx.rotate(-yaw);ctx.scale(MAP_SCALE,MAP_SCALE);ctx.fillStyle='#ffdf6b';ctx.beginPath();ctx.moveTo(0,-2.1);ctx.lineTo(-1.25,1.32);ctx.lineTo(1.25,1.32);ctx.fill();point(0,0,'#fff',.73/MAP_SCALE)
 }
 const pipeSvg=(kind,rot)=>'<svg viewBox="0 0 64 64" style="transform:rotate('+(rot*90)+'deg)">'+(kind==='straight'?'<path d="M32 0V64" stroke="#9cf7ff" stroke-width="14" stroke-linecap="round"/><path d="M32 6V58" stroke="#e4fdff" stroke-width="5" stroke-linecap="round"/>':'<path d="M32 0V32H64" fill="none" stroke="#9cf7ff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 6V32H58" fill="none" stroke="#e4fdff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')+'</svg>'
 function drawPipes(flow){
@@ -5590,7 +5603,8 @@ function watch(id){
  stopRoom.push(onValue(ref(rt,path+'/live'),snap=>{
   if(updateBlocked||room!==id)return
   const previous=s,prevPhase=s?.phase,prevRound=s?.round
-  s=snap.val()
+  const raw=snap.val()
+  s=rtdbDirect?worldSnapshot(raw):raw
   if(!s)return expired(prevPhase==='lobby'?'Room closed by host.':'Room closed. Return to dashboard.')
   if(!s.players?.[uid])return expired(s.phase==='lobby'?'Removed from room by host.':'Room closed. Return to dashboard.')
   if(rtdbDirect){
@@ -6284,6 +6298,21 @@ function setupLocalAdapter(){
 }
 const rtdbUnlocks=lvl=>Object.fromEntries(Object.entries(closet).map(([k,v])=>[k,v.map((_,i)=>i).filter(i=>need(k,i)<=lvl)]))
 const rtdbCrew=r=>!['Imposter','Jester'].includes(r)
+// RTDB stores blueprint coordinates within the existing +/-32 validation range.
+function rtdbPoint({x,z}){return {x:x/MAP_SCALE,z:z/MAP_SCALE}}
+function worldSnapshot(raw){
+ if(!raw)return raw
+ const st={...raw}
+ for(const field of ['players','bodies']){
+  if(!raw[field])continue
+  const rows=st[field]={}
+  for(const uid of Object.keys(raw[field])){
+   const p=raw[field][uid]
+   if(p)rows[uid]={...p,x:p.x*MAP_SCALE,z:p.z*MAP_SCALE}
+  }
+ }
+ return st
+}
 let rtdbV17Rules=true
 const rtdbIsPermErr=e=>/permission[_ ]?denied/i.test(String(e?.code||e?.message||''))
 async function rtdbUpdateCode(code,fullObj,v16Obj,component='rtdb'){
@@ -6681,8 +6710,8 @@ async function advanceRtdbMeetingPhase(id,allVoted=false){
    const patch={phase:'play',meetPhase:null,voteResult:null,round:(Number(st.round)||1)+1,alarm:t+20000,voted:null,playResumedAt:t,event:vr?.summary||(eject?st.players[eject].name+' was ejected':'Nobody was ejected'),eventAt:t}
    const roster=rtdbRoster(st),extra={}
    roster.forEach((v,i)=>{
-    const sp=rtdbSpawn(roster,i,roster.length)
-    Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/mvAt']:t})
+    const sp=rtdbSpawn(roster,i,roster.length),wire=rtdbPoint(sp)
+    Object.assign(patch,{['players/'+v+'/x']:wire.x,['players/'+v+'/z']:wire.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/mvAt']:t})
     extra['secrets/'+v+'/lastVote']=null
    })
    await commitMeeting(id,patch,extra)
@@ -6712,7 +6741,7 @@ function processRtdbEvent(id,evId,ev){
    rtdbEventsCache.delete(evId);rtdbEventsSeen.delete(evId)
   }
   try{
-   const st=await read('live')
+   const st=worldSnapshot(await read('live'))
    if(!st||st.host!==user?.uid||room!==id||updateBlocked)return
    const actor=st.players?.[ev.u]
    const t=clock()
@@ -6752,7 +6781,7 @@ function processRtdbEvent(id,evId,ev){
     const pos=st.bodies?.[v]
     if(sec.role!=='Reviver'||sec.revived||!pos||!inSight(st.map,actor,pos,3.4))return await consume()
     return await consume({[own+'/revived']:true,[own+'/next']:t+12000,[other+'/shield']:t+6000,
-     [player+'/dead']:false,[player+'/x']:pos.x,[player+'/z']:pos.z,[body]:null})
+     [player+'/dead']:false,[player+'/x']:pos.x/MAP_SCALE,[player+'/z']:pos.z/MAP_SCALE,[body]:null})
    }
    if(target.dead||!inSight(st.map,actor,target,3.2))return await consume()
    if(ev.op==='protect'&&sec.role==='Doctor')return await consume({[other+'/shield']:t+16000,[own+'/next']:t+28000})
@@ -6771,7 +6800,7 @@ function processRtdbEvent(id,evId,ev){
     return await consume({...patch,[other+'/guardedUntil']:0,[other+'/guardedBy']:'','live/event':target.name+' was saved by a Bodyguard!','live/eventAt':t})
    }
    const nextKills=(Number(st.matchKills?.[ev.u])||0)+1,nextDeaths=(Number(st.matchDeaths?.[v])||0)+1
-   await consume({...patch,[player+'/dead']:true,[body]:{x:target.x,z:target.z},['live/matchKills/'+ev.u]:nextKills,['live/matchDeaths/'+v]:nextDeaths})
+   await consume({...patch,[player+'/dead']:true,[body]:rtdbPoint(target),['live/matchKills/'+ev.u]:nextKills,['live/matchDeaths/'+v]:nextDeaths})
    // Confirm the committed roster even if the listener is coalescing movement updates.
    const after=await read('live')
    if(after?.players?.[v]?.dead&&after.phase==='play')await rtdbVictory(id,after)
@@ -7257,9 +7286,9 @@ async function rtdbApi(op,f={}){
     const role=roles[idx]
     const missions=assigned[v]||[]
     if(rtdbCrew(role))total+=missions.length
-    const sp=rtdbSpawn(us,idx,us.length)
+    const sp=rtdbSpawn(us,idx,us.length),wire=rtdbPoint(sp)
     const allies=role==='Imposter'?imposterUids.filter(x=>x!==v):[]
-    Object.assign(patch,{['players/'+v+'/x']:sp.x,['players/'+v+'/z']:sp.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/dead']:false,['players/'+v+'/mvAt']:sp.mvAt})
+    Object.assign(patch,{['players/'+v+'/x']:wire.x,['players/'+v+'/z']:wire.z,['players/'+v+'/yaw']:sp.yaw,['players/'+v+'/anim']:'idle',['players/'+v+'/dead']:false,['players/'+v+'/mvAt']:sp.mvAt})
     startPatch['secrets/'+v]={role,allies,missions,done:[],carrying:null,lastVote:null,next:playAt+12000,sabotage:playAt+15000,calls:1,revived:false,shield:0,guardedBy:'',guardedUntil:0,clues:{},hackScan:null}
    })
    patch.total=total
@@ -7280,13 +7309,13 @@ async function rtdbApi(op,f={}){
   if(st.phase!=='play'||f.round!==st.round)throw Error('Round changed')
   const trip=portalTrip(st.map,st.players[uid],f.to,t,Object.keys(st.players).sort().indexOf(uid),cleared(st))
   if(!trip)throw Error('Stand on a ready portal and choose another room')
-  await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{...trip,lastSeen:serverTimestamp()})
+  await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{...trip,...rtdbPoint(trip),lastSeen:serverTimestamp()})
   localChallenge=null
   return trip
  }
  if(op==='move'){
   const {x,z,yaw}=f
-  if(![x,z,yaw].every(Number.isFinite)||Math.abs(x)>31||Math.abs(z)>31||Math.abs(yaw)>7)return {time:Date.now()}
+  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7)return {time:Date.now()}
   const from=st.players[uid]
   if(typeof rtdbFinishingRooms!=='undefined'&&rtdbFinishingRooms.has(rid))return {time:Date.now()}
   if(t<rtdbMoveCooldown)return {correct:from,cooldownUntil:rtdbMoveCooldown}
@@ -7303,7 +7332,7 @@ async function rtdbApi(op,f={}){
   }
   if(rtdbMoveStrikes>0&&t-rtdbMoveLastStrike>4000)rtdbMoveStrikes=Math.max(0,rtdbMoveStrikes-1)
   const anim=!f.stopped&&d>.01?'walk':'idle'
-  await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{x,z,yaw,anim,mvAt:t,lastSeen:serverTimestamp()})
+  await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{...rtdbPoint(f),yaw,anim,mvAt:t,lastSeen:serverTimestamp()})
   return {time:Date.now()}
  }
  if(op==='begin'){

@@ -1,3 +1,11 @@
+# Puffy Panic 1.9.4
+
+All five layouts double in width and length. The playable footprint grows by a factor of four before furniture and wall thickness are taken into account. Player size, walking speed, interaction distances and the ten-minute match clock are unchanged. The ship rails, hull cutouts, map thumbnails and minimap use the expanded bounds.
+
+Both game engines generate the same rooms, doors, obstacles, portal anchors and mission locations. Firebase continues to store positions in blueprint units. Local play and game logic use world units. The Firebase listener and host action checks convert player and body positions before evaluating distance. The rules are unchanged. Use matching builds for all players and start a fresh room after updating because three openings moved.
+
+Tests cover 131 doors with 17 crossing paths per opening, gated progression, spawn clearances, portal destinations and movement beyond 32 world units. The outer-room test simulates database updates. It does not require production accounts.
+
 # Puffy Panic 1.9.3
 
 Low graphics uses simpler lighting, reduced geometry and per-instance colors for plush details. Fixed parts follow animated joints without rebuilding their local transforms every frame. Devices reporting 4 GB or less use a 720,000 pixel ceiling for the Low 3D drawing buffer and cache up to 32 avatar previews at 96 px. Without a memory hint the smaller budget applies on coarse pointers or up to four CPU threads. HUD resolution and saved graphics settings are preserved.
