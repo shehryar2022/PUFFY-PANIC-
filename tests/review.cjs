@@ -46,7 +46,7 @@ test('database.rules.json enforces 10-player capacity, 15 personal tasks, and al
  assert(rules.ppLive.$id.access.$uid['.write'].includes("/live/passProtected').val() !== true"))
  const pubRule=rules.ppPublic.$roomId['.validate']
  assert(pubRule.includes('<= 10'), 'ppPublic count allows up to 10 players')
- assert(!pubRule.includes('<= 5'), 'Legacy 5-player cap removed from ppPublic rule')
+ assert(!pubRule.includes("child('count').val() <= 5") && pubRule.includes("child('map').val() <= 5"), 'Legacy 5-player cap removed from ppPublic rule')
  const roleRule=rules.ppLive.$id.secrets.$uid.role['.validate']
  for(const r of ['Imposter','Doctor','Detective','Bodyguard','Reviver','Hacker','Jester','Citizen']){
   assert(roleRule.includes(r), 'RTDB secret role rule allows '+r)
@@ -135,7 +135,7 @@ test('Firebase-direct start deals 15 unique missions up to 10 players (15 spots)
   await c.rtdbApi('start')
   assert.equal(writes.length,1)
   assert.equal(writes[0]['live/phase'],'play')
-  assert.equal(writes[0]['live/matchRemaining'],600000)
+  assert.equal(writes[0]['live/matchRemaining'],900000)
   assert.equal(writes[0]['live/revealUntil'],11000)
   assert.equal(writes[0]['live/playResumedAt'],11000)
   const expectedImp=n>=8?3:n>=6?2:1
@@ -167,14 +167,14 @@ test('Firebase-direct start deals 15 unique missions up to 10 players (15 spots)
  }
 })
 
-test('all 5 maps have distinct sizes, 15 unique mission spots each (75 total), kind 0..74 coverage, 10 portal seats, and BFS reachability',()=>{
+test('all 6 maps have distinct sizes, 15 unique mission spots each (90 total), kind 0..89 coverage, 10 portal seats, and BFS reachability',()=>{
  const c=deckContext()
  const srv={}
  vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps;this.portalTrip=portalTrip',srv)
- assert.equal(c.maps.length,5)
- assert.equal(srv.maps.length,5)
+ assert.equal(c.maps.length,6)
+ assert.equal(srv.maps.length,6)
  const sizeSet=new Set(c.maps.map(m=>`${m[2]}x${m[3]}`))
- assert.equal(sizeSet.size,5,'All 5 maps must have distinct dimensions')
+ assert.equal(sizeSet.size,6,'All 6 maps must have distinct dimensions')
  const ship=c.maps[3][6]
  assert(ship.voids&&ship.voids.length>0,'Luxury Cruise Ship has exterior ocean hull voids')
  for(const [vx1,vz1,vx2,vz2] of ship.voids)assert.equal(c.solid(3,(vx1+vx2)/2,(vz1+vz2)/2),true)
@@ -211,7 +211,7 @@ test('all 5 maps have distinct sizes, 15 unique mission spots each (75 total), k
    }
   }
  }
- assert.deepEqual([...seenKinds].sort((a,b)=>a-b),Array.from({length:75},(_,i)=>i),'All 75 mini-game kinds appear across maps')
+ assert.deepEqual([...seenKinds].sort((a,b)=>a-b),Array.from({length:90},(_,i)=>i),'All 90 mini-game kinds appear across maps')
 })
 
 test('kind 6 wave sync and kind 7 pipe flow mini-games verify strictly in both engines',()=>{
@@ -654,7 +654,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.9.4 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.10.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -837,7 +837,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.4')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.10.0')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1051,11 +1051,12 @@ test('each unlocked wing is reachable and offers enough tasks for the next doors
 })
 
 const solutions={"15":[0,3],"16":[0,0,1,2,2],"17":[1,0,2,1],"18":[0,1],"19":[0,1,4,5],"20":[0,0,0,2,1],"21":[0,1,0,2,0],"22":[1,2,0,0],"23":[0,0],"24":[0,0,0,0,1],"25":[1,2,5,4,3,6,7,8],"26":[0,1,0,1,0,1],"27":[0,1,1],"28":[0,1,4],"29":[0,1,2],"30":[0,0],"31":[0,2,1,2,0,2],"32":[0,1,3,5],"33":[0,1,0,1,1,1],"34":[0,0,1,1],"35":[0,0,0,1],"36":[0,0,0],"37":[0,2,3,0,2],"38":[2,4],"39":[3,5],"40":[1,4],"41":[1,0,0],"42":[0,0,0,1,0],"43":[0,0,1,2],"44":[0,0,1,0],"45":[1,1,1,2,1,0,1],"46":[0,1,2,1],"47":[0,2,0],"48":[0,1,2,3],"49":[0,1,0,1],"50":[0,0,2,0,1,2],"51":[0,2,1,2,1,2],"52":[0,0,1,0,1,0,1,1],"53":[1,2,1,2,1,2],"54":[2,2,1,2,2],"55":[0,1,2,1,0],"56":[0,1,0,1,1],"57":[0,1,0,2],"58":[0,2,4],"59":[0,1,2,2],"60":[1,0,1,0,1,0,1],"61":[0,1,2,2],"62":[0,0,1],"63":[0,1,2,1,3],"64":[0,0,1],"65":[0,1,2,3],"66":[0,1,0,1],"67":[0,1,2,3],"68":[0,1,0,0,1,1,1],"69":[0,0,1],"70":[0,1,0,1,0,1],"71":[0,0,1,1],"72":[1,1,0,1,0,0],"73":[0,0,1,2],"74":[0,0,0,1,0,0,1]}
-test('all 75 challenges are solvable, including conduits, and reject an incorrect answer',()=>{
+Object.assign(solutions,{"75": [0, 1, 2], "76": [2, 3, 0, 1], "77": [1, 3, 0, 2], "78": [0, 2], "79": [0, 0, 1], "80": [0, 0, 1, 2], "81": [0, 0, 0, 0, 1, 1, 1, 2], "82": [0, 1, 1, 1, 1], "83": [0, 0, 1, 2, 2, 2], "84": [0, 0, 0, 1, 1, 1, 0, 0, 0], "85": [1, 2, 0, 2, 1], "86": [0, 1, 1, 0, 1], "87": [1, 0, 1, 0], "88": [0, 3, 2, 5, 1, 4], "89": [0, 0, 0, 1]})
+test('all 90 challenges are solvable, including conduits, and reject an incorrect answer',()=>{
  const client=deckContext(),server={}
 
  vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps',server)
- for(const engine of [client,server])for(let map=0;map<5;map++){
+ for(const engine of [client,server])for(let map=0;map<6;map++){
   for(let i=0;i<15;i++)for(const rand of [()=>0,n=>n-1]){
    const ch=engine.buildChallenge(map,i,0,rand)
    assert.equal(ch.kind,map*15+i)
@@ -1086,9 +1087,9 @@ test('last kill by a guest ends a private game on the dead host without waiting 
    const data=p.split('/').slice(2).reduce((o,k)=>o?.[k],db)
    return {exists:()=>!!data,val:()=>structuredClone(data)}
   },
-  update:async(_,patch)=>{
+  update:async(base,patch)=>{
    for(const [path,v] of Object.entries(patch)){
-    const parts=path.split('/'),last=parts.pop()
+    const parts=(base.endsWith('/live')?'live/'+path:path).split('/'),last=parts.pop()
     parts.reduce((o,k)=>o[k]??={},db)[last]=v
    }
   },
@@ -1348,7 +1349,7 @@ test('Low limits the 3D buffer on 4 GB and touch devices without scaling up smal
 
 test('2x blueprint keeps every door traversable only when both sides are unlocked',()=>{
  const c=deckContext()
- const sizes=[[104,88],[96,104],[108,80],[120,72],[100,100]]
+ const sizes=[[104,88],[96,104],[108,80],[120,72],[100,100],[92,84]]
  for(const [m,[name,,w,h,,,meta]] of c.maps.entries()){
   assert.deepEqual([w*2,h*2],sizes[m])
   for(const [x,z,v,gap] of meta.doors){
@@ -1399,5 +1400,50 @@ test('outer-room movement, portals and bodies round trip through bounded Firebas
    assert.equal(wire.x*2,x);assert.equal(wire.z*2,z)
   }
   assert(beyond>0,name)
+ }
+})
+
+test('Snowy Base winner points, purchase limits, PKT cutoff and permanent ownership',()=>{
+ const srv={}
+ vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms='),srv)
+ for(const c of [deckContext(),srv]){
+  const end=Date.parse('2027-01-01T00:00:00+05:00')
+  for(const [m,min] of [15,18,17,22,20,25].entries())assert.equal(c.mapDuration(m),min*60000)
+  for(const [winner,n] of [['Crew',2],['Imposter',5],['Jester',0]]){
+   assert.equal(c.winterReward(5,true,winner,end-1),n)
+   assert.equal(c.winterReward(5,true,winner,end),0)
+   assert.equal(c.winterReward(5,false,winner,end-1),0)
+   assert.equal(c.winterReward(4,true,winner,end-1),0)
+  }
+  const p={winterPoints:30},a=c.winterPurchase(p,'goku',end-1)
+  assert.equal(a.winterPoints,0)
+  assert.throws(()=>c.winterPurchase(p,'goku',end))
+  assert.throws(()=>c.winterPurchase(p,'hulk',end-1))
+  assert.throws(()=>c.winterPurchase({...a,winterPoints:30},'goku',end-1))
+  assert.deepEqual({...c.winterLook({hero:'goku',extra:'santa'},a.winterOwned)},{hero:'goku'})
+ }
+})
+test('remote playback under 318 and 531 ms RTT, burst delivery, stale positions and portal resets',()=>{
+ const c=deckContext()
+ vm.runInNewContext(section('function queueRemote','function motion('),c)
+ for(const rtt of [318,531]){
+  const buf=[],arrivals=Array.from({length:21},(_,k)=>({k,t:k*100+rtt/2+[0,85,150,0,12][k%5]})).sort((a,b)=>a.t-b.t)
+  let x=0
+  for(let t=0;t<4000;t+=16){
+   while(arrivals[0]?.t<=t){
+    const {k}=arrivals.shift()
+    c.queueRemote(buf,{x:k*.48,z:0,yaw:0,anim:k===20?'idle':'walk',mvAt:1000+100*k},t)
+   }
+   if(!buf.length)continue
+   const next=c.sampleRemote(buf,t,0,0).x
+   assert(next>=x-1e-6&&next<=9.60001)
+   x=next
+  }
+  assert.equal(x,9.6)
+  c.queueRemote(buf,{x:10,z:0,yaw:0,anim:'walk',mvAt:5000},4300)
+  assert(c.sampleRemote(buf,4350,0,0).x<10)
+  c.queueRemote(buf,{x:30,z:0,yaw:0,anim:'idle',mvAt:5250,warpAt:5250},4550)
+  c.queueRemote(buf,{x:10,z:0,yaw:0,anim:'idle',mvAt:5050},4600)
+  assert.equal(c.sampleRemote(buf,4600,0,0).x,30)
  }
 })

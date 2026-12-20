@@ -318,7 +318,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
 .pipeGrid button.pipeTile.flow svg{opacity:1}
 #pipeState{text-align:center;color:#226758}
-/* v1.9.4 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.10.0 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -517,6 +517,12 @@ button.worldChoice:focus-visible,.dashShell button:focus-visible{outline:3px sol
  .heroCta{min-height:112px;padding:12px;gap:5px}
  .dashShell .dashMain{gap:11px}
 }
+.iceBanner{display:flex;align-items:center;justify-content:space-between;width:100%;background:radial-gradient(ellipse at 70% 110%,#54dce3,transparent 46%),linear-gradient(117deg,#263593,#2668cd 58%,#563fa9);border:2px solid #fff;color:white;text-align:left;padding:12px 18px;box-shadow:0 4px #8291e7}
+.iceBanner b{font:22px Bubble}.iceBanner small,.iceItem small{display:block;font-weight:800;font-size:12px}.iceBanner small{color:#ddffff}.iceBanner strong{background:#18258099;color:#fff4a0;padding:9px;border-radius:14px}
+.iceShop{display:grid;grid-auto-rows:135px;align-content:start;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:10px;overflow:auto;max-height:50dvh;padding:5px 5px 10px;touch-action:pan-y}
+.iceShop .iceItem{display:grid;min-height:131px;grid-template-rows:76px 18px 18px;place-items:center;padding:7px 2px;gap:3px;font-size:13px;background:linear-gradient(#d6f9ff,#f9faff);color:#283578}
+.iceItem:disabled{opacity:.86;filter:none}.iceItem img{width:74px;border-radius:22px}.iceItem.selected{background:#4345ae;color:#fff}.iceItem.selected small{color:#fff}
+.bench5{background:linear-gradient(145deg,#ddfcff,#ecedff)}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -719,7 +725,31 @@ self.addEventListener('fetch',e=>{
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module">
-const MATCH_DURATION_MS=600000,REVEAL_MS=10000
+const MATCH_DURATION_MS=900000,REVEAL_MS=10000
+const MATCH_MINUTES=[15,18,17,22,20,25]
+const winterEnd=1798743600000
+function mapDuration(m){return (MATCH_MINUTES[m]||15)*60000}
+function eventOpen(t){return t>=1796065200000&&t<winterEnd}
+function winterReward(map,won,winner,t){
+ return map===5&&won&&eventOpen(t)?winner==='Imposter'?5:winner==='Crew'?2:0:0
+}
+const winterItems=[
+ ['goku','Goku',30,'hero'],['dora','Doraemon',60,'hero'],['spider','Spider-Man',120,'hero'],['hulk','Hulk',250,'hero'],
+ ['parka','Polar Parka',24,'coat'],['frost','Aurora Suit',45,'coat'],['santa','Santa Hat',8,'extra'],['crown','Glacier Crown',35,'extra'],['scarf','Ice Scarf',12,'extra'],['cane','Candy Cane',15,'extra']
+]
+function winterPurchase(p,id,t){
+ const item=winterItems.find(x=>x[0]===id)
+ if(!item||!eventOpen(t))throw Error('Winter shop closed')
+ if(p.winterOwned?.[id])throw Error('Already unlocked')
+ if(!(p.winterPoints>=item[2]))throw Error('Win more Snowy Base matches to unlock this item')
+ return {winterPoints:p.winterPoints-item[2],winterOwned:{...p.winterOwned,[id]:true},winterBuy:id}
+}
+function winterLook(look,owned){
+ const out={}
+ for(const [id,,,slot] of winterItems)if(look?.[slot]===id&&owned?.[id]===true)out[slot]=id
+ return out
+}
+
 const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
 const MISSIONS_PER_PLAYER=15,MAX_PLAYERS=10,MIN_PLAYERS=3,portalCooldown=4000,hubId=0
 const imposterCount=n=>n>=8?3:n>=6?2:1
@@ -794,7 +824,8 @@ function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,link
   [2,4,7,1,3,5,9,11,6,12,8,10],
   [2,3,6,1,4,7,5,8,9,10,11,12],
   [1,6,7,2,3,4,5,8,9,11,10,12],
-  [2,4,7,1,3,5,6,8,9,10]
+  [2,4,7,1,3,5,6,8,9,10],
+  [2,4,7,9,1,3,5,8,6,10]
  ][style]
  const costs=Object.fromEntries(order.map((id,i)=>[id,Math.max(0,2*Math.floor((i-2)/2))]))
  const gates=zones.filter(z=>costs[z.id]>0).map(z=>({...z,need:costs[z.id]}))
@@ -1210,6 +1241,37 @@ const maps=[
    ["Packaging Room", 1.2, 22.4, "Fold Gift Cartons", 73, -1, 7, "Fold Gift Cartons · Packaging Room"],
    ["Quality Lab", -22.2, 6.4, "Test Bounce Springs", 74, -1, 9, "Test Bounce Springs · Quality Lab"]
   ]
+ }),
+ // Snowy Base. Two glacier wings and a north/south hangar around the warming lodge.
+ makeMap({
+  name:'Snowy Base',accent:'#77faff',w:23,h:21,style:5,hubName:'Aurora Lodge',
+  zones:[
+   ['Aurora Lodge',-8,-6,8,6,0,0],['Ice Reactor',-23,-21,-8,-6,-11,-10],
+   ['Gift Hangar',-8,-21,8,-6,0,-9],['Snow Yard',8,-21,23,-6,11,-10],
+   ['Sky Array',8,-6,23,0,11,-3],['Polar Clinic',8,0,23,6,11,3],
+   ['Rocket Port',8,6,23,21,12,10],['Sled Garage',-8,6,8,21,0,10],
+   ['Frozen Lake',-23,6,-8,21,-12,10],['Cocoa Lab',-23,0,-8,6,-11,3],
+   ['Beacon Ridge',-23,-6,-8,0,-18,-3]
+  ].map(([name,x1,z1,x2,z2,px,pz],id)=>({name,id,number:id,x1,z1,x2,z2,px,pz,cx:(x1+x2)/2,cz:(z1+z2)/2})),
+  lines:[
+   ...[-8,8].map(x=>['v',x,-21,21,[[-14],[-3,1.55],[3,1.55],[14]]]),
+   ...[-6,6].map(z=>['h',z,-23,23,[[-16],[0],[16]]]),
+   ['h',0,-23,-8,[[-16]]],['h',0,8,23,[[16]]]
+  ],
+  links:{0:[2,4,7,9],1:[10,2],2:[1,0,3],3:[2,4],4:[3,0,5],5:[4,6],6:[5,7],7:[6,0,8],8:[7,9],9:[8,0,10],10:[9,1]},
+  obstacles:[
+   [-16,-14,3,3,3.4,'ice'],[4,-14,3,3,2,'gift'],[16,-14,3,3,3,'snow'],
+   [16,-3,2,2,2.8,'ice'],[15,3,2,2,2,'gift'],[16,14,3,3,5,'rocket'],
+   [-4,14,3,3,2,'gift'],[-16,14,3,3,3,'pine'],[-15,3,2,2,2,'snow'],[-15,-3,2,2,3,'pine'],
+   [-5,-4,2.4,2.4,3.6,'pine'],[5,4,2.4,2.4,3.6,'pine'],[5,-4,2,2,2,'gift'],[-5,4,2,2,2,'snow']
+  ],
+  spots:[
+   [1,-19,-17,'Fix the Ice Reactor'],[2,-5,-16,'Collect Winter Gifts'],[3,19,-17,'Build a Snowman'],
+   [4,20,-3,'Activate the Aurora'],[5,20,3,'Warm the Rescue Packs'],[6,20,18,'Launch the Snow Rocket'],
+   [7,4,16,'Balance the Sled'],[8,-20,17,'Cut the Ice Bridge'],[9,-20,3,'Brew Polar Cocoa'],
+   [10,-20,-3,'Light the Ridge'],[0,4,0,'Tune the Frost Bells'],[2,1,-18,'Sort the Sleigh Mail'],
+   [7,-4,18,'Wax the Runners'],[3,12,-18,'Trace a Snowflake'],[1,-12,-18,'Vent the Cryo Tank']
+  ].map(([room,x,z,title],i)=>[['Aurora Lodge','Ice Reactor','Gift Hangar','Snow Yard','Sky Array','Polar Clinic','Rocket Port','Sled Garage','Frozen Lake','Cocoa Lab','Beacon Ridge'][room],x,z,title,75+i,-1,room,title])
  })
 ]
 const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
@@ -1519,6 +1581,27 @@ function workshop(kind,h){
    const folded=h.reduce((v,k)=>k===0?[v[0]/2,v[1]]:k===1?[v[0],v[1]/2]:[v[1],v[0]],[8,6])
    return show('Fold a gift sheet into a 3 × 2 carton.',folded.join(' × '),[folded[0]%2===0?'Fold width':'',folded[1]%2===0?'Fold height':'','Turn'],folded[0]===3&&folded[1]===2,3)
   }
+  case 75:return show('Charge the reactor to 12 with three cells.',sum([2,4,6])+' / 12 • '+n+' cells',['+2','+4','+6'],n===3&&sum([2,4,6])===12,3)
+  case 76:{
+   const gifts=['Red','Blue','Gold','Green']
+   return show('Collect Gold, Green, Red, then Blue.',h.map(i=>gifts[i]).join(' › ')||'Empty sack',gifts.map((v,i)=>count(i)?'':v),path([2,3,0,1]))
+  }
+  case 77:return show('Stack the snowballs from largest to smallest, then add a carrot.',h.map(i=>['Small','Large','Carrot','Medium'][i]).join(' • ')||'Fresh snow',['Small','Large','Carrot','Medium'],path([1,3,0,2]))
+  case 78:{
+   const bands=flip([3,6,4])
+   return show('Light all three bands. Switches flip the numbered bands.',chips(bands,3,'🟢','⚫').join('   '),['1 + 2','2 + 3','3'],bands===7,3)
+  }
+  case 79:return show('Bring the packs from −8°C to 2°C using both settings.',(-8+6*a-2*b)+'°C',['Heat +6','Cool −2'],6*a-2*b===10&&b>0)
+  case 80:return show('Fuel twice, seal, then ignite.',a+' tanks • '+(b?'Sealed':'Open'),['Fuel','Seal','Ignite'],path([0,0,1,2]),3)
+  case 81:return show('Load 13 kg on each runner.',(a*3+c)+' kg  ↔  '+(b*4+c)+' kg',['Left +3','Right +4','Both +1'],a*3+c===13&&b*4+c===13&&a>0,3)
+  case 82:return show('Cut a bridge with exactly 5 blocks and length 13.',n+' blocks • '+(a+3*b)+' m',['1 m','3 m'],n===5&&a+3*b===13)
+  case 83:return show('Mix two milk, one cocoa and three marshmallows.',a+' milk • '+b+' cocoa • '+c+' mallows',['Milk','Cocoa','Mallow'],a===2&&b===1&&c===3,3)
+  case 84:return show('Send the SOS beacon. Three short, three long, three short.',h.map(k=>k?'━':'•').join(' ')||'Beacon idle',['Short','Long'],path([0,0,0,1,1,1,0,0,0]))
+  case 85:return show('Play Low, Mid, High, Mid, Low.',h.map(i=>['High','Low','Mid'][i]).join(' ')||'Silent',['High','Low','Mid'],path([1,2,0,2,1]),3)
+  case 86:return show('Route each letter to its matching pole.', ['North','South','South','North','South'].slice(n).join('  ·  ')||'Tray empty',['North','South'],path([0,1,1,0,1]))
+  case 87:return show('Wax each runner twice. Alternate, starting on the right.',h.map(i=>i?'R':'L').join(' ')||'Dry skis',['Left','Right'],path([1,0,1,0]))
+  case 88:return show('Trace opposite pairs. Start north, then east, then northeast.',h.map(j=>['N','NE','E','S','SW','W'][j]).join(' ')||'❄',['N','NE','E','S','SW','W'],path([0,3,2,5,1,4]),3)
+  case 89:return show('Drop pressure from 40 to 17 in four moves.',(40-7*a-2*b)+' kPa • '+n+' moves',['Vent 7','Bleed 2'],n===4&&7*a+2*b===23)
   case 74:{
    const bounce=h.reduce(([t,y],k)=>k===0?[t+1,y]:[0,y+t*t],[0,0])
    return show('Bounce to 13 in two jumps. Height equals compression squared.', 'Spring '+bounce[0]+' · Height '+bounce[1]+' · Jumps '+b,[bounce[0]<4?'Compress':'',bounce[0]&&b<2?'Jump':''],bounce[1]===13&&b===2)
@@ -1666,7 +1749,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.9.4'
+const APP_VERSION='1.10.0'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -2316,11 +2399,11 @@ const customHoodColors=['#ff6e9c','#58a6ff','#4cb983','#ffd05b','#9a74eb','#3531
 
 function puff(parent,o,detail=true){
  const look={...basic,...(o||{})}
- const sp=Math.max(0,Math.min(5,Number(look.species)||0))
+ const sp=look.hero?3:Math.max(0,Math.min(5,Number(look.species)||0))
  const meta=spMeta[sp]
  const naturalCol=look.color===6
  const chosenCol=colors[look.color]??colors[6]
- const furCol=naturalCol?meta.nat:chosenCol
+ const furCol=({goku:'#ffad83',dora:'#2586ff',spider:'#ec3456',hulk:'#78cb33'})[look.hero]||(naturalCol?meta.nat:chosenCol)
  const limbCol=sp===1?'#2c2836':(sp===5&&naturalCol?'#fffaf2':furCol)
  const seed=((sp*73+look.color*31+look.hat*17+look.outfit*13)%97)*0.13
  const root=group(parent),g=group(root),hips=group(g),torso=group(g,0,.24,0),head=group(g,0,.90,0)
@@ -2336,7 +2419,9 @@ function puff(parent,o,detail=true){
  else if(oIdx===4)hoodieCol='#6747b8'
  else if(oIdx===3)hoodieCol='#c93761'
  else if(oIdx===0&&!naturalCol&&sp===0)hoodieCol=customHoodColors[look.color]??meta.hood
- const torsoCol=wearsHoodie?hoodieCol:(sp===5?'#fffaf2':furCol)
+ if(look.hero)hoodieCol=({goku:'#ff8334',dora:'#208bff',spider:'#e82e45',hulk:'#78cb33'})[look.hero]||hoodieCol
+ if(look.coat)hoodieCol=look.coat==='parka'?'#2352a8':'#37bbcc'
+ const torsoCol=look.coat||look.hero?hoodieCol:wearsHoodie?hoodieCol:(sp===5?'#fffaf2':furCol)
  const torsoKind=wearsHoodie?'fabric':'fur'
 
  // Legs & Feet (bottom cleanly at y=0)
@@ -2629,6 +2714,72 @@ function puff(parent,o,detail=true){
   }
  }
 
+ // Winter outfits use the existing skeleton, so movement, death and voting share one rig.
+ const hero=look.hero,extra=look.extra
+ if(!hero&&['santa','crown'].includes(extra)){earL.clear();earR.clear()}
+ if(hero){
+  head.clear();earL.clear();earR.clear();tail.clear()
+  const red='#eb2449',dark='#151835',blue='#208bff'
+  const paint={goku:'#ffb58b',dora:blue,spider:red,hulk:'#78cf39'}[hero]||blue
+  ball(head,paint,0,.38,0,.79,.75,.76)
+  if(hero==='spider'){
+   for(const d of [-1,1]){
+    ball(head,dark,d*.31,.4,.67,.26,.35,.102).rotation.z=-d*.51
+    ball(head,'!#f2fbff',d*.31,.4,.71,.211,.295,.091).rotation.z=-d*.51
+   }
+   for(const y of [-.02,.33,.71])ring(head,'#802443',0,y,0,Math.sqrt(.75**2-(y-.38)**2),true).scale.set(.79,.79,.13)
+   for(const a of [0,.65,-.65]){const web=ring(head,'#802443',0,.38,0,.77);web.rotation.y=Math.PI/2+a;web.scale.set(.77,.755,.12)}
+  }else{
+   if(hero==='dora'){
+    ball(head,cream,0,.28,.31,.71,.63,.52)
+    for(const d of [-1,1]){
+     ball(head,cream,d*.145,.77,.64,.16,.195,.12)
+     ball(head,dark,d*.091,.76,.752,.045,.062,.029)
+     for(let j=-1;j<=1;j++)box(head,dark,d*.53,.41+j*.09,.685,.25,.018,.034).rotation.z=d*j*.21
+    }
+    ball(head,red,0,.6,.815,.09)
+    if(!['santa','crown'].includes(extra)){
+     cyl(head,gold,0,1.21,0,.033,.28)
+     ball(head,gold,0,1.36,0,.49,.047,.09)
+    }
+    ball(torso,gold,0,.59,.56,.115)
+   }else{
+    for(let j=-3;j<=3;j++){
+     const x=j*.183
+     if(hero==='goku')mesh(head,cone,dark,x,.99-.09*Math.abs(j),.04,.27,.83+(j%2)*.14,.34).rotation.z=-j*.38
+     else ball(head,'#172e32',x,.97-.044*j*j,.16,.235,.265,.46)
+    }
+    ball(head,dark,0,.9,0,.77,.33,.68)
+   }
+   ball(head,dark,0,.37,.602,.675,.316,.294)
+   ball(head,'#48baf2',0,.39,.64,.611,.249,.279)
+   ball(head,'!#c6faff',-.21,.514,.88,.156,.048,.018)
+  }
+  if(!look.coat){
+   const accent={goku:'#1b328d',dora:red,hulk:'#7945bb',spider:'#223a91'}[hero]
+   cyl(torso,accent,0,.08,0,.53,.16)
+   if(hero==='spider')ball(torso,dark,0,.315,.56,.086,.133,.04)
+   if(hero==='goku')ball(torso,cream,.25,.35,.47,.117,.117,.052)
+  }
+ }
+ if(look.coat){
+  for(let j=0;j<3;j++)ball(torso,gold,0,.15+j*.135,.57,.038)
+  ring(torso,cream,0,.59,0,.515,true)
+ }
+ if(extra==='santa'){
+  mesh(head,cone,'#ed3354',0,1.2,0,.54,.75,.54).rotation.z=-.33
+  ring(head,cream,0,.99,0,.56,true)
+  ball(head,cream,.16,1.57,0,.137)
+ }else if(extra==='crown'){
+  ring(head,'!#7cfaff',0,1,0,.52,true)
+  for(let j=0;j<6;j++)mesh(head,cone,'#8bdfff',Math.cos(j*tau/6)*.45,1.19,Math.sin(j*tau/6)*.45,.16,.46,.16)
+ }else if(extra==='scarf'){
+  ring(torso,'#53d8ff',0,.62,0,.56,true)
+  box(torso,'#1ca6ef',.28,.4,.49,.21,.54,.114,true).rotation.z=.2
+ }else if(extra==='cane'){
+  for(let j=0;j<8;j++)cyl(armR,j%2?cream:'#ec2b4e',.23,-.33+j*.093,.26,.056,.095)
+  for(let j=0;j<6;j++)ball(armR,j%2?cream:'#ec2b4e',.36-.13*Math.cos(j*.6),.37+.13*Math.sin(j*.6),.26,.058)
+ }
  batch(head,opt.low);batch(torso,opt.low)
  // Skeletal groups still animate. Their attached meshes have fixed local transforms.
  if(opt.low)root.traverse(o=>{if(o.isMesh){o.updateMatrix();o.matrixAutoUpdate=false}})
@@ -2752,6 +2903,10 @@ function renderPuffAvatar(look,dead=false){
   try{
   const model=puff(holder,look,!opt.low)
   model.position.set(0,-.08,0)
+  if(look?.hero||look?.extra||look?.coat){
+   model.scale.setScalar(.68)
+   model.position.y=.22
+  }
   if(dead)model.userData.head.scale.setScalar(.78)
   avatarTmpCol??=new T.Color()
   const prevRt=R.getRenderTarget(),prevClear=R.getClearColor(avatarTmpCol),prevAlpha=R.getClearAlpha()
@@ -3061,11 +3216,11 @@ function tag(text,at,src=null){
  const el=document.createElement('div');el.className='label';el.textContent=text;$('labels').append(el);const entry={el,at,src,vis:true,visAt:0,lx:-999,ly:-999,hid:false};labels.push(entry);return entry
 }
 function station(g,m,i,x,z,accent){
- const c='!'+accent,frame=['#414c78','#784361','#277475','#7a4e34','#bf464b'][m]
+ const c='!'+accent,frame=['#414c78','#784361','#277475','#7a4e34','#bf464b','#376cb2'][m]
  cyl(g,frame,x,.62,z,.94,1.24);ring(g,c,x,1.24,z,.92,true)
  ring(g,c,x,.07,z,1.88,true)
  const obj=group(g,x,1.3,z),spot=maps[m][4][i],name=spot[0],kind=spot[4]
- if(m===4){
+ if(m===5){snowProp(obj,['ice','gift','snow','pine','ice','rocket'][i%6],0,0,i%6===5?.32:.51)}else if(m===4){
   if(/Plush|Stitch/.test(spot[3])){
    ball(obj,gold,0,.68,0,.63,.59,.56)
    for(const d of [-1,1]){
@@ -3179,13 +3334,14 @@ function syncDeck(){
 // Shared low-poly silhouettes stay in the static instance batches.
 const facet=new T.IcosahedronGeometry(1,0),spire=new T.ConeGeometry(1,1,7)
 const plinth=new T.CylinderGeometry(.9,1,1,8)
-const inlays=[8,12,6,16,10].map(n=>new T.CylinderGeometry(1,1,1,n))
+const inlays=[8,12,6,16,10,6].map(n=>new T.CylinderGeometry(1,1,1,n))
 function landmark(g,m,x,y,z,r,variant){
  const gem=(tone,a,h,b,w,t=w,d=w)=>mesh(g,facet,tone,x+a*r,y+h*r,z+b*r,w*r,t*r,d*r)
  const post=(tone,h,w,t)=>mesh(g,plinth,tone,x,y+h*r,z,w*r,t*r,w*r)
  const peak=(tone,h,w,t)=>mesh(g,spire,tone,x,y+h*r,z,w*r,t*r,w*r)
- const ink=['#424681','#59304d','#176278','#32507c','#825281'][m]
+ const ink=['#424681','#59304d','#176278','#32507c','#825281','#253b80'][m]
  post(ink,.09,.8,.18)
+ if(m===5){for(let j=0;j<6;j++)gem('!#bdfaff',Math.cos(j*tau/6)*.66,1+Math.sin(j*tau/6)*.66,0,.27);gem(cream,0,1,0,.53);return}
  if(m===0){
   gem(variant%2?'#8e9cff':'#fd927a',0,.93,0,.7)
   const orbit=ring(g,'!#ffe4ad',x,y+.93*r,z,r)
@@ -3222,8 +3378,40 @@ function landmark(g,m,x,y,z,r,variant){
   }
  }
 }
+function snowProp(g,kind,x,z,size=1){
+ const o=group(g,x,0,z);o.scale.setScalar(size)
+ const ice='#94eaff',snow='#f4fbff',berry='#ed3a69',navy='#324674'
+ if(kind==='pine'){
+  cyl(o,navy,0,.43,0,.19,.86)
+  for(let j=0;j<3;j++){
+   mesh(o,spire,'#137c88',0,1.02+.72*j,0,1-j*.19,1.62,1-j*.19)
+   mesh(o,spire,snow,0,1.26+.72*j,0,.91-j*.19,1.41,.91-j*.19)
+  }
+  mesh(o,facet,'!#fff098',0,2.98,0,.18)
+ }else if(kind==='rocket'){
+  cyl(o,snow,0,2,0,.8,3.4);mesh(o,spire,berry,0,4.36,0,.82,1.54,.82)
+  for(const d of [-1,1]){
+   box(o,berry,d*.95,.7,0,.37,1.42,.42).rotation.z=d*.21
+   ball(o,navy,0,2.6,d*.74,.41,.41,.13);ball(o,ice,0,2.62,d*.8,.32,.32,.12)
+  }
+ }else if(kind==='snow'){
+  ball(o,snow,0,.66,0,.76);ball(o,snow,0,1.51,0,.59)
+  for(const d of [-1,1])ball(o,navy,d*.19,1.62,.54,.067)
+  ring(o,berry,0,1.16,0,.59,true)
+  mesh(o,spire,'#ff8d41',0,1.44,.72,.095,.42,.095).rotation.x=1.57
+  cyl(o,navy,0,2.12,0,.365,.45);cyl(o,navy,0,1.96,0,.55,.09)
+ }else if(kind==='gift'){
+  box(o,berry,0,.73,0,1.52,1.46,1.52,true)
+  for(const a of [0,Math.PI/2])box(o,gold,0,.74,0,.24,1.5,1.56).rotation.y=a
+  for(const d of [-1,1])ring(o,gold,d*.22,1.66,0,.228)
+ }else{
+  cyl(o,navy,0,.25,0,.99,.49)
+  for(let j=-1;j<=1;j++)mesh(o,facet,j?'#52c4ff':'!#b4ffff',j*.49,1.31,0,.43,j?.99:1.48,.53).rotation.z=-j*.35
+ }
+}
 function obstacleMesh(g,m,obs,trim){
  const [ox,oz,ow,od,oh,kind,col]=obs
+ if(m===5)return snowProp(g,kind,ox,oz,Math.min(ow,od)/2)
  if(kind==='pool'){
   box(g,cream,ox,.14,oz,ow+.08,.28,od+.08)
   box(g,'#24b4db',ox,.24,oz,ow-.06,.22,od-.06)
@@ -3382,7 +3570,7 @@ function furnishDeck(g,m,trim,wall){
  const {pads,doors,zones,obstacles}=maps[m][6]
  const styles=[
   ['#485384','#446491','#707cb3'],['#774256','#61384f','#985475'],
-  ['#478c92','#65a2ad','#447389'],['#bd8055','#ac6b47','#cc9062'],['#bd7092','#7589c6','#cc805f']
+  ['#478c92','#65a2ad','#447389'],['#bd8055','#ac6b47','#cc9062'],['#bd7092','#7589c6','#cc805f'],['#90cee8','#73badd','#95e2ed']
  ][m]
  for(const z of zones){
   if(z.id>=100)continue
@@ -3408,11 +3596,11 @@ function furnishDeck(g,m,trim,wall){
    beam(portalLight,sign*(gap+.14),1.75,.105,2.4,.56)
   }
   // Segmented vaulted lintel. Even the lowest spring point clears avatars.
-  const rise=[.75,1.18,.58,.88,.94][m],parts=m===0?4:8
+  const rise=[.75,1.18,.58,.88,.94,.84][m],parts=m===0?4:8
   for(let j=0;j<parts;j++){
    const a=Math.PI*j/parts,b=Math.PI*(j+1)/parts
    const u=gap*Math.cos(a),v=gap*Math.cos(b),h=rise*Math.sin(a),k=rise*Math.sin(b)
-   const rib=beam([portalLight,gold,'!#8afad7',cream,pink][m],(u+v)/2,3.02+(h+k)/2,Math.hypot(v-u,k-h)+.06,.22,.76)
+   const rib=beam([portalLight,gold,'!#8afad7',cream,pink,'!#9fffff'][m],(u+v)/2,3.02+(h+k)/2,Math.hypot(v-u,k-h)+.06,.22,.76)
    rib.rotation[vertical?'x':'z']=(vertical?-1:1)*Math.atan2(h-k,u-v)
   }
   beam(wall,0,4.48,gap*2+.48,1.04,.62)
@@ -3503,7 +3691,7 @@ function buildMap(m){
  const sc=key.shadow.camera;sc.left=-13;sc.right=13;sc.top=13;sc.bottom=-13;sc.updateProjectionMatrix()
  const [,accent,w,h,spots,walls,meta]=maps[m],k=meta.scale,c='!'+accent,g=decor
  const [floor,wall,trim,sky]=[
- ['#515b89','#8796c9','#34436e','#191940'],['#965971','#623958','#3f2643','#48204b'],['#89babc','#d0f2ef','#337085','#4b91a1'],['#cf916b','#efe6dd','#416493','#83cefc'],['#ffc177','#90b9dd','#784580','#ef9acf']][m]
+ ['#515b89','#8796c9','#34436e','#191940'],['#965971','#623958','#3f2643','#48204b'],['#89babc','#d0f2ef','#337085','#4b91a1'],['#cf916b','#efe6dd','#416493','#83cefc'],['#ffc177','#90b9dd','#784580','#ef9acf'],['#c0e3ff','#6892cb','#335690','#243e83']][m]
  const fogRange=opt.preset==='low'?[14,42]:opt.preset==='medium'?[17,56]:[20,76]
  scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,fogRange[0],fogRange[1])
  // Draw deck sections excluding any exterior hull voids (e.g., Cruise Ship bow)
@@ -3622,6 +3810,16 @@ function buildMap(m){
   // Giant spinning pastel clock-gear centerpiece above Clock Plaza
   const gear=group(actors,0,5.2,0);ring(gear,gold,0,0,0,2.1,true);for(let k=0;k<8;k++){const a=k*Math.PI/4;box(gear,pink,Math.sin(a)*2.25,Math.cos(a)*2.25,0,.34,.55,.28).rotation.z=-a}
   spinners.push({mesh:gear,rz:.65})
+ }
+ if(m===5){
+  for(let j=-4;j<=4;j++){
+   for(const side of [-1,1])snowProp(g,'pine',j*10,side*(h+3),2.25+(j%2)*.33)
+   for(let l=0;l<3;l++){
+    const arc=box(g,['!#72f5dd','!#98adff','!#e6a8ff'][l],j*10,9+l*.75+Math.sin(j)*1.6,-13,10.8,.46,.48)
+    arc.rotation.z=.14*Math.cos(j)
+   }
+  }
+  for(const [x,z,a,b] of walls)box(g,cream,x,5.19,z,a+.28,.24,b+.28)
  }
  furnishDeck(g,m,trim,wall)
  spots.forEach(([,x,z],i)=>station(g,m,i,x,z,accent))
@@ -3786,16 +3984,52 @@ function flightArt(crew){
    '<g transform="rotate(31 106 80)" stroke="#462957" stroke-width="4" stroke-linejoin="round"><path fill="#ff743f" d="M84 106Q75 128 106 156Q132 129 128 108"/><path d="M95 111Q91 124 106 140Q120 124 117 111" fill="#fff59c" stroke="none"/><path d="M73 64Q34 75 46 129L80 105M140 64Q175 73 166 129L134 105" fill="#f06c88"/><path d="M79 112Q48 55 106 5Q164 55 133 112Z" fill="#f9f6ff"/><path d="M80 36Q91 15 106 5Q124 19 132 36Z" fill="#fe688c"/><circle cx="106" cy="71" r="26" fill="#70ecff"/><g transform="translate(106 73) scale(.67)">'+face(0,0,'#fff5dd',false,0)+'</g><rect x="78" y="105" width="56" height="12" rx="6" fill="#9085ff"/></g>')+'</svg>'
 }
 const floorPlans=new Map()
+function snowBanner(){
+ const open=eventOpen(clock())
+ if(!open&&!profile.winterOwned)return ''
+ return '<button data-do="winter" class="iceBanner"><span><b>❄ '+(open?'Snowy Base':'Winter collection')+'</b><small>'+(open?'Winter Event • Until 31 Dec, PKT':'Equip your unlocked items')+'</small></span><strong>'+(profile.winterPoints||0)+' pts ›</strong></button>'
+}
+function winterShop(){
+ const p=profile,open=eventOpen(clock()),points=p.winterPoints||0
+ const cards=winterItems.map(([id,name,price,slot],i)=>{
+  const owned=p.winterOwned?.[id],active=p.equippedItems[slot]===id
+  if(!owned&&!open)return ''
+  const look={...basic,species:3,[slot]:id}
+  return '<button class="iceItem '+(active?'selected':'')+'" data-do="snow:'+i+'" '+(!owned&&points<price?'disabled':'')+'><img alt="" src="'+renderPuffAvatar(look)+'"><b>'+name+'</b><small>'+(active?'Unequip':owned?'Equip':price+' pts')+'</small></button>'
+ }).join('')
+ dialog('winter','❄ Winter • '+points+' pts','<p>'+(open?'Snowy Base wins • Imposters +5 pts each • Crew +2 pts each. Shop closes 31 Dec 2026 at midnight PKT. Keep your unlocks.':'Event ended • Your collection stays available.')+'</p><div class="iceShop">'+cards+'</div>'+(open?btn('snowPlay','Create Snowy Base room','play','primary'):''))
+}
+let snowBusy=false
+async function snowAction(i){
+ if(snowBusy||!profile||room)return
+ const [id,name,price,slot]=winterItems[i]
+ snowBusy=true
+ try{
+  if(!profile.winterOwned?.[id]){
+   if(!eventOpen(clock()))throw Error('Winter shop closed')
+   if(!confirm('Unlock '+name+' for '+price+' Winter Points?'))return
+   const delta=await api('winterBuy',{item:id})
+   Object.assign(profile,delta)
+   toast(name+' unlocked')
+  }else{
+   const look={...profile.equippedItems}
+   if(look[slot]===id)delete look[slot];else look[slot]=id
+   await api('save',{look});profile.equippedItems=look
+  }
+  renderCurrentDashView();winterShop()
+ }finally{snowBusy=false}
+}
 function mapCard(i,selected,edit){
+ if(i===5&&!eventOpen(clock()))return ''
  const [name,,w,h,spots,walls,meta]=maps[i]
  if(!floorPlans.has(i)){
-  const tint=['#80d9ff','#ffacdb','#70f1d4','#ffcd73','#d2acff'][i]
+  const tint=['#80d9ff','#ffacdb','#70f1d4','#ffcd73','#d2acff','#85fffd'][i]
   const rooms=meta.zones.map(z=>'<rect x="'+z.x1+'" y="'+z.z1+'" width="'+(z.x2-z.x1)+'" height="'+(z.z2-z.z1)+'" fill="'+tint+'" opacity="'+(z.number?.32:.14)+'"/>').join('')
   const lines=walls.map(([x,z,a,b])=>'<rect x="'+(x-a/2)+'" y="'+(z-b/2)+'" width="'+a+'" height="'+b+'"/>').join('')
   const dots=meta.pads.map(p=>'<circle cx="'+p.x+'" cy="'+p.z+'" r="'+(p.number?.98:2.2)*meta.scale+'" fill="'+(p.number?tint:'#fff')+'"/>').join('')
   floorPlans.set(i,'<svg class="plan" aria-hidden="true" viewBox="'+[-w-4,-h-4,2*w+8,2*h+8].join(' ')+'" >'+rooms+'<g fill="#edeaff" stroke="#edeaff" stroke-width=".4">'+lines+'</g>'+dots+'</svg>')
  }
- return '<button type="button" data-do="'+(edit?'map:':'crMap:')+i+'" class="map worldChoice'+(selected?' selected':'')+'" aria-pressed="'+selected+'">'+floorPlans.get(i)+'<span>'+esc(name)+'<small>'+spots.length+' missions · '+(meta.pads.length-1)+' rooms</small></span></button>'
+ return '<button type="button" data-do="'+(edit?'map:':'crMap:')+i+'" class="map worldChoice'+(selected?' selected':'')+'" aria-pressed="'+selected+'">'+floorPlans.get(i)+'<span>'+esc(name)+'<small>'+spots.length+' missions · '+(meta.pads.length-1)+' rooms · '+MATCH_MINUTES[i]+' min</small></span></button>'
 }
 function renderDashOverview(){
  const p=profile||makeSessionProfile(user||{uid:'guest',isAnonymous:true})
@@ -3806,7 +4040,7 @@ function renderDashOverview(){
  const kills=Number(p.totalKills)||0
  const playStr=formatDuration(p.totalPlayTimeMs||0)
  const ach=Array.isArray(p.achievements)?p.achievements:[]
- return '<div class="ctaGrid">'+
+ return snowBanner()+'<div class="ctaGrid">'+
   '<button class="heroCta createCta" data-do="dash:create">'+flightArt(false)+'<span class="tagNote">3–10 PLAYERS</span><span class="heroCtaTitle">Create Room</span><span class="heroCtaSub">Pick a map and invite your crew.</span></button>'+
   '<button class="heroCta serversCta" data-do="dash:servers">'+flightArt(true)+'<span class="tagNote">MULTIPLAYER</span><span class="heroCtaTitle">Public Servers</span><span class="heroCtaSub">Find a room with open seats.</span></button></div>'+
   '<div class="quickLinksGrid">'+
@@ -3825,6 +4059,7 @@ function renderDashCreate(){
   createForm.roomName=sanitizeRoomNameInput(profile.displayName+"'s Room")
   if(createForm.roomName.length<3)createForm.roomName='Fluff Lobby'
  }
+ if(createForm.map===5&&!eventOpen(clock()))createForm.map=0
  const f=createForm,imp=impSummary(f.maxPlayers)
  return '<section class="glassCard col"><div class="between wrap"><div><h2>Create Room</h2><small>Set up your match rules before opening the lobby</small></div>'+btn('dash:overview','Back','back')+'</div>'+
   '<form id="createRoomForm" class="col">'+
@@ -4326,7 +4561,7 @@ function lobby(){
  '<p class="small">'+(us.length<MIN_PLAYERS?'Need '+(MIN_PLAYERS-us.length)+' more player(s) to start · ':'')+imp+' Imposter'+(imp>1?'s':'')+' at '+us.length+' players</p>'+
  '<div class="row lobbyCode"><small id="netPing">'+pingLabel()+'</small><div id="code" class="grow">'+s.code+'</div>'+circle('copy','copy','Copy code')+btn('invite','Invite')+'</div>'+
  '<div class="tile col roster">'+us.map(v=>{let p=s.players[v];return '<div class="between"><div class="row">'+person(p)+(v===s.host?icon('star'):'')+'</div><div class="row" style="gap:6px"><small>'+(!p.connected?'Offline':p.ready?'Ready ✓':v===u?'You':online[v]?'Waiting':'Connecting')+'</small>'+(host&&v!==u?btn('kick:'+v,'Kick','','rose kickBtn'):'')+'</div></div>'}).join('')+'</div>'+
- '<div class="between"><h3>'+maps[s.map][0]+'</h3>'+(host?btn('create','Change'):'')+'</div>'+
+ '<div class="between"><h3>'+maps[s.map][0]+' · '+MATCH_MINUTES[s.map]+' min</h3>'+(host?btn('create','Change'):'')+'</div>'+
  (host?'<div class="between"><b>Max Players</b><div class="stepper"><button data-do="maxdn" '+(cap<=Math.max(MIN_PLAYERS,us.length)?'disabled':'')+'>−</button><b>'+cap+'</b><button data-do="maxup" '+(cap>=MAX_PLAYERS?'disabled':'')+'>+</button></div></div>'+btn('jester','Jester (rare 4+) · '+(s.jester?'On':'Off'),'jester'):s.jester?'<small>Optional Jester enabled (4+ players)</small>':'')+
  '<div class="row readyRow">'+btn('ready',s.players[u].ready?'Unready':'Ready','check','grow '+(s.players[u].ready?'':'primary'))+(host?btn('start','Start','play','grow gold',ready?'':'disabled'):'')+'</div>'+
  (host?btn('confirmCloseRoom','Close Room','back','rose'):'')+
@@ -4468,7 +4703,7 @@ function end(){
   for(const child of actors.children)child.visible=true
    lastAccess=-1;syncGates()
   if(worldMap>=0){
-   const sky=['#191940','#48204b','#4b91a1','#83cefc','#ef9acf'][worldMap]
+   const sky=['#191940','#48204b','#4b91a1','#83cefc','#ef9acf','#243e83'][worldMap]
    const fogRange=opt.preset==='low'?[14,42]:opt.preset==='medium'?[17,56]:[20,76]
    scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,fogRange[0],fogRange[1])
   }
@@ -4573,7 +4808,7 @@ async function play(forceUI=false){
    decor.visible=true
    for(const child of actors.children)child.visible=true
    lastAccess=-1;syncGates()
-   const sky=['#191940','#48204b','#4b91a1','#83cefc','#ef9acf'][s.map]
+   const sky=['#191940','#48204b','#4b91a1','#83cefc','#ef9acf','#243e83'][s.map]
    const fogRange=opt.preset==='low'?[14,42]:opt.preset==='medium'?[17,56]:[20,76]
    scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,fogRange[0],fogRange[1]);cam.zoom=1;cam.updateProjectionMatrix()
    syncAmbience(s.map)
@@ -4763,6 +4998,10 @@ function hud(){
    ih='<b>Investigation Notes</b>'+(cl.length?cl.slice(-3).map(c=>'<span>'+esc(c.name)+' · <b style="color:'+(c.suspicious?'#ff86a7':'#73ffd2')+'">'+(c.suspicious?'Suspicious':'Clear')+'</b></span>').join(''):'<small>Move near someone &amp; Inspect</small>')
   }else if(me.role==='Hacker'&&me.hackScan?.rooms?.length){
    ih='<b>Live Zone Scan</b>'+me.hackScan.rooms.slice(0,5).map(r=>'<div class="between"><span>'+esc(r.name)+'</span><b>'+r.count+'</b></div>').join('')
+  }else if(me.role==='Reviver'&&!p.dead){
+   const down=Object.entries(s.bodies||{}).filter(([id])=>s.players[id]?.dead&&s.players[id].connected!==false)
+   const loc=down.sort((a,b)=>dist(at,a[1])-dist(at,b[1]))[0]?.[1]
+   ih=me.revived?'<b>Revive used</b>':loc?'<b>Rescue • '+esc(zoneLabel(s.map,zoneAt(s.map,loc)))+'</b><small>Reach the body before a report • '+Math.ceil(dist(at,loc))+' m</small>':'<b>Reviver • One rescue</b>'
   }else if(me.role==='Hacker'){
    ih='<b>Hacker Rig</b><small>Use Hack to end blackouts &amp; scan rooms</small>'
   }
@@ -4830,7 +5069,7 @@ function hud(){
    if(target&&me.role==='Detective')add('inspect:'+target,'Inspect','eye','primary',cd)
    if(target&&me.role==='Bodyguard')add('guard:'+target,'Guard','shield','primary',cd)
    if(me.role==='Hacker')add('hack','Hack Scan','terminal','gold',cd)
-   if(body&&me.role==='Reviver'&&!me.revived)add('revive:'+body,'Revive','plus','primary',cd)
+   if(body&&me.role==='Reviver'&&!me.revived&&s.players[body]?.connected!==false)add('revive:'+body,'Revive','plus','primary',cd)
    if(target){
     if(me.role==='Imposter'&&isAlly)aa='<span class="pill rolePillAlly">'+person(s.players[target])+' · Ally</span>'+aa
     else if(['Doctor','Detective','Bodyguard','Imposter'].includes(me.role))aa='<span class="pill">'+person(s.players[target])+'</span>'+aa
@@ -4845,7 +5084,8 @@ function hud(){
   deliveryBeacon.visible=!!dest
   if(dest)deliveryBeacon.position.set(dest[1],.09,dest[2])
  }
- const miniKey=credits+'|'+s.map+'|'+at.x.toFixed(1)+'|'+at.z.toFixed(1)+'|'+yaw.toFixed(2)+'|'+done.join(',')+'|'+myMissions.join(',')+'|'+carrying
+ const rescue=me.role==='Reviver'&&!me.revived&&!p.dead?Object.entries(s.bodies||{}).filter(([v])=>s.players[v]?.connected!==false):[]
+ const miniKey=rescue.map(([v])=>v).join(',')+'|'+credits+'|'+s.map+'|'+at.x.toFixed(1)+'|'+at.z.toFixed(1)+'|'+yaw.toFixed(2)+'|'+done.join(',')+'|'+myMissions.join(',')+'|'+carrying
  if(hudCache.miniKey===miniKey)return
  hudCache.miniKey=miniKey
  const miniEl=$('mini'),ctx=miniEl.getContext('2d'),[,,w,h]=maps[s.map],scale=144/Math.max(w,h)
@@ -4870,6 +5110,10 @@ function hud(){
   }else{
    point(spots[j][1],spots[j][2],isDone?'#6a6b90':'#61ffcc',1.24)
   }
+ }
+ for(const [,q] of rescue){
+  point(q.x,q.z,'#e83370',1.84);ctx.fillStyle='#fff'
+  ctx.fillRect(q.x-2.3,q.z-.76,4.6,1.52);ctx.fillRect(q.x-.76,q.z-2.3,1.52,4.6)
  }
  ctx.translate(at.x,at.z);ctx.rotate(-yaw);ctx.scale(MAP_SCALE,MAP_SCALE);ctx.fillStyle='#ffdf6b';ctx.beginPath();ctx.moveTo(0,-2.1);ctx.lineTo(-1.25,1.32);ctx.lineTo(1.25,1.32);ctx.fill();point(0,0,'#fff',.73/MAP_SCALE)
 }
@@ -4944,7 +5188,8 @@ function workbench(i,kind,spot){
   '<path d="M49 13V62H16Z" fill="#ff936c"/><path d="M54 22V62H82Z" fill="#fff1cc"/><path d="M12 67H89L74 82H28Z" fill="#f8f9ff"/><path d="M10 85Q20 77 30 85T50 85T70 85T90 85" fill="none" stroke="#7effee" stroke-width="6"/>',
   '<g fill="#ffb469"><circle cx="24" cy="30" r="15"/><circle cx="76" cy="30" r="15"/><ellipse cx="50" cy="54" rx="37" ry="33"/></g><ellipse cx="50" cy="63" rx="17" ry="14" fill="#fff0cc"/><g fill="#452450"><circle cx="34" cy="47" r="4"/><circle cx="66" cy="47" r="4"/><ellipse cx="50" cy="59" rx="7" ry="5"/></g>'
  ]
- const palette=['','#693988','#116575','#20549a','#a23d72'][deck]
+ art[5]='<path d="M50 8V92M14 29L86 71M14 71L86 29M38 17L50 30L62 17M38 83L50 70L62 83" fill="none" stroke="#72ffff" stroke-width="8" stroke-linecap="round"/>'
+ const palette=['','#693988','#116575','#20549a','#a23d72','#175f9d'][deck]
  dialog('task',spot[3],'<section class="bench bench'+deck+'" style="--ink:'+palette+'"><div class="benchHead"><svg aria-hidden="true" viewBox="0 0 100 100">'+art[deck]+'</svg><div><small>'+esc(maps[deck][0])+'</small><br>'+esc(spot[0])+'</div></div><p id="objective"></p><output id="reading" aria-live="polite"></output><div id="controls"></div><div id="echo"></div><div class="benchBar"><button id="undoMove">Undo</button><button id="resetMoves">Reset</button>'+btn('submit','Finish','check','primary','id="finishMove"')+'</div></section>')
  const cur=task={i,kind,answer:moves,start:Date.now(),submitting:false}
  const draw=()=>{
@@ -5239,6 +5484,7 @@ function sendMove(pos,walk,t){
  const current=()=>room===rid&&mark===round&&screen==='play'&&avatar?.position===pos
  const write=api('move',packet).then(data=>{
   if(!current())return
+  if(data.expired)return
   if(!data.correct){
    if(pingMs===null||performance.now()-pingAt>1200)recordRTT(start)
    return
@@ -5273,33 +5519,46 @@ function queueRemote(buf,q,now){
  let prev=buf.at(-1)
  if(prev&&prev.x===q.x&&prev.z===q.z&&prev.yaw===q.yaw&&prev.anim===q.anim&&prev.warp===q.warpAt)return
  const gap=prev?q.mvAt-prev.raw:0
- if(prev&&(prev.warp!==q.warpAt||dist(q,prev)>4.5||now-prev.rx>750)){
-  buf.length=0;prev=null
+ // Older snapshots must not rewind an already rendered player.
+ if(prev&&((q.warpAt||0)<(prev.warp||0)||gap<0&&q.warpAt===prev.warp))return
+ if(prev&&prev.anim==='idle'&&gap>180&&now-prev.rx>180&&prev.warp===q.warpAt){
+  buf.splice(0,buf.length-1)
+  prev.t=now-100;buf.cursor=prev.t;buf.sampleAt=now;buf.jitter=0
+ }
+ if(prev&&(prev.warp!==q.warpAt||dist(q,prev)>4.5||(prev.anim!=='idle'&&now-prev.rx>750))){
+  buf.length=0;buf.cursor=undefined;buf.jitter=0;prev=null
  }
  let at=now
- if(prev&&gap>0&&gap<600){
-  const expected=prev.t+gap
+ if(prev&&gap>=0&&gap<600){
+  const expected=prev.t+Math.max(1,gap)
   at=Math.max(prev.t+1,expected+Math.max(-18,Math.min(18,(now-expected)*.2)))
   buf.jitter=.8*(buf.jitter||0)+.2*Math.abs(now-prev.rx-gap)
  }
  buf.push({x:q.x,z:q.z,yaw:q.yaw,raw:q.mvAt,warp:q.warpAt,anim:q.anim,t:at,rx:now})
- if(buf.length>9)buf.shift()
+ if(buf.length>14)buf.shift()
 }
 function sampleRemote(buf,t,m,progress){
  const last=buf.at(-1)
  if(buf.length<2)return last
- const at=t-120-Math.min(95,buf.jitter||0)
+ // Never replay time when jitter increases. Slow the playback clock to
+ // refill the buffer, and drain bursts gradually when arrivals settle.
+ const delay=98+Math.min(165,(buf.jitter||0)*1.3)
+ const target=t-delay
+ const delta=Math.max(0,t-(buf.sampleAt??t))
+ buf.sampleAt=t
+ let at=target
+ if(buf.cursor!=null&&delta<350){
+  const error=target-buf.cursor-delta
+  at=buf.cursor+delta*Math.max(.63,Math.min(1.26,1+error/240))
+ }
+ at=buf.cursor=Math.min(last.t,Math.max(buf.cursor??-Infinity,at))
  let i=buf.length-1
  while(i>1&&buf[i-1].t>=at)i--
  const a=buf[i-1],b=buf[i],span=b.t-a.t
  if(span<=0)return b
  let f=Math.max(0,(at-a.t)/span)
- if(f>1){
-  if(b.anim!=='walk'||span<35||dist(a,b)>span*.006)return b
-  f=Math.min(f,1+65/span)
- }
+ f=Math.min(1,f)
  const x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f
- if(f>1&&solid(m,x,z,.57,progress))return b
  return {x,z,yaw:a.yaw+Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw))*Math.min(1,f)}
 }
 function motion(dt,t){
@@ -5312,7 +5571,7 @@ function motion(dt,t){
   const k=Math.max(1,Math.hypot(h,v)),cy=Math.cos(yaw),sy=Math.sin(yaw)
   dx=(h*cy+v*sy)/k;dz=(v*cy-h*sy)/k
  }
- const walk=Math.hypot(dx,dz)>.08&&dist(pos,lastSent)<2.3
+ const walk=!(s.playResumedAt&&nowC>=s.playResumedAt+(s.matchRemaining??MATCH_DURATION_MS))&&Math.hypot(dx,dz)>.08&&dist(pos,lastSent)<2.3
  if(walk){
   const targetYaw=Math.atan2(dx,dz)
   avatar.rotation.y+=Math.atan2(Math.sin(targetYaw-avatar.rotation.y),Math.cos(targetYaw-avatar.rotation.y))*(1-Math.exp(-dt*18))
@@ -5331,7 +5590,7 @@ function motion(dt,t){
   pendingStop=false
  }else if(moving)pendingStop=true
  if(revealing)pendingStop=false
- const moveGap=rtdbDirect?100:90
+ const moveGap=rtdbDirect?(moveWrites.size>=7?140:90):90
  const movedDelta=dist(pos,lastSent)>.025||Math.abs(Math.atan2(Math.sin(avatar.rotation.y-(lastSent.yaw||0)),Math.cos(avatar.rotation.y-(lastSent.yaw||0))))>.035
  if(!roomOffline&&!revealing&&!warping&&!openingTask&&nowC>=movePause&&moveWrites.size<(rtdbDirect?12:1)&&((pendingStop&&t-lastWrite>60)||(t-lastWrite>moveGap&&movedDelta))){
   sendMove(pos,walk,t)
@@ -5345,11 +5604,12 @@ function motion(dt,t){
    const buf=remoteBuf.get(v)
    const {x:tx,z:tz,yaw:ty}=buf?.length?sampleRemote(buf,t,m,cr):p
    _target.set(tx,0,tz)
-   if(dist(a.position,_target)>4.5){a.position.copy(_target);a.rotation.y=ty}
+   if(dist(a.position,_target)>4.5||a.userData.lastWarp!==p.warpAt){a.position.copy(_target);a.rotation.y=ty}
    else{
     a.position.lerp(_target,posLerp)
     a.rotation.y+=Math.atan2(Math.sin(ty-a.rotation.y),Math.cos(ty-a.rotation.y))*yawLerp
    }
+   a.userData.lastWarp=p.warpAt
   }
   const u=a.userData
   if(!self){
@@ -5846,6 +6106,9 @@ async function act(id){
    if(screen==='play'&&avatar?.userData.grounded&&!s.players[user.uid].dead){avatar.userData.jumpV=5.4;avatar.userData.grounded=false}
    return
   case 'dash':return openDashView(x||'overview')
+  case 'winter':return winterShop()
+  case 'snow':return snowAction(i)
+  case 'snowPlay':close();createForm.map=5;return openDashView('create')
   case 'crVis':createForm.isPublic=x==='1';if(createForm.isPublic)createForm.passkey='';createForm.error='';return renderCurrentDashView()
   case 'crMax':{const next=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,createForm.maxPlayers+i));createForm.maxPlayers=next;createForm.error='';return renderCurrentDashView()}
   case 'crMap':createForm.map=i;createForm.error='';return renderCurrentDashView()
@@ -6376,7 +6639,7 @@ async function rtdbSha256(txt){
  throw Error('Secure hashing unavailable')
 }
 const rtdbSafeLook=look=>{
- const out={}
+ const out=look?.hero||look?.coat||look?.extra?winterLook(look,profile?.winterOwned):{}
  for(const k of Object.keys(closet))out[k]=Number.isInteger(look?.[k])?Math.max(0,Math.min(closet[k].length-1,look[k])):0
  return out
 }
@@ -6529,12 +6792,18 @@ async function rtdbPruneStalePublic(){
  }
 }
 async function rtdbFinishMatch(id,st,winner,reason){
- if(!id||!st||st.phase==='end'||rtdbFinishingRooms.has(id))return
+ if(!id||!st||st.phase==='end'||rtdbFinishingRooms.has(id))return false
  rtdbFinishingRooms.add(id)
  try{
   const us=rtdbRoster(st),roles={},awards={}
   await Promise.all(us.map(async v=>{
-   try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())roles[v]=sec.val().role||'Citizen'}catch(e){rtdbDiag('get','ppLive/'+id+'/secrets/'+v,e,'rtdbFinishMatch')}
+   try{
+    const cache=typeof rtdbVictory==='function'?rtdbVictory.assignmentCache:null
+    const prior=cache?.key===JSON.stringify([id,st.started,st.host])?cache.byPlayer.get(v):null
+    const role=prior&&(await prior)?.role
+    if(role)roles[v]=role
+    else {const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())roles[v]=sec.val().role}
+   }catch(e){rtdbDiag('get','ppLive/'+id+'/secrets/'+v,e,'rtdbFinishMatch')}
   }))
   const impTotal=Object.values(roles).filter(r=>r==='Imposter').length
   if(us.some(v=>!roles[v])||impTotal<1||impTotal>3)throw Error('Cannot confirm the match roles')
@@ -6543,12 +6812,12 @@ async function rtdbFinishMatch(id,st,winner,reason){
    const won=r==='Jester'?(winner==='Jester'&&st.jesterEjected===v):(winner==='Crew'?r!=='Imposter':(winner==='Imposter'&&r==='Imposter'))
    awards[v]=20+(won?40:0)
   }
-  const result=await runTransaction(ref(rt,'ppLive/'+id+'/live'),live=>
-   live&&live.host===user?.uid&&live.phase===st.phase&&live.round===st.round&&
-   live.progress===st.progress&&rtdbAlive(live).sort().join(',')===rtdbAlive(st).sort().join(',')?
-    {...live,phase:'end',winner,reason,ended:serverTimestamp(),roles,awards,saved:true}:undefined,{applyLocally:false})
-  if(!result.committed)return false
-  const finalSnap=result.snapshot?.val?.()||st
+  const current=s
+  if(!current||current.host!==user?.uid||current.phase!==st.phase||current.round!==st.round||
+    current.progress!==st.progress||rtdbAlive(current).sort().join(',')!==rtdbAlive(st).sort().join(','))return false
+  const finishGuard={phase:st.phase,round:st.round,progress:st.progress||0}
+  await update(ref(rt,'ppLive/'+id+'/live'),{phase:'end',winner,reason,ended:serverTimestamp(),roles,awards,saved:true,finishGuard})
+  const finalSnap=st
   if(st.public&&st.code)await rtdbMarkPublicRoom(id,{...st,map:finalSnap.map??st.map},'end',0,'rtdbFinishMatch')
   if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'end',count:0,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'rtdbFinishMatch'))
   return true
@@ -6615,7 +6884,7 @@ async function recordResult(id,st){
    const tasks=rtdbCrew(role)?Array.from({length:MISSIONS_PER_PLAYER},(_,i)=>i).reduce((n,i)=>n+Number(st.doneKeys?.[uid+'_'+i]===true),0):0
    const kills=Math.max(0,Math.min(20,Number(st.matchKills?.[uid])||0))
    const deaths=Math.max(0,Math.min(2,Number(st.matchDeaths?.[uid])||0))
-   const playTimeMs=(st.started&&st.ended&&Number(st.ended)>=Number(st.started))?Math.min(660000,Math.max(0,Number(st.ended)-Number(st.started))):0
+   const playTimeMs=(st.started&&st.ended&&Number(st.ended)>=Number(st.started))?Math.min(2100000,Math.max(0,Number(st.ended)-Number(st.started))):0
    const xp=20+tasks*5+(won?40:0),total=raw.xp+xp
    const prevKills=Number(raw.totalKills)||0,prevDeaths=Number(raw.totalDeaths)||0,prevPlay=Number(raw.totalPlayTimeMs)||0
    const achievements=[...new Set([...(raw.achievements||[]),'First flight',...(won?['Winner']:[]),...(tasks>=MISSIONS_PER_PLAYER?['All systems go']:[])])]
@@ -6627,6 +6896,8 @@ async function recordResult(id,st){
     tasksCompleted:raw.tasksCompleted+tasks,achievements,
     ['history/'+id]:{at:serverTimestamp(),role,map:st.map,won,winner:st.winner,xp,tasks}
    }
+   const earned=st.map===5?winterReward(st.map,won,st.winner,Number(st.ended)):0
+   if(earned)corePatch.winterPoints=(raw.winterPoints||0)+earned
    const fullPatch={
     ...corePatch,
     totalKills:prevKills+kills,totalDeaths:prevDeaths+deaths,totalPlayTimeMs:prevPlay+playTimeMs,
@@ -6648,7 +6919,8 @@ async function recordResult(id,st){
    raw=(await get(ref(rt,path))).val()
   }
   if(!raw?.history?.[id])throw Error('Result not confirmed')
-  status('+'+Number(raw.history[id].xp)+' XP · Progress saved')
+  const award=st.map===5?winterReward(5,raw.history[id].won,st.winner,Number(st.ended)):0
+  status('+'+Number(raw.history[id].xp)+' XP'+(award?' · +'+award+' Winter pts':'')+' · Progress saved')
   try{await publishRank(uid,raw)}catch(e){
    status('Progress saved · Open Ranks to retry ranking sync')
    rtdbDiag('set','ppRanks',e,'recordResult')
@@ -6745,7 +7017,7 @@ function processRtdbEvent(id,evId,ev){
    if(!st||st.host!==user?.uid||room!==id||updateBlocked)return
    const actor=st.players?.[ev.u]
    const t=clock()
-   if(st.phase!=='play'||ev.round!==st.round||!actor||actor.dead||eventExpired(ev.ts)||(st.revealUntil&&t<st.revealUntil))return await consume()
+   if((st.playResumedAt&&t>=st.playResumedAt+(st.matchRemaining??MATCH_DURATION_MS))||st.phase!=='play'||ev.round!==st.round||!actor||actor.dead||eventExpired(ev.ts)||(st.revealUntil&&t<st.revealUntil))return await consume()
    if((rtdbAlive(st).length<=2||(st.total>0&&st.progress>=st.total))&&await rtdbVictory(id,st)){
     return await consume()
    }
@@ -6779,7 +7051,7 @@ function processRtdbEvent(id,evId,ev){
    const other='secrets/'+v,player='live/players/'+v,body='live/bodies/'+v
    if(ev.op==='revive'){
     const pos=st.bodies?.[v]
-    if(sec.role!=='Reviver'||sec.revived||!pos||!inSight(st.map,actor,pos,3.4))return await consume()
+    if(sec.role!=='Reviver'||sec.revived||!target.dead||target.connected===false||!pos||!inSight(st.map,actor,pos,3.4))return await consume()
     return await consume({[own+'/revived']:true,[own+'/next']:t+12000,[other+'/shield']:t+6000,
      [player+'/dead']:false,[player+'/x']:pos.x/MAP_SCALE,[player+'/z']:pos.z/MAP_SCALE,[body]:null})
    }
@@ -6802,7 +7074,7 @@ function processRtdbEvent(id,evId,ev){
    const nextKills=(Number(st.matchKills?.[ev.u])||0)+1,nextDeaths=(Number(st.matchDeaths?.[v])||0)+1
    await consume({...patch,[player+'/dead']:true,[body]:rtdbPoint(target),['live/matchKills/'+ev.u]:nextKills,['live/matchDeaths/'+v]:nextDeaths})
    // Confirm the committed roster even if the listener is coalescing movement updates.
-   const after=await read('live')
+   const after=s?.players?.[v]?.dead?s:await read('live')
    if(after?.players?.[v]?.dead&&after.phase==='play')await rtdbVictory(id,after)
   }catch(e){
    rtdbDiag('host '+ev.op,base+'/'+stage,e,'rtdbHost')
@@ -6859,7 +7131,7 @@ async function rtdbCreateRoom(pub,mapIdx,opts={}){
  const curUser=auth?.currentUser||user
  if(!curUser)throw Error('Sign in first')
  const isPub=Boolean(pub),mapNum=Number(mapIdx)
- if(!Number.isInteger(mapNum)||!maps[mapNum])throw Error('Invalid map')
+ if(!Number.isInteger(mapNum)||!maps[mapNum]||(mapNum===5&&!eventOpen(clock())))throw Error('Invalid map')
  const maxPlayers=opts.maxPlayers===undefined?MAX_PLAYERS:Number(opts.maxPlayers)
  if(!Number.isInteger(maxPlayers)||maxPlayers<MIN_PLAYERS||maxPlayers>MAX_PLAYERS)throw Error('Max players must be 3–10')
  const hostName=rtdbSafeName(profile?.displayName)
@@ -7138,6 +7410,12 @@ async function rtdbApi(op,f={}){
   if(room&&s?.players?.[uid])await update(ref(rt,'ppLive/'+room+'/live/players/'+uid),{name:displayName}).catch(e=>rtdbDiag('update','ppLive/'+room+'/live/players/'+uid,e,'rename'))
   return {time:Date.now(),displayName}
  }
+ if(op==='winterBuy'){
+  if(room||!profile?._synced)throw Error('Return to the dashboard and sync first')
+  const delta=winterPurchase(profile,f.item,t)
+  await update(ref(rt,'ppProfiles/'+uid),{winterPoints:delta.winterPoints,winterBuy:f.item,['winterOwned/'+f.item]:true})
+  return delta
+ }
  if(op==='save'){
   if(room)throw Error('Leave the room first')
   const look=rtdbSafeLook(f.look)
@@ -7180,7 +7458,7 @@ async function rtdbApi(op,f={}){
     }
    }
   }
-  return {time:Date.now(),room:await rtdbCreateRoom(true,Math.floor(Math.random()*maps.length))}
+  return {time:Date.now(),room:await rtdbCreateRoom(true,Math.floor(Math.random()*(eventOpen(t)?maps.length:5)))}
  }
  const rid=f._room||room,st=f._st||s
  if(!rid||!st)throw Error('Room expired')
@@ -7261,6 +7539,7 @@ async function rtdbApi(op,f={}){
   const minCap=Math.max(MIN_PLAYERS,rtdbRoster(st).length)
   const maxP=f.maxPlayers===undefined?(st.maxPlayers||MAX_PLAYERS):Number(f.maxPlayers)
   if(!Number.isInteger(maxP)||maxP<minCap||maxP>MAX_PLAYERS)throw Error('Max players must be '+minCap+'–'+MAX_PLAYERS)
+  if(!Number.isInteger(f.i)||!maps[f.i]||(f.i===5&&!eventOpen(t)))throw Error('Map unavailable')
   const patch={map:f.i,jester:Boolean(f.jester),maxPlayers:maxP}
   for(const v of rtdbRoster(st))patch['players/'+v+'/ready']=false
   try{await update(ref(rt,'ppLive/'+rid+'/live'),patch)}catch(e){throw Error(rtdbDiag('update','ppLive/'+rid+'/live',e,'config'))}
@@ -7273,11 +7552,12 @@ async function rtdbApi(op,f={}){
   const us=rtdbRoster(st),cap=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,Number(st.maxPlayers)||MAX_PLAYERS))
   if(us.length<MIN_PLAYERS||us.length>cap||!us.every(v=>st.players[v].ready&&st.players[v].connected!==false))throw Error('Everyone must be ready • 3–10 players')
   rtdbMoveStrikes=0;rtdbMoveCooldown=0;rtdbMoveLastStrike=0
+  if(st.map===5&&!eventOpen(t))throw Error('Winter Event ended')
   const roles=dealRoles(us.length,Boolean(st.jester),n=>Math.floor(Math.random()*n))
   const assigned=dealMissions(st.map,us,n=>Math.floor(Math.random()*n))
   const playAt=t+REVEAL_MS
   let total=0
-  const patch={phase:'play',round:1,progress:0,started:t,revealUntil:playAt,matchRemaining:MATCH_DURATION_MS,playResumedAt:playAt,meetPhase:null,voteResult:null,bodies:null,voted:null,doneKeys:null,processed:null,matchKills:null,matchDeaths:null,acFlags:null,acLog:null,dark:0,event:'',jesterEjected:'',alarm:playAt+12000}
+  const patch={phase:'play',round:1,progress:0,started:t,revealUntil:playAt,matchRemaining:mapDuration(st.map),playResumedAt:playAt,meetPhase:null,voteResult:null,bodies:null,voted:null,doneKeys:null,processed:null,matchKills:null,matchDeaths:null,acFlags:null,acLog:null,dark:0,event:'',jesterEjected:'',alarm:playAt+12000}
   const imposterUids=[]
   us.forEach((v,idx)=>{if(roles[idx]==='Imposter')imposterUids.push(v)})
   try{
@@ -7300,6 +7580,10 @@ async function rtdbApi(op,f={}){
   if(st.public&&st.code)await rtdbMarkPublicRoom(rid,st,'play',us.length,'start')
   if(st.code)await update(ref(rt,'ppCodes/'+st.code),{phase:'play',count:us.length,updatedAt:serverTimestamp()}).catch(e=>rtdbDiag('update','ppCodes/'+st.code,e,'start'))
   return {time:Date.now()}
+ }
+ if(st.phase==='play'&&st.playResumedAt&&t>=st.playResumedAt+(st.matchRemaining??MATCH_DURATION_MS)&&op!=='chat'){
+  if(op==='move')return {expired:true}
+  throw Error('Time is up • Confirming result')
  }
  if(st.revealUntil&&t<st.revealUntil&&['portal','move','begin','stage','task','kill','protect','revive','report','alarm','dark','inspect','guard','hack'].includes(op)){
   if(op==='move')return {correct:st.players[uid]}

@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.9.4',latestVersion:'1.9.4',minSupportedVersion:'1.9.4',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.10.0',latestVersion:'1.10.0',minSupportedVersion:'1.10.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -144,7 +144,31 @@ if(useFirebase){
 const db=admin.firestore(),rt=admin.database(),profiles=db.collection('ppPlayers'),metadata=db.collection('ppRooms')
 const html=fs.readFileSync(__dirname+'/index.html')
 const worker=fs.existsSync(__dirname+'/sw.js')?fs.readFileSync(__dirname+'/sw.js'):Buffer.from(html.toString().split('id="worker">')[1]?.split('</script>')[0]||'')
-const MATCH_DURATION_MS=600000,REVEAL_MS=10000
+const MATCH_DURATION_MS=900000,REVEAL_MS=10000
+const MATCH_MINUTES=[15,18,17,22,20,25]
+const winterEnd=1798743600000
+function mapDuration(m){return (MATCH_MINUTES[m]||15)*60000}
+function eventOpen(t){return t>=1796065200000&&t<winterEnd}
+function winterReward(map,won,winner,t){
+ return map===5&&won&&eventOpen(t)?winner==='Imposter'?5:winner==='Crew'?2:0:0
+}
+const winterItems=[
+ ['goku','Goku',30,'hero'],['dora','Doraemon',60,'hero'],['spider','Spider-Man',120,'hero'],['hulk','Hulk',250,'hero'],
+ ['parka','Polar Parka',24,'coat'],['frost','Aurora Suit',45,'coat'],['santa','Santa Hat',8,'extra'],['crown','Glacier Crown',35,'extra'],['scarf','Ice Scarf',12,'extra'],['cane','Candy Cane',15,'extra']
+]
+function winterPurchase(p,id,t){
+ const item=winterItems.find(x=>x[0]===id)
+ if(!item||!eventOpen(t))throw Error('Winter shop closed')
+ if(p.winterOwned?.[id])throw Error('Already unlocked')
+ if(!(p.winterPoints>=item[2]))throw Error('Win more Snowy Base matches to unlock this item')
+ return {winterPoints:p.winterPoints-item[2],winterOwned:{...p.winterOwned,[id]:true},winterBuy:id}
+}
+function winterLook(look,owned){
+ const out={}
+ for(const [id,,,slot] of winterItems)if(look?.[slot]===id&&owned?.[id]===true)out[slot]=id
+ return out
+}
+
 const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
 const MISSIONS_PER_PLAYER=15,MAX_PLAYERS=10,MIN_PLAYERS=3,portalCooldown=4000,hubId=0
 const imposterCount=n=>n>=8?3:n>=6?2:1
@@ -219,7 +243,8 @@ function makeMap({name,accent,w,h,style,hubName,zones,lines,obstacles,spots,link
   [2,4,7,1,3,5,9,11,6,12,8,10],
   [2,3,6,1,4,7,5,8,9,10,11,12],
   [1,6,7,2,3,4,5,8,9,11,10,12],
-  [2,4,7,1,3,5,6,8,9,10]
+  [2,4,7,1,3,5,6,8,9,10],
+  [2,4,7,9,1,3,5,8,6,10]
  ][style]
  const costs=Object.fromEntries(order.map((id,i)=>[id,Math.max(0,2*Math.floor((i-2)/2))]))
  const gates=zones.filter(z=>costs[z.id]>0).map(z=>({...z,need:costs[z.id]}))
@@ -635,6 +660,37 @@ const maps=[
    ["Packaging Room", 1.2, 22.4, "Fold Gift Cartons", 73, -1, 7, "Fold Gift Cartons · Packaging Room"],
    ["Quality Lab", -22.2, 6.4, "Test Bounce Springs", 74, -1, 9, "Test Bounce Springs · Quality Lab"]
   ]
+ }),
+ // Snowy Base. Two glacier wings and a north/south hangar around the warming lodge.
+ makeMap({
+  name:'Snowy Base',accent:'#77faff',w:23,h:21,style:5,hubName:'Aurora Lodge',
+  zones:[
+   ['Aurora Lodge',-8,-6,8,6,0,0],['Ice Reactor',-23,-21,-8,-6,-11,-10],
+   ['Gift Hangar',-8,-21,8,-6,0,-9],['Snow Yard',8,-21,23,-6,11,-10],
+   ['Sky Array',8,-6,23,0,11,-3],['Polar Clinic',8,0,23,6,11,3],
+   ['Rocket Port',8,6,23,21,12,10],['Sled Garage',-8,6,8,21,0,10],
+   ['Frozen Lake',-23,6,-8,21,-12,10],['Cocoa Lab',-23,0,-8,6,-11,3],
+   ['Beacon Ridge',-23,-6,-8,0,-18,-3]
+  ].map(([name,x1,z1,x2,z2,px,pz],id)=>({name,id,number:id,x1,z1,x2,z2,px,pz,cx:(x1+x2)/2,cz:(z1+z2)/2})),
+  lines:[
+   ...[-8,8].map(x=>['v',x,-21,21,[[-14],[-3,1.55],[3,1.55],[14]]]),
+   ...[-6,6].map(z=>['h',z,-23,23,[[-16],[0],[16]]]),
+   ['h',0,-23,-8,[[-16]]],['h',0,8,23,[[16]]]
+  ],
+  links:{0:[2,4,7,9],1:[10,2],2:[1,0,3],3:[2,4],4:[3,0,5],5:[4,6],6:[5,7],7:[6,0,8],8:[7,9],9:[8,0,10],10:[9,1]},
+  obstacles:[
+   [-16,-14,3,3,3.4,'ice'],[4,-14,3,3,2,'gift'],[16,-14,3,3,3,'snow'],
+   [16,-3,2,2,2.8,'ice'],[15,3,2,2,2,'gift'],[16,14,3,3,5,'rocket'],
+   [-4,14,3,3,2,'gift'],[-16,14,3,3,3,'pine'],[-15,3,2,2,2,'snow'],[-15,-3,2,2,3,'pine'],
+   [-5,-4,2.4,2.4,3.6,'pine'],[5,4,2.4,2.4,3.6,'pine'],[5,-4,2,2,2,'gift'],[-5,4,2,2,2,'snow']
+  ],
+  spots:[
+   [1,-19,-17,'Fix the Ice Reactor'],[2,-5,-16,'Collect Winter Gifts'],[3,19,-17,'Build a Snowman'],
+   [4,20,-3,'Activate the Aurora'],[5,20,3,'Warm the Rescue Packs'],[6,20,18,'Launch the Snow Rocket'],
+   [7,4,16,'Balance the Sled'],[8,-20,17,'Cut the Ice Bridge'],[9,-20,3,'Brew Polar Cocoa'],
+   [10,-20,-3,'Light the Ridge'],[0,4,0,'Tune the Frost Bells'],[2,1,-18,'Sort the Sleigh Mail'],
+   [7,-4,18,'Wax the Runners'],[3,12,-18,'Trace a Snowflake'],[1,-12,-18,'Vent the Cryo Tank']
+  ].map(([room,x,z,title],i)=>[['Aurora Lodge','Ice Reactor','Gift Hangar','Snow Yard','Sky Array','Polar Clinic','Rocket Port','Sled Garage','Frozen Lake','Cocoa Lab','Beacon Ridge'][room],x,z,title,75+i,-1,room,title])
  })
 ]
 const colors=['#ff9ec4','#89c4ff','#a5efc5','#ffe078','#bfa2ff','#4c475a','#fff8f4','#ff9d76'];
@@ -944,6 +1000,27 @@ function workshop(kind,h){
    const folded=h.reduce((v,k)=>k===0?[v[0]/2,v[1]]:k===1?[v[0],v[1]/2]:[v[1],v[0]],[8,6])
    return show('Fold a gift sheet into a 3 × 2 carton.',folded.join(' × '),[folded[0]%2===0?'Fold width':'',folded[1]%2===0?'Fold height':'','Turn'],folded[0]===3&&folded[1]===2,3)
   }
+  case 75:return show('Charge the reactor to 12 with three cells.',sum([2,4,6])+' / 12 • '+n+' cells',['+2','+4','+6'],n===3&&sum([2,4,6])===12,3)
+  case 76:{
+   const gifts=['Red','Blue','Gold','Green']
+   return show('Collect Gold, Green, Red, then Blue.',h.map(i=>gifts[i]).join(' › ')||'Empty sack',gifts.map((v,i)=>count(i)?'':v),path([2,3,0,1]))
+  }
+  case 77:return show('Stack the snowballs from largest to smallest, then add a carrot.',h.map(i=>['Small','Large','Carrot','Medium'][i]).join(' • ')||'Fresh snow',['Small','Large','Carrot','Medium'],path([1,3,0,2]))
+  case 78:{
+   const bands=flip([3,6,4])
+   return show('Light all three bands. Switches flip the numbered bands.',chips(bands,3,'🟢','⚫').join('   '),['1 + 2','2 + 3','3'],bands===7,3)
+  }
+  case 79:return show('Bring the packs from −8°C to 2°C using both settings.',(-8+6*a-2*b)+'°C',['Heat +6','Cool −2'],6*a-2*b===10&&b>0)
+  case 80:return show('Fuel twice, seal, then ignite.',a+' tanks • '+(b?'Sealed':'Open'),['Fuel','Seal','Ignite'],path([0,0,1,2]),3)
+  case 81:return show('Load 13 kg on each runner.',(a*3+c)+' kg  ↔  '+(b*4+c)+' kg',['Left +3','Right +4','Both +1'],a*3+c===13&&b*4+c===13&&a>0,3)
+  case 82:return show('Cut a bridge with exactly 5 blocks and length 13.',n+' blocks • '+(a+3*b)+' m',['1 m','3 m'],n===5&&a+3*b===13)
+  case 83:return show('Mix two milk, one cocoa and three marshmallows.',a+' milk • '+b+' cocoa • '+c+' mallows',['Milk','Cocoa','Mallow'],a===2&&b===1&&c===3,3)
+  case 84:return show('Send the SOS beacon. Three short, three long, three short.',h.map(k=>k?'━':'•').join(' ')||'Beacon idle',['Short','Long'],path([0,0,0,1,1,1,0,0,0]))
+  case 85:return show('Play Low, Mid, High, Mid, Low.',h.map(i=>['High','Low','Mid'][i]).join(' ')||'Silent',['High','Low','Mid'],path([1,2,0,2,1]),3)
+  case 86:return show('Route each letter to its matching pole.', ['North','South','South','North','South'].slice(n).join('  ·  ')||'Tray empty',['North','South'],path([0,1,1,0,1]))
+  case 87:return show('Wax each runner twice. Alternate, starting on the right.',h.map(i=>i?'R':'L').join(' ')||'Dry skis',['Left','Right'],path([1,0,1,0]))
+  case 88:return show('Trace opposite pairs. Start north, then east, then northeast.',h.map(j=>['N','NE','E','S','SW','W'][j]).join(' ')||'❄',['N','NE','E','S','SW','W'],path([0,3,2,5,1,4]),3)
+  case 89:return show('Drop pressure from 40 to 17 in four moves.',(40-7*a-2*b)+' kPa • '+n+' moves',['Vent 7','Bleed 2'],n===4&&7*a+2*b===23)
   case 74:{
    const bounce=h.reduce(([t,y],k)=>k===0?[t+1,y]:[0,y+t*t],[0,0])
    return show('Bounce to 13 in two jumps. Height equals compression squared.', 'Spring '+bounce[0]+' · Height '+bounce[1]+' · Jumps '+b,[bounce[0]<4?'Compress':'',bounce[0]&&b<2?'Jump':''],bounce[1]===13&&b===2)
@@ -1099,9 +1176,9 @@ async function login(user){
 }
 function unlocks(level){return Object.fromEntries(Object.entries(closet).map(([k,v])=>[k,v.map((_,i)=>i).filter(i=>need(k,i)<=level)]))}
 function outfit(o,p){
- check(o&&typeof o==='object'&&Object.keys(o).length===Object.keys(closet).length)
+ check(o&&typeof o==='object'&&Object.keys(o).every(k=>Object.hasOwn(closet,k)||['hero','coat','extra'].includes(k)))
  for(let k in closet)check(Number.isInteger(o[k])&&p.cosmetics[k].includes(o[k]),'Item locked')
- return Object.fromEntries(Object.keys(closet).map(k=>[k,o[k]]))
+ return {...Object.fromEntries(Object.keys(closet).map(k=>[k,o[k]])),...winterLook(o,p.winterOwned)}
 }
 const roster=r=>Object.keys(r.s.players),alive=r=>roster(r).filter(u=>!r.s.players[u].dead),active=r=>roster(r).filter(u=>r.s.players[u].connected&&!r.a[u].left)
 function publish(r,meta=false){
@@ -1118,6 +1195,7 @@ function publish(r,meta=false){
  }
 }
 function create(pub,map,opts={}){
+ check(map!==5||eventOpen(now()),'Winter Event ended')
  const isPub=Boolean(pub)
  const maxP=opts.maxPlayers===undefined?MAX_PLAYERS:Number(opts.maxPlayers)
  check(Number.isInteger(maxP)&&maxP>=MIN_PLAYERS&&maxP<=MAX_PLAYERS,'Max players must be 3–10')
@@ -1169,12 +1247,13 @@ function leave(r,u){
 }
 const crew=a=>!['Imposter','Jester'].includes(a.role)
 function start(r){
+ check(r.s.map!==5||eventOpen(now()),'Winter Event ended')
  const s=r.s,us=roster(r),n=us.length,cap=s.maxPlayers||MAX_PLAYERS
  check(n>=MIN_PLAYERS&&n<=cap&&us.every(u=>s.players[u].ready&&s.players[u].connected),'Everyone must be ready • 3–10 players')
  const roles=dealRoles(n,Boolean(s.jester),randomInt)
  const assigned=dealMissions(s.map,us,randomInt)
  const t=now(),playAt=t+REVEAL_MS
- Object.assign(s,{phase:'play',total:0,progress:0,unlocked:0,started:t,revealUntil:playAt,matchRemaining:MATCH_DURATION_MS,playResumedAt:playAt,bodies:{},voted:{},playerDone:{},chat:[],dark:0,event:'',jesterEjected:'',alarm:playAt+12000,round:1,meetPhase:'',meetMeta:null,voteResult:null,matchKills:{},matchDeaths:{},acFlags:{},acLog:[]})
+ Object.assign(s,{phase:'play',total:0,progress:0,unlocked:0,started:t,revealUntil:playAt,matchRemaining:mapDuration(s.map),playResumedAt:playAt,bodies:{},voted:{},playerDone:{},chat:[],dark:0,event:'',jesterEjected:'',alarm:playAt+12000,round:1,meetPhase:'',meetMeta:null,voteResult:null,matchKills:{},matchDeaths:{},acFlags:{},acLog:[]})
  r.votes={};r.dirty?.clear()
  const imposterUids=[]
  us.forEach((u,i)=>{
@@ -1231,7 +1310,7 @@ function finish(r,winner,reason){
  if(s.phase==='end')return
  const us=roster(r),t=now()
  if(s.playResumedAt){s.matchRemaining=Math.max(0,(s.matchRemaining??MATCH_DURATION_MS)-Math.max(0,t-s.playResumedAt));s.playResumedAt=0}
- const playTimeMs=Math.max(0,Math.min(660000,s.started?(t-s.started):0))
+ const playTimeMs=Math.max(0,Math.min(2100000,s.started?(t-s.started):0))
  Object.assign(s,{phase:'end',winner,reason,ended:t,roles:Object.fromEntries(us.map(u=>[u,r.a[u].role])),awards:{},saved:false,meetPhase:'',voteResult:s.voteResult||null})
  const records={}
  for(const u of us){
@@ -1256,6 +1335,8 @@ function finish(r,winner,reason){
      if(!snap.exists)return null
      const u=us[i],p=snap.data(),h=records[u],xp=(p.xp||0)+h.xp,level=1+Math.floor(xp/100)
      const delta={xp,level,cosmetics:unlocks(level),totalMatches:(p.totalMatches||0)+1,wins:(p.wins||0)+Number(h.won),losses:(p.losses||0)+Number(!h.won),tasksCompleted:(p.tasksCompleted||0)+h.tasks,imposterWins:(p.imposterWins||0)+Number(h.won&&h.role==='Imposter'&&winner==='Imposter'),goodTeamWins:(p.goodTeamWins||0)+Number(h.won&&winner==='Crew'),totalKills:(p.totalKills||0)+h.kills,totalDeaths:(p.totalDeaths||0)+h.deaths,totalPlayTimeMs:(p.totalPlayTimeMs||0)+h.playTimeMs,achievements:[...new Set([...(p.achievements||[]),'First flight',...(h.won?['Winner']:[]),...(h.tasks>=4?['All systems go']:[])])]}
+     const points=winterReward(s.map,h.won,winner,s.ended)
+     if(points)delta.winterPoints=(p.winterPoints||0)+points
      tx.update(refs[i],delta);tx.create(hist[i],h);return [u,delta]
     }).filter(Boolean)
    })
@@ -1333,6 +1414,9 @@ function advanceMeeting(r,t=now()){
 }
 function game(r,u,b){
  const s=r.s,a=r.a[u],p=s.players[u],t=now(),{op,target,i}=b
+ if(s.phase==='play'&&s.playResumedAt&&t>=s.playResumedAt+(s.matchRemaining??MATCH_DURATION_MS)){
+  victory(r);if(s.phase==='play')finish(r,'Imposter','Time ran out')
+ }
  const near=(q,d)=>q&&inSight(s.map,p,q,d)
  if(op==='self')return secret(r,u)
  if(s.phase==='lobby'){
@@ -1348,7 +1432,7 @@ function game(r,u,b){
     s.event=kickedName+' was removed by the host';s.eventAt=t
     leave(r,target);return
    }
-   check(op==='config'&&Number.isInteger(i)&&maps[i]&&typeof b.jester==='boolean')
+   check(op==='config'&&Number.isInteger(i)&&maps[i]&&(i!==5||eventOpen(t))&&typeof b.jester==='boolean')
    const maxP=b.maxPlayers===undefined?(s.maxPlayers||MAX_PLAYERS):Number(b.maxPlayers)
    const minCap=Math.max(MIN_PLAYERS,roster(r).length)
    check(Number.isInteger(maxP)&&maxP>=minCap&&maxP<=MAX_PLAYERS,'Max players must be '+minCap+'–'+MAX_PLAYERS)
@@ -1465,7 +1549,7 @@ function game(r,u,b){
    check(t>=a.next&&target!==u&&roster(r).includes(target),'Ability unavailable or cooling down')
    const q=s.players[target],other=r.a[target]
    if(op==='revive'){
-    check(a.role==='Reviver'&&!a.revived&&Object.hasOwn(s.bodies,target)&&near(s.bodies[target],3))
+    check(a.role==='Reviver'&&!a.revived&&q.dead&&q.connected!==false&&Object.hasOwn(s.bodies,target)&&near(s.bodies[target],3))
     Object.assign(q,s.bodies[target],{dead:false});delete s.bodies[target];a.revived=true;other.shield=t+6000;a.next=t+12000;victory(r)
    }else{
     check(!q.dead&&near(q,2.9),'Get closer to a living player')
@@ -1505,6 +1589,15 @@ async function api(user,b){
  const p=session.profile,t=now()
  session.seen=t;session.requests=session.requests.filter(v=>v>t-1000);check(session.requests.length<21,'Slow down');session.requests.push(t)
  let r=members.get(u)
+ if(op==='winterBuy'){
+  check(!r,'Leave the room first')
+  const doc=profiles.doc(u)
+  const delta=await db.runTransaction(async tx=>{
+   const raw=(await tx.get(doc)).data(),next=winterPurchase(raw,b.item,now())
+   tx.update(doc,next);return next
+  })
+  Object.assign(p,delta);return delta
+ }
  if(op==='save'){
   check(!r,'Leave the room first');check(t-(session.save||0)>650,'Slow down');session.save=t
   const look=outfit(b.look,p)
@@ -1553,7 +1646,7 @@ async function api(user,b){
      session.badPass=0;session.badPassUntil=0
     }
    }else if(op==='public'){
-    r=[...rooms.values()].find(x=>x.s.public&&x.s.phase==='lobby'&&roster(x).length<(x.s.maxPlayers||MAX_PLAYERS)&&active(x).length)||create(true,randomInt(maps.length),{hostName:p.displayName})
+    r=[...rooms.values()].find(x=>x.s.public&&x.s.phase==='lobby'&&roster(x).length<(x.s.maxPlayers||MAX_PLAYERS)&&active(x).length)||create(true,randomInt(eventOpen(t)?maps.length:5),{hostName:p.displayName})
    }else{
     check(Number.isInteger(b.i)&&maps[b.i],'Choose a valid map')
     r=create(Boolean(b.pub),b.i,{roomName:b.roomName,maxPlayers:b.maxPlayers,jester:b.jester,passkey:b.passkey,hostName:p.displayName})
@@ -1619,7 +1712,7 @@ setInterval(()=>{
   if(s.phase==='meeting')advanceMeeting(r,t)
   if(s.phase==='play'){
    const rem=(s.matchRemaining??MATCH_DURATION_MS)-Math.max(0,t-(s.playResumedAt||s.started))
-   if(rem<=0)finish(r,'Imposter','Time ran out')
+   if(rem<=0){victory(r);if(s.phase==='play')finish(r,'Imposter','Time ran out')}
   }
  }
  for(const [uid,s] of sessions)if(t-s.seen>7200000&&!members.has(uid))sessions.delete(uid)

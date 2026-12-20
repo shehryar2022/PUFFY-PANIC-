@@ -1,3 +1,11 @@
+# Puffy Panic 1.10.0
+
+Snowy Base adds 15 winter missions. December 2026 ends at 2027-01-01 00:00 in Pakistan. New event matches and purchases close then. Previously unlocked items stay available. Winning Snowy Base awards 5 points per winning Imposter or 2 per winning crew member. The Jester gets no event points.
+
+The six maps now run for 15, 18, 17, 22, 20 and 25 minutes in map order. The host checks for completed objectives and the last elimination before declaring an Imposter timeout. A guarded end update avoids transaction retries caused by unrelated movement. Deploy the matching database.rules.json before the client.
+
+Revivers get rescue markers for eligible bodies. Remote movement uses a monotonic playback clock and discards stale portal updates. The displayed ping remains measured. Network simulations do not measure real mobile hardware or Pakistan routing.
+
 # Puffy Panic 1.9.4
 
 All five layouts double in width and length. The playable footprint grows by a factor of four before furniture and wall thickness are taken into account. Player size, walking speed, interaction distances and the ten-minute match clock are unchanged. The ship rails, hull cutouts, map thumbnails and minimap use the expanded bounds.

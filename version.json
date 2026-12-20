@@ -1,10 +1,10 @@
 {
-  "currentVersion": "1.9.4",
-  "latestVersion": "1.9.4",
-  "minSupportedVersion": "1.9.4",
+  "currentVersion": "1.10.0",
+  "latestVersion": "1.10.0",
+  "minSupportedVersion": "1.10.0",
   "mandatory": true,
-  "title": "Puffy Panic — Bigger Maps",
+  "title": "Puffy Panic — Snowy Base",
   "description": "Install the latest Puffy Panic build before joining a room.",
-  "releaseNotes": "Explore five expanded maps, each twice as wide and twice as long. Updated entrances, room previews and minimap markers help you find every portal and mission.",
+  "releaseNotes": "Play Snowy Base until 31 December, win Winter Points and unlock four heroes. Includes longer map timers, improved movement and quicker match results.",
   "updateUrl": "/"
 }
