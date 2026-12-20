@@ -3612,6 +3612,9 @@ function getMiniBg(m){
  c.fillStyle='#bab2dd';for(let [x,z,a,b] of walls)c.fillRect(x-a/2,z-b/2,a,b)
  miniBgMap=m;return miniBg
 }
+function zoneLabel(m,id){
+ return roomLabel(maps[m][6].zones.find(z=>z.id===id))
+}
 function roomLabel(pad){
  return !pad?'Passage':pad.number?pad.number+' · '+pad.name:pad.name
 }
@@ -3622,7 +3625,7 @@ function portalMenu(){
  if(!pad)return toast('Step onto a glowing blue portal.')
  const {pads}=maps[s.map][6]
  const tiles=pads.filter(dest=>linked(pad,dest)).sort((a,b)=>a.number-b.number).map(({id,number,name})=>{
-  const direction=number<pad.number?'Previous sector':'Next sector'
+  const direction=number?'Room '+number:'Central hub'
   return '<button class="destination" data-do="warp:'+id+'"><b>'+String(number).padStart(2,'0')+'</b><span><small>'+direction+'</small>'+esc(name)+'</span></button>'
  }).join('')
  dialog('portal','Portal','<div class="routeNote">From '+esc(roomLabel(pad))+'</div><div class="routeList">'+tiles+'</div><small class="routeNote">4s recharge · Walk freely through unlocked corridors</small>')
@@ -3648,7 +3651,7 @@ async function travel(to){
   if(modal==='portal')close()
   for(const l of labels){l.visAt=-Infinity;l.el.hidden=l.hid=true}
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('world').animate?.([{opacity:.55},{opacity:1}],{duration:220})
-  cue('travel');toast(roomLabel(maps[s.map][6].pads[to]))
+  cue('travel');toast(zoneLabel(s.map,to))
   lastHUD=-Infinity
  }finally{warping=false}
 }
@@ -3741,7 +3744,7 @@ function hud(){
  const add=(id,label,k,c='primary',cool=0)=>aa+=btn(id,cool?label+' '+cool:label,k,c,cool?'disabled':'')
  const pad=padAt(s.map,at)
  if(hudCache.zone!==curZone){
-  $('locationName').textContent=roomLabel(maps[s.map][6].pads[curZone])
+  $('locationName').textContent=zoneLabel(s.map,curZone)
   hudCache.zone=curZone
  }
  const revealing=nowC<(s.revealUntil||0)

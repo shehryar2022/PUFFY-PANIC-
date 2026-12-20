@@ -1054,3 +1054,13 @@ test('last kill by a guest ends a private game on the dead host without waiting 
  assert.equal(live.matchKills.i,1)
  assert.equal(live.matchDeaths.c,1)
 })
+
+test('HUD and portal arrival labels use zone IDs including hubs and unnumbered passages',()=>{
+ const c=deckContext()
+ vm.runInNewContext(section('function zoneLabel','let warping='),c)
+ for(const [m,map] of c.maps.entries()){
+  assert.equal(c.zoneLabel(m,0),map[6].hubName)
+  for(const pad of map[6].pads)assert(c.zoneLabel(m,pad.id).endsWith(pad.name))
+ }
+ assert(!section('function dashboardSidebar','function dashboardMobileNav').match(/How to Play|Settings|Sign Out/))
+})
