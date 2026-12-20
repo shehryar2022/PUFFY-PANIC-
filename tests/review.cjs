@@ -680,7 +680,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.10.2 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.10.3 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -863,7 +863,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.10.2')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.10.3')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1448,12 +1448,17 @@ test('Snowy Base winner points, purchase limits, PKT cutoff and permanent owners
    assert.equal(c.winterReward(5,false,winner,end-1),0)
    assert.equal(c.winterReward(4,true,winner,end-1),0)
   }
-  const p={winterPoints:30},a=c.winterPurchase(p,'goku',end-1)
-  assert.equal(a.winterPoints,0)
-  assert.throws(()=>c.winterPurchase(p,'goku',end))
-  assert.throws(()=>c.winterPurchase(p,'hulk',end-1))
-  assert.throws(()=>c.winterPurchase({...a,winterPoints:30},'goku',end-1))
-  assert.deepEqual({...c.winterLook({hero:'goku',extra:'santa'},a.winterOwned)},{hero:'goku'})
+  for(const [id,price] of [['dora',30],['spider',50],['hulk',75],['goku',100]]){
+   const p={winterPoints:price},a=c.winterPurchase(p,id,end-1)
+   assert.equal(a.winterPoints,0)
+   assert.equal(c.winterPurchase({winterPoints:price+1},id,end-1).winterPoints,1)
+   assert.throws(()=>c.winterPurchase(p,id,end))
+   for(const balance of [0,price-1,null,undefined,String(price),price+.5])
+    assert.throws(()=>c.winterPurchase({winterPoints:balance},id,end-1))
+   assert.throws(()=>c.winterPurchase({...a,winterPoints:price},id,end-1))
+   assert.deepEqual({...c.winterLook({hero:id,extra:'santa'},a.winterOwned)},{hero:id})
+   assert(rules.ppProfiles.$uid.winterPoints['.validate'].includes("'"+id+"' ? "+price+" :"))
+  }
  }
 })
 test('remote playback under 318 and 531 ms RTT, burst delivery, stale positions and portal resets',()=>{

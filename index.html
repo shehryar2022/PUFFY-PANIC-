@@ -318,7 +318,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
 .pipeGrid button.pipeTile.flow svg{opacity:1}
 #pipeState{text-align:center;color:#226758}
-/* v1.10.2 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.10.3 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -519,9 +519,14 @@ button.worldChoice:focus-visible,.dashShell button:focus-visible{outline:3px sol
 }
 .iceBanner{display:flex;align-items:center;justify-content:space-between;width:100%;background:radial-gradient(ellipse at 70% 110%,#54dce3,transparent 46%),linear-gradient(117deg,#263593,#2668cd 58%,#563fa9);border:2px solid #fff;color:white;text-align:left;padding:12px 18px;box-shadow:0 4px #8291e7}
 .iceBanner b{font:22px Bubble}.iceBanner small,.iceItem small{display:block;font-weight:800;font-size:12px}.iceBanner small{color:#ddffff}.iceBanner strong{background:#18258099;color:#fff4a0;padding:9px;border-radius:14px}
-.iceShop{display:grid;grid-auto-rows:135px;align-content:start;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:10px;overflow:auto;max-height:50dvh;padding:5px 5px 10px;touch-action:pan-y}
-.iceShop .iceItem{display:grid;min-height:131px;grid-template-rows:76px 18px 18px;place-items:center;padding:7px 2px;gap:3px;font-size:13px;background:linear-gradient(#d6f9ff,#f9faff);color:#283578}
-.iceItem:disabled{opacity:.86;filter:none}.iceItem img{width:74px;border-radius:22px}.iceItem.selected{background:#4345ae;color:#fff}.iceItem.selected small{color:#fff}
+.iceShop{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));align-content:start;gap:10px;overflow:auto;max-height:52dvh;padding:5px 5px 10px;touch-action:pan-y;min-height:148px}
+.iceItem{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;color:#243572;background:linear-gradient(#d6f9ff,#f9faff);border:2px solid white;border-radius:20px;padding:7px;box-shadow:0 3px 0 #b8c7ee}
+.iceItem img{width:68px;height:68px;border-radius:20px}.iceItem b{font-family:Bubble,sans-serif}.iceItem.selected{background:#4345ae;color:white}
+.iceItem small{font-size:12px;line-height:16px}.iceItem button{width:100%;padding:6px 3px;min-height:38px;font-size:14px;border-radius:14px;margin-top:auto}
+.iceItem button:disabled{color:#455578;background:#dce4f3;box-shadow:none;opacity:1}
+.side.winterPane{gap:10px;padding:16px}.winterPane .iceShop{grid-template-columns:repeat(2,minmax(0,1fr));max-height:54dvh}
+.winterPane .between{gap:6px;flex-wrap:wrap}.winterPane h2{font-size:22px}.winterPane small{font-weight:800}
+@media(max-height:540px){.side.winterPane{padding:10px;gap:6px}.winterPane .iceItem img{width:48px;height:48px}.winterPane .iceShop{min-height:130px}}
 .bench5{background:linear-gradient(145deg,#ddfcff,#ecedff)}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
@@ -734,14 +739,14 @@ function winterReward(map,won,winner,t){
  return map===5&&won&&eventOpen(t)?winner==='Imposter'?5:winner==='Crew'?2:0:0
 }
 const winterItems=[
- ['goku','Goku',30,'hero'],['dora','Doraemon',60,'hero'],['spider','Spider-Man',120,'hero'],['hulk','Hulk',250,'hero'],
+ ['dora','Doraemon',30,'hero'],['spider','Spider-Man',50,'hero'],['hulk','Hulk',75,'hero'],['goku','Goku',100,'hero'],
  ['parka','Polar Parka',24,'coat'],['frost','Aurora Suit',45,'coat'],['santa','Santa Hat',8,'extra'],['crown','Glacier Crown',35,'extra'],['scarf','Ice Scarf',12,'extra'],['cane','Candy Cane',15,'extra']
 ]
 function winterPurchase(p,id,t){
  const item=winterItems.find(x=>x[0]===id)
  if(!item||!eventOpen(t))throw Error('Winter shop closed')
  if(p.winterOwned?.[id])throw Error('Already unlocked')
- if(!(p.winterPoints>=item[2]))throw Error('Win more Snowy Base matches to unlock this item')
+ if(!Number.isSafeInteger(p.winterPoints)||p.winterPoints<item[2])throw Error('Win more Snowy Base matches to unlock this item')
  return {winterPoints:p.winterPoints-item[2],winterOwned:{...p.winterOwned,[id]:true},winterBuy:id}
 }
 function winterLook(look,owned){
@@ -1768,7 +1773,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.10.2'
+const APP_VERSION='1.10.3'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -4129,34 +4134,52 @@ function snowBanner(){
  if(!open&&!profile.winterOwned)return ''
  return '<button data-do="winter" class="iceBanner"><span><b>❄ '+(open?'Snowy Base':'Winter collection')+'</b><small>'+(open?'Winter Event • Until 31 Dec, PKT':'Equip your unlocked items')+'</small></span><strong>'+(profile.winterPoints||0)+' pts ›</strong></button>'
 }
-function winterShop(){
- const p=profile,open=eventOpen(clock()),points=p.winterPoints||0
- const cards=winterItems.map(([id,name,price,slot],i)=>{
-  const owned=p.winterOwned?.[id],active=p.equippedItems[slot]===id
+function winterCards(){
+ const open=eventOpen(clock()),points=profile.winterPoints||0
+ return '<div class="iceShop">'+winterItems.map(([id,name,price,slot],i)=>{
+  const owned=profile.winterOwned?.[id]===true,active=owned&&profile.equippedItems[slot]===id
   if(!owned&&!open)return ''
   const look={...basic,species:3,[slot]:id}
-  return '<button class="iceItem '+(active?'selected':'')+'" data-do="snow:'+i+'" '+(!owned&&points<price?'disabled':'')+'><img alt="" src="'+renderPuffAvatar(look)+'"><b>'+name+'</b><small>'+(active?'Unequip':owned?'Equip':price+' pts')+'</small></button>'
- }).join('')
- dialog('winter','❄ Winter • '+points+' pts','<p>'+(open?'Snowy Base wins • Imposters +5 pts each • Crew +2 pts each. Shop closes 31 Dec 2026 at midnight PKT. Keep your unlocks.':'Event ended • Your collection stays available.')+'</p><div class="iceShop">'+cards+'</div>'+(open?btn('snowPlay','Create Snowy Base room','play','primary'):''))
+  const label=active?'Unequip':owned?'Equip':'Purchase'
+  const disabled=!owned&&(points<price||!profile._synced||!Number.isSafeInteger(points))
+  const cost=owned?(active?'Equipped':'Unlocked'):'Locked · '+price+' pts'
+  return '<div class="iceItem '+(active?'selected':'')+'"><img alt="" src="'+renderPuffAvatar(look)+'"><b>'+name+'</b><small>'+cost+'</small><button class="primary" data-do="'+(owned?'snow':'buySnow')+':'+i+'" aria-label="'+label+' '+name+(owned?'':' for '+price+' pts')+'" '+(disabled?'disabled':'')+'>'+label+'</button></div>'
+ }).join('')+'</div>'
+}
+function winterShop(){
+ const points=profile.winterPoints||0
+ dialog('winter','❄ Winter • '+points+' pts','<p>'+(eventOpen(clock())?'Snowy Base wins • Imposters +5 pts each • Crew +2 pts each. Purchase through 31 Dec 2026, Pakistan time.':'Event ended • Your collection stays available.')+'</p>'+winterCards()+(eventOpen(clock())?btn('snowPlay','Create Snowy Base room','play','primary'):''),true)
 }
 let snowBusy=false
-async function snowAction(i){
- if(snowBusy||!profile||room)return
- const [id,name,price,slot]=winterItems[i]
+async function snowAction(i,purchase){
+ if(snowBusy||!profile||room||!winterItems[i])return
+ const [id,name,price,slot]=winterItems[i],inCloset=screen==='closet'
+ const scroll=document.querySelector('.iceShop')?.scrollTop||0
+ const owner=user.uid
  snowBusy=true
  try{
-  if(!profile.winterOwned?.[id]){
-   if(!eventOpen(clock()))throw Error('Winter shop closed')
-   if(!confirm('Unlock '+name+' for '+price+' Winter Points?'))return
+  if(purchase){
+   winterPurchase(profile,id,clock())
+   if(!confirm('Purchase '+name+' for '+price+' Winter Points? You will have '+(profile.winterPoints-price)+' pts left.'))return
    const delta=await api('winterBuy',{item:id})
-   Object.assign(profile,delta)
+   if(user?.uid!==owner)return
+   if(!profile.winterOwned?.[id])Object.assign(profile,delta)
    toast(name+' unlocked')
   }else{
+   if(!profile.winterOwned?.[id])throw Error('Unlock this item first')
    const look={...profile.equippedItems}
    if(look[slot]===id)delete look[slot];else look[slot]=id
-   await api('save',{look});profile.equippedItems=look
+   await api('save',{look})
+   if(user?.uid!==owner)return
+   profile.equippedItems=look
+   if(inCloset&&screen==='closet'){
+    if(look[slot])draft[slot]=id;else delete draft[slot]
+    refreshClosetModel()
+   }
   }
-  renderCurrentDashView();winterShop()
+  if(inCloset&&screen==='closet')closetUI()
+  else if(screen==='home'&&modal==='winter'){renderCurrentDashView();winterShop()}
+  const grid=document.querySelector('.iceShop');if(grid)grid.scrollTop=scroll
  }finally{snowBusy=false}
 }
 function mapCard(i,selected,edit){
@@ -4662,9 +4685,17 @@ function selectMap(){
  const edit=!!room
  dialog('maps','Choose a map','<div id="book">'+maps.map((_,i)=>mapCard(i,s?.map===i,true)).join('')+'</div><p class="small">'+(edit?'Changing the map clears all ready checks.':'Choose a world to open a private room.')+'</p>',true)
 }
+function refreshClosetModel(){
+   wipe(actors);preview=puff(actors,draft,!opt.low);preview.position.y=-1.56;preview.scale.setScalar(1.15);preview.userData.jumpV=3.8;preview.userData.grounded=false;cast=[preview];syncShadows()
+}
 function closetUI(){
- let k=tab
- ui.innerHTML='<div class="top">'+circle('home','back','Back')+badge()+'</div><div class="bottom" style="justify-content:center;'+(phone()?'bottom:55%;right:max(3vw,env(safe-area-inset-right))':'right:53%')+'">'+circle('minus','minus','Zoom out')+'<span class="pill">Drag to rotate</span>'+circle('plus','plus','Zoom in')+'</div><div class="card side col"><h2>Fluff closet</h2><div class="wrap">'+Object.keys(closet).map(key=>btn('tab:'+key,key[0].toUpperCase()+key.slice(1),'',k===key?'selected':'','style="padding:8px 12px;min-height:36px;font-size:14px"')).join('')+'</div><div class="tile wrap">'+closet[k].map((item,i)=>{
+ const k=tab
+ const tools='<div class="top">'+circle('home','back','Back')+badge()+'</div><div class="bottom" style="justify-content:center;'+(phone()?'bottom:55%;right:max(3vw,env(safe-area-inset-right))':'right:53%')+'">'+circle('minus','minus','Zoom out')+'<span class="pill">Drag to rotate</span>'+circle('plus','plus','Zoom in')+'</div>'
+ if(k==='winter'){
+  ui.innerHTML=tools+'<div class="card side col winterPane"><div class="between"><h2>❄ Winter · '+(profile.winterPoints||0)+' pts</h2>'+btn('tab:species','Regular closet')+'</div><small>'+(eventOpen(clock())?'Purchase through 31 Dec 2026 · Pakistan time':'Your unlocked collection')+'</small>'+winterCards()+'</div>'
+  return
+ }
+ ui.innerHTML=tools+'<div class="card side col"><div class="between"><h2>Fluff closet</h2>'+(eventOpen(clock())||profile.winterOwned?btn('tab:winter','❄ Winter','','primary'):'')+'</div><div class="wrap">'+Object.keys(closet).map(key=>btn('tab:'+key,key[0].toUpperCase()+key.slice(1),'',k===key?'selected':'','style="padding:8px 12px;min-height:36px;font-size:14px"')).join('')+'</div><div class="tile wrap">'+closet[k].map((item,i)=>{
   const locked=!profile.cosmetics[k].includes(i)
   return btn('item:'+i,(k==='color'?dot(item):item)+(locked?' · Lv '+need(k,i):''),'',draft[k]===i?'selected':'','aria-label="'+item+'" '+(locked?'disabled':'')+' style="padding:10px 13px"')
  }).join('')+'</div><div class="row">'+btn('reset','Reset')+btn('save','Save look','check','grow primary')+'</div></div>'
@@ -6278,7 +6309,8 @@ async function act(id){
    return
   case 'dash':return openDashView(x||'overview')
   case 'winter':return winterShop()
-  case 'snow':return snowAction(i)
+  case 'buySnow':return snowAction(i,true)
+  case 'snow':return snowAction(i,false)
   case 'snowPlay':close();createForm.map=5;return openDashView('create')
   case 'crVis':createForm.isPublic=x==='1';if(createForm.isPublic)createForm.passkey='';createForm.error='';return renderCurrentDashView()
   case 'crMax':{const next=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,createForm.maxPlayers+i));createForm.maxPlayers=next;createForm.error='';return renderCurrentDashView()}
@@ -6297,11 +6329,11 @@ async function act(id){
   case 'retryScore':return recordResult(room,s)
   case 'stats':return stats()
   case 'home':return openDashView('overview')
-  case 'closet':stopPublicSub();draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
+  case 'closet':stopPublicSub();tab=eventOpen(clock())||profile.winterOwned?'winter':'species';draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
   case 'tab':tab=x;return closetUI()
   case 'reset':case 'item':
    if(op==='reset')draft={...basic,color:6};else draft[tab]=i
-   wipe(actors);preview=puff(actors,draft,!opt.low);preview.position.y=-1.56;preview.scale.setScalar(1.15);preview.userData.jumpV=3.8;preview.userData.grounded=false;cast=[preview];syncShadows();return closetUI()
+   refreshClosetModel();return closetUI()
   case 'save':await api('save',{look:draft});profile.equippedItems=draft;openDashView('overview');return toast('Look saved')
   case 'focus':return recenter()
   case 'plus':case 'minus':return magnify(op==='plus'?-.8:.8)

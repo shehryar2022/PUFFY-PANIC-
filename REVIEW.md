@@ -1,3 +1,9 @@
+# Puffy Panic 1.10.3
+
+The Closet now offers Winter purchases until the end of 31 December 2026 in Pakistan. Doraemon costs 30 points, Spider-Man 50, Hulk 75 and Goku 100. Existing purchases stay unlocked. A separate confirmation shows the remaining balance. Ownership and point deductions are committed together.
+
+The emulator verified exact balances, insufficient funds, incorrect deductions and duplicate requests for all four characters. A simulated mobile client bought Doraemon with exactly 30 points during a double tap. A second session checked all ten unlocks, equipment and persistence.
+
 # Puffy Panic 1.10.2
 
 ![Goku, Doraemon, Spider-Man and Hulk in the Winter collection](winter-heroes.png)

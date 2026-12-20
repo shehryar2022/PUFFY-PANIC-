@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.10.2',latestVersion:'1.10.2',minSupportedVersion:'1.10.2',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.10.3',latestVersion:'1.10.3',minSupportedVersion:'1.10.3',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -153,14 +153,14 @@ function winterReward(map,won,winner,t){
  return map===5&&won&&eventOpen(t)?winner==='Imposter'?5:winner==='Crew'?2:0:0
 }
 const winterItems=[
- ['goku','Goku',30,'hero'],['dora','Doraemon',60,'hero'],['spider','Spider-Man',120,'hero'],['hulk','Hulk',250,'hero'],
+ ['dora','Doraemon',30,'hero'],['spider','Spider-Man',50,'hero'],['hulk','Hulk',75,'hero'],['goku','Goku',100,'hero'],
  ['parka','Polar Parka',24,'coat'],['frost','Aurora Suit',45,'coat'],['santa','Santa Hat',8,'extra'],['crown','Glacier Crown',35,'extra'],['scarf','Ice Scarf',12,'extra'],['cane','Candy Cane',15,'extra']
 ]
 function winterPurchase(p,id,t){
  const item=winterItems.find(x=>x[0]===id)
  if(!item||!eventOpen(t))throw Error('Winter shop closed')
  if(p.winterOwned?.[id])throw Error('Already unlocked')
- if(!(p.winterPoints>=item[2]))throw Error('Win more Snowy Base matches to unlock this item')
+ if(!Number.isSafeInteger(p.winterPoints)||p.winterPoints<item[2])throw Error('Win more Snowy Base matches to unlock this item')
  return {winterPoints:p.winterPoints-item[2],winterOwned:{...p.winterOwned,[id]:true},winterBuy:id}
 }
 function winterLook(look,owned){
