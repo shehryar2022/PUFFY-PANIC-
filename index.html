@@ -261,7 +261,7 @@ body.mobile .rankLine strong{grid-column:4}
 .overlay.ejecting{background:radial-gradient(circle at 50% 48%,rgba(14,10,34,0) 26%,rgba(8,6,22,.46) 100%);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));pointer-events:auto}
 .overlay.ejecting #meetWrap{display:none!important}
 .ejectVerdict{width:min(94vw,660px);display:flex;align-items:center;justify-content:center;gap:14px;text-align:left;padding:12px 20px;border-radius:26px;background:rgba(20,14,48,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:2px solid rgba(255,255,255,.28);color:#fff;box-shadow:0 16px 44px rgba(6,4,20,.6);animation:appear .35s ease-out}
-.ejectVerdict.center{text-align:center;flex-direction:column;gap:4px}
+.overlay.ejecting .ejectVerdict{text-align:center}.ejectVerdict.center{text-align:center;flex-direction:column;gap:4px}
 .ejectVerdict .ejectPort{width:58px;height:58px;border-radius:18px;border:2.5px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45);object-fit:cover;flex:none;background:#261a4f}
 .ejectVerdict .ejectText{display:grid;gap:3px;min-width:0}
 .ejectKicker{font:700 11px/1.2 N,system-ui;letter-spacing:1.8px;text-transform:uppercase;color:#a8efff}
@@ -307,15 +307,18 @@ body.mobile .rankLine strong{grid-column:4}
 .waveTrack{position:relative;height:26px;border-radius:12px;background:#261c4b;overflow:hidden;border:2px solid #c7b8f2}
 .waveBand{position:absolute;top:0;bottom:0;background:rgba(44,224,173,.42);border-left:2px solid #48ffca;border-right:2px solid #48ffca}
 .waveNeedle{position:absolute;top:2px;bottom:2px;width:6px;border-radius:4px;background:#ffe46b;box-shadow:0 0 8px #ffe46b;transform:translateX(-50%)}
-.pipeBoard{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 0}
-.pipeIO{font:700 12px Bubble,system-ui;padding:6px 8px;border-radius:12px;background:#271e4c;color:#7df7ff;letter-spacing:.5px}
-.pipeGrid{display:grid;grid-template-columns:repeat(3,68px);gap:6px;padding:8px;background:#271e4c;border-radius:18px;border:2px solid #8a73dc}
-.pipeTile{width:68px;height:68px;min-height:68px;padding:4px;border-radius:14px;background:#3a2d6b;box-shadow:0 3px #1b1338;border:2px solid #59479a}
-.pipeTile.flow{background:#284d7a;border-color:#5ef7d7;box-shadow:0 0 14px #5ef7d755}
-.pipeTile svg{width:54px;height:54px;transition:transform .16s ease}
-@media(max-width:420px){.pipeGrid{grid-template-columns:repeat(3,56px)}.pipeTile{width:56px;height:56px;min-height:56px}.pipeTile svg{width:44px;height:44px}}
-
-/* v1.9.0 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+.netClock{display:flex;flex-direction:column;line-height:1;gap:3px!important;font-variant-numeric:tabular-nums}
+#netPing{display:block!important;min-width:40px;min-height:13px;text-align:center;font:800 11px/13px N,Arial,sans-serif;white-space:nowrap;color:#286979}
+.pipeBoard{--cell:clamp(40px,min(17vw,11vh),74px);display:flex;align-items:stretch;justify-content:center;gap:4px}
+.pipeIO{align-self:flex-start;line-height:var(--cell);font-size:11px;font-weight:900;white-space:nowrap;color:#087864}
+.pipeIO:last-child{align-self:flex-end;color:#935008}
+.pipeGrid{display:grid;grid-template-columns:repeat(3,var(--cell));border-radius:14px;overflow:hidden;background:#28244c}
+.pipeGrid button.pipeTile{width:var(--cell);height:var(--cell);min-height:0;padding:0;border-radius:0;background:#373055;border:1px solid #665b89;box-shadow:none}
+.pipeGrid .pipeTile.flow{background:#12635e;border-color:#4be2c9}
+.pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
+.pipeGrid button.pipeTile.flow svg{opacity:1}
+#pipeState{text-align:center;color:#226758}
+/* v1.9.1 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -868,7 +871,7 @@ const maps=[
   ],
   lines:[
    ['h',-7,-14,14,[[-10.5,1.85],[0,1.95],[10.5,1.9]]],
-   ['h',7,-14,14,[[-10,1.85],[0,1.95],[10.5,1.9]]],
+   ['h',7,-18,14,[[-10,1.85],[0,1.95],[10.5,1.9]]],
    ['v',-7,-15,7,[[-11,1.85],[0,1.95]]],
    ['v',7,-7,15,[[0,1.95],[11,1.85]]],
    ['h',-15,-24,24,[[-19,1.85],[0,1.95],[16,1.85]]],
@@ -1140,41 +1143,9 @@ function solid(m,x,z,pad=.57,progress=Infinity){
  for(const [x1,z1,x2,z2] of meta.voids)if(x>x1-pad&&x<x2+pad&&z>z1-pad&&z<z2+pad)return true
  for(const [a,c,u,v] of walls)if(Math.abs(x-a)<u/2+pad&&Math.abs(z-c)<v/2+pad)return true
  for(const [ox,oz,ow,od] of meta.obstacles)if(Math.abs(x-ox)<ow/2+pad&&Math.abs(z-oz)<od/2+pad)return true
- for(const [,a,c] of spots)if(Math.hypot(x-a,z-c)<.92+pad)return true
+ const radius=.92+pad
+ for(const [,a,c] of spots)if((x-a)**2+(z-c)**2<radius*radius)return true
  return false
-}
-function pushOut(m,x,z,pad=.57,progress=Infinity){
- const map=maps[m];if(!map)return {x,z}
- const [,,w,h,spots,walls,meta]=map
- const margin=pad>0?pad+.145:0
- const pushAABB=(ax1,az1,ax2,az2,mgn)=>{
-  if(x<=ax1-mgn||x>=ax2+mgn||z<=az1-mgn||z>=az2+mgn)return
-  const dl=x-(ax1-mgn),dr=(ax2+mgn)-x,dt=z-(az1-mgn),db=(az2+mgn)-z
-  const min=Math.min(dl,dr,dt,db)
-  if(min===dl)x=ax1-mgn-1e-4
-  else if(min===dr)x=ax2+mgn+1e-4
-  else if(min===dt)z=az1-mgn-1e-4
-  else z=az2+mgn+1e-4
- }
- for(let pass=0;pass<3;pass++){
-  if(Number.isFinite(progress)){
-   for(const g of meta.gates)if(progress<g.need)pushAABB(g.x1,g.z1,g.x2,g.z2,margin)
-  }
-  for(const [x1,z1,x2,z2] of meta.voids)pushAABB(x1,z1,x2,z2,pad)
-  for(const [a,c,u,v] of walls)pushAABB(a-u/2,c-v/2,a+u/2,c+v/2,pad)
-  for(const [ox,oz,ow,od] of meta.obstacles)pushAABB(ox-ow/2,oz-od/2,ox+ow/2,oz+od/2,pad)
-  for(const [,a,c] of spots){
-   const dx=x-a,dz=z-c,r=.92+pad,d2=dx*dx+dz*dz
-   if(d2<r*r){
-    const d=Math.sqrt(d2)
-    if(d>1e-5){const s=(r+1e-4)/d;x=a+dx*s;z=c+dz*s}
-    else z=c+r+1e-4
-   }
-  }
-  x=Math.max(-(w-pad)+1e-4,Math.min((w-pad)-1e-4,x))
-  z=Math.max(-(h-pad)+1e-4,Math.min((h-pad)-1e-4,z))
- }
- return {x,z}
 }
 function sightBlocked(m,x,z){
  const map=maps[m];if(!map)return false
@@ -1482,6 +1453,26 @@ function checkWorkshop(kind,moves){
  }
  return workshop(kind,history).won
 }
+function pipePorts(kind,rot){
+ const r=((rot%4)+4)%4
+ if(kind==='straight')return r%2===0?[1,0,1,0]:[0,1,0,1]
+ return [[1,1,0,0],[0,1,1,0],[0,0,1,1],[1,0,0,1]][r]
+}
+function pipeFlow(layout,rot){
+ const lit=Array(9).fill(false),q=[]
+ if(pipePorts(layout[0][0],rot[0])[3]){lit[0]=true;q.push(0)}
+ const dirs=[[-3,0,2],[1,1,3],[3,2,0],[-1,3,1]]
+ while(q.length){
+  const u=q.shift(),r=Math.floor(u/3),c=u%3,pu=pipePorts(layout[u][0],rot[u])
+  for(const [d,o,op] of dirs){
+   if(!pu[o])continue
+   const v=u+d,nr=Math.floor(v/3),nc=v%3
+   if(v<0||v>8||(Math.abs(nr-r)+Math.abs(nc-c))!==1||lit[v])continue
+   if(pipePorts(layout[v][0],rot[v])[op]){lit[v]=true;q.push(v)}
+  }
+ }
+ return {lit,solved:lit[8]&&!!pipePorts(layout[8][0],rot[8])[1]}
+}
 function buildChallenge(m,i,stage=0,randFn=n=>Math.floor(Math.random()*n)){
  const spot=maps[m]?.[4]?.[i]
  if(!spot)return null
@@ -1549,7 +1540,7 @@ function verifyChallengeAnswer(challenge,answer){
  if(challenge.kind===3||challenge.kind>=8)return true
  if(challenge.kind===4)return answer.pairsDone===true
  if(challenge.kind===6)return answer.syncDone===true
- if(challenge.kind===7)return answer.pathDone===true
+ if(challenge.kind===7)return answer.pathDone===true&&Array.isArray(answer.rot)&&answer.rot.length===9&&Array.from(answer.rot).every(v=>Number.isInteger(v)&&v>=0&&v<4)&&pipeFlow(challenge.layout,answer.rot).solved
  return answer.purged===true
 }
 import * as T from 'three'
@@ -1565,28 +1556,19 @@ let authListenerBound=false,authReadyPromise=null,authState='idle',dbReady=false
 let localChallenge=null,lastChatAt=0,savedMatchIds=new Set(),rtdbEventsSeen=new Set(),rtdbHostBusy=false,rtdbRoomChat=[],rtdbLastClean=0,lastRtdbWriteAt=0,lastMeetView='',missionExpanded=innerHeight>=680
 const hasTouch=navigator.maxTouchPoints>0,coarsePtr=matchMedia('(pointer:coarse)').matches,finePtr=matchMedia('(pointer:fine)').matches
 const gfxPresets={
- low:{shadow:'off',res:.72,aa:false,particles:'low',lighting:'basic',post:'off',fps:30,far:64,fluff:18},
+ low:{shadow:'off',res:.72,aa:false,particles:'low',lighting:'basic',post:'off',fps:60,far:54,fluff:12},
  medium:{shadow:'low',res:.9,aa:true,particles:'medium',lighting:'standard',post:'soft',fps:60,far:96,fluff:52},
  high:{shadow:'high',res:1,aa:true,particles:'high',lighting:'rich',post:'cinema',fps:60,far:130,fluff:92},
  ultra:{shadow:'high',res:1.25,aa:true,particles:'high',lighting:'rich',post:'cinema',fps:120,far:150,fluff:120}
 }
-function detectPreset(gpu={}){
- if(gpu.isSoftwareGl||navigator.connection?.saveData)return 'low'
- const mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||0
- if(!coarsePtr&&finePtr&&mem>=8&&cores>=12&&gpu.maxTex>=16384)return 'ultra'
- if(coarsePtr&&(!mem||mem<=3||cores<=4))return 'low'
- if((mem&&mem<=4)||(cores&&cores<=4)||(gpu.maxTex&&gpu.maxTex<4096))return 'medium'
- if(!coarsePtr&&finePtr&&(!mem||mem>=6)&&(!cores||cores>=6)&&(!gpu.maxTex||gpu.maxTex>=8192))return 'high'
- return coarsePtr?'medium':'high'
-}
-let savedOpt={},hasSavedPreset=false
+const recPreset='low'
+let savedOpt={}
 try{
  savedOpt=JSON.parse(localStorage.ppOptions||'{}')
  if(savedOpt.low!==undefined&&!savedOpt.preset)savedOpt.preset=savedOpt.low?'low':'high'
- hasSavedPreset=Boolean(savedOpt.preset&&gfxPresets[savedOpt.preset])
+ if(!gfxPresets[savedOpt.preset])delete savedOpt.preset
 }catch{savedOpt={}}
-let recPreset=detectPreset()
-let opt={sound:true,sensitivity:1,preset:recPreset,touchMode:'auto',...gfxPresets[recPreset],...savedOpt}
+let opt={sound:true,sensitivity:1,preset:recPreset,touchMode:'auto',...gfxPresets[savedOpt.preset||recPreset],...savedOpt}
 if(!gfxPresets[opt.preset])opt.preset=recPreset
 opt.low=opt.preset==='low'
 let maxHz=60,isSoftwareGl=false,gpuMaxTex=4096
@@ -1598,7 +1580,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.9.0'
+const APP_VERSION='1.9.1'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -2022,11 +2004,6 @@ const R=new T.WebGLRenderer({canvas,antialias:!!opt.aa,alpha:true,powerPreferenc
   const rName=String((dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl?.getParameter(gl.RENDERER))||'')
   gpuMaxTex=Number(gl?.getParameter(gl.MAX_TEXTURE_SIZE))||4096
   isSoftwareGl=/swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(rName)
-  recPreset=detectPreset({isSoftwareGl,maxTex:gpuMaxTex})
-  if(!hasSavedPreset&&opt.preset!==recPreset){
-   opt={...opt,preset:recPreset,...gfxPresets[recPreset]}
-   opt.low=opt.preset==='low'
-  }
  }catch{}
 })()
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(47,1,.06,gfxPresets[opt.preset]?.far||96),v3=(...a)=>new T.Vector3(...a)
@@ -2049,12 +2026,12 @@ const rim=new T.DirectionalLight(0xffeeff,1.6);rim.position.set(3,4,-5)
 scene.add(hemi,key,rim)
 const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();g.position.set(x,y,z);parent.add(g);return g}
 const decor=group(scene),actors=group(scene),mats=new Map()
-const ballGeo=new T.SphereGeometry(1,20,14),fluffGeo=new T.SphereGeometry(1,10,8),smallGeo=new T.SphereGeometry(1,9,7),cube=new T.BoxGeometry(),soft=new RoundedBoxGeometry(1,1,1,2,.16),tube=new T.CylinderGeometry(1,1,1,18),ringGeo=new T.TorusGeometry(1,.1,8,32),cone=new T.ConeGeometry(1,1,16)
+const ballGeo=new T.SphereGeometry(1,opt.low?12:20,opt.low?9:14),fluffGeo=new T.SphereGeometry(1,10,8),smallGeo=new T.SphereGeometry(1,9,7),cube=new T.BoxGeometry(),soft=new RoundedBoxGeometry(1,1,1,2,.16),tube=new T.CylinderGeometry(1,1,1,opt.low?10:18),ringGeo=new T.TorusGeometry(1,.1,opt.low?5:8,opt.low?18:32),cone=new T.ConeGeometry(1,1,16)
 function mat(c){if(c.isMaterial)return c;if(!mats.has(c)){const unlit=typeof c==='string'&&c[0]==='!';const m=unlit?new T.MeshBasicMaterial({color:c.slice(1)}):new T.MeshStandardMaterial({color:c,roughness:.72});m.userData.unlit=unlit;mats.set(c,m)}return mats.get(c)}
 function mesh(g,geo,c,x,y,z,w=1,h=w,d=w){
  const o=new T.Mesh(geo,mat(c));o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);return o
 }
-const ball=(g,c,x,y,z,w,h=w,d=w)=>mesh(g,opt.low&&w<.4?smallGeo:(w<.13?smallGeo:ballGeo),c,x,y,z,w,h,d)
+const ball=(g,c,x,y,z,w,h=w,d=w)=>mesh(g,opt.low?smallGeo:(w<.13?smallGeo:ballGeo),c,x,y,z,w,h,d)
 const box=(g,c,x,y,z,w,h,d,round=false)=>mesh(g,round&&!opt.low?soft:cube,c,x,y,z,w,h,d)
 const cyl=(g,c,x,y,z,w,h)=>mesh(g,tube,c,x,y,z,w,h,w)
 const ring=(g,c,x,y,z,w,flat=false)=>{let m=mesh(g,ringGeo,c,x,y,z,w);if(flat)m.rotation.x=Math.PI/2;return m}
@@ -2078,7 +2055,7 @@ function batch(g){
   g.add(m)
  }
 }
-function wipe(g){g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData?.unique){o.material?.map?.dispose();o.material?.dispose()}});g.clear()}
+function wipe(g){g.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.userData?.orbit?.dispose();if(o.userData?.unique){o.material?.map?.dispose();o.material?.dispose()}});g.clear()}
 function shadow(g,x,z,size){const o=mesh(g,smallGeo,shadowMat,x,.028,z,size,.022,size*.82);return o}
 const shadowMat=new T.MeshBasicMaterial({color:0x342558,transparent:true,opacity:.18,depthWrite:false})
 const ink='#342343',cream='#fff7ea',pink='#ff749d',gold='#ffbf40'
@@ -2139,7 +2116,7 @@ const plushTex=(()=>{
 
 const plushGeo=(()=>{
  // Chubby plush head with softer lower cheeks
- const head=new T.SphereGeometry(1,26,20),hp=head.attributes.position
+ const head=new T.SphereGeometry(1,opt.low?16:26,opt.low?12:20),hp=head.attributes.position
  for(let i=0;i<hp.count;i++){
   let x=hp.getX(i),y=hp.getY(i),z=hp.getZ(i)
   const cheek=Math.max(0,-y+.22)*0.11
@@ -2184,7 +2161,7 @@ const plushGeo=(()=>{
  // Curved chest decal patch aligned with front (+Z) of hoodie torso
  const chestPatch=new T.CylinderGeometry(1,1,1,12,1,true,-.36,.72)
  // Curved hoodie collar rim
- const hoodRim=new T.TorusGeometry(1,.17,10,24)
+ const hoodRim=new T.TorusGeometry(1,.17,opt.low?6:10,opt.low?16:24)
  // Curved cap brim
  const capBrim=new T.CylinderGeometry(1,1.06,.12,18,1,false,-1.05,2.1)
  // Arched headband (half-torus so it curves cleanly over top of head)
@@ -2722,7 +2699,7 @@ const VFX_COLORS={
 }
 function ensureVfxSlots(){
  if(vfxSlots.length)return
- for(let i=0;i<20;i++){
+ for(let i=0;i<(opt.low?5:12);i++){
   const root=group(vfxLayer);root.visible=false
   const rMat1=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false})
   const rMat2=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false})
@@ -2846,7 +2823,7 @@ function stepVfx(t){
 function resetWorld(){
  deckDark=false;lastResCue='';lastMeetView='';ejectKey='';playSyncKey='';endVfxAt=0;clearVfx()
  decor.visible=true
- if(avatarAuras){avatarAuras.parent?.remove(avatarAuras);avatarAuras.visible=false}
+ if(avatarAuras){avatarAuras.parent?.remove(avatarAuras);avatarAuras.userData.shM.dispose();avatarAuras.userData.gdM.dispose();avatarAuras=null}
  wipe(actors);wipe(decor);$('labels').replaceChildren();people={};bodies={};cast=[];stations=[];labels=[];ambient=[];conveyors=[];spinners=[];oceanWaves=null;deliveryBeacon=null;ejectRig=null;avatar=null;worldMap=-1
  syncAmbience(-1)
  scene.background=null;scene.fog=null;cam.clearViewOffset();$('stars').hidden=false;$('shade').style.opacity=0
@@ -2902,10 +2879,22 @@ function applyGfx(){
  syncBodyMode()
  resize()
 }
+let pixelFactor=1,frameWindow=0,slowFrames=0
+function adaptPixels(elapsed){
+ if(!opt.low||elapsed<=0||elapsed>250||modal||screen!=='play')return
+ frameWindow++
+ if(elapsed>39)slowFrames++
+ if(frameWindow<60)return
+ const next=slowFrames>=24?Math.max(.7,pixelFactor-.1):slowFrames<=3?Math.min(1,pixelFactor+.05):pixelFactor
+ frameWindow=slowFrames=0
+ if(Math.abs(next-pixelFactor)>.01){pixelFactor=next;resize()}
+}
 function resize(){
  const resScale=Math.max(.55,Math.min(1.5,Number(opt.res)||1))
- const maxPr=isSoftwareGl?1:(opt.preset==='ultra'?2:opt.preset==='high'?1.75:opt.preset==='medium'?1.35:1.0)
- R.setPixelRatio(Math.min(devicePixelRatio*resScale,maxPr));R.setSize(innerWidth,innerHeight,false)
+ const maxPr=opt.low?Math.min(1,Math.sqrt(1000000/Math.max(1,innerHeight*innerWidth))):isSoftwareGl?1:(opt.preset==='ultra'?2:opt.preset==='high'?1.75:opt.preset==='medium'?1.35:1.0)
+ const ratio=Math.min(devicePixelRatio*resScale,maxPr)*(opt.low?pixelFactor:1)
+ if(R.getPixelRatio()!==ratio)R.setPixelRatio(ratio)
+ if(canvas.width!==Math.floor(innerWidth*ratio)||canvas.height!==Math.floor(innerHeight*ratio))R.setSize(innerWidth,innerHeight,false)
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
  const mob=isMobileUI()
  syncBodyMode()
@@ -3069,7 +3058,7 @@ function syncGates(){
   toast('Unlocked · '+opened.map(g=>g.name).join(' + '));cue('unlock')
   if(avatar)spawnVfx('unlock',avatar.position.x,avatar.position.z)
   for(const rig of gateRigs){
-   if(opened.some(g=>g.need===rig.userData.need))spawnVfx('unlock',rig.position.x,rig.position.z)
+   if(avatar&&dist(avatar.position,rig.position)<10&&opened.some(g=>g.need===rig.userData.need))spawnVfx('unlock',rig.position.x,rig.position.z)
   }
  }
 }
@@ -3287,7 +3276,6 @@ function obstacleMesh(g,m,obs,trim){
   B(gold,0,.83,0,.31,1.68,1.94);B(gold,0,.83,0,1.94,1.68,.31)
   for(const d of sides)R(pink,d*.27,1.88,0,.28)
  }
- batch(root)
 }
 function furnishDeck(g,m,trim,wall){
  const {pads,doors,zones,obstacles}=maps[m][6]
@@ -3302,7 +3290,7 @@ function furnishDeck(g,m,trim,wall){
   mesh(g,tile,trim,cx,.015,cz,zw*.49,.011,zd*.49)
   mesh(g,tile,styles[z.id%3],cx,.022,cz,zw*.47,.01,zd*.47)
   // Suspended room emblems leave the walking and camera paths clear.
-  landmark(g,m,cx,3.52,cz,.65,z.id)
+  landmark(g,m,cx,4.62,cz,.59,z.id)
   for(let j=0;j<6;j++){
    const a=j*tau/6
    mesh(g,facet,j%2?cream:gold,cx+Math.sin(a)*zw*.36,.028,cz+Math.cos(a)*zd*.36,.18,.009,.18)
@@ -3376,6 +3364,35 @@ function furnishDeck(g,m,trim,wall){
   }
   const label=tag(pad.number?'Portal · '+pad.number:'Portal',()=>_lbl.set(x,1.97,z))
   label.portal=pad;label.zone=id;label.el.classList.add('portalTag')
+ }
+}
+// Keep animated and per-mission objects independent. The rest share draw calls
+// across paint colours, split by lighting and geometry within each deck sector.
+function batchDeck(deck){
+ const buckets=new Map()
+ deck.updateMatrixWorld(true)
+ for(const child of [...deck.children]){
+  if(stations.includes(child))continue
+  child.traverse(o=>{
+   if(!o.isMesh||o.isInstancedMesh||o.material.transparent||o.material.map||o.userData.noBatch)return
+   const unlit=!!o.material.userData.unlit
+   const [x,z]=[o.matrixWorld.elements[12],o.matrixWorld.elements[14]]
+   const cell=o.geometry===cube?'whole':(x<0?'w':'e')+(z<0?'n':'s')
+   const k=o.geometry.id+'|'+unlit+'|'+cell
+   if(!buckets.has(k))buckets.set(k,[])
+   buckets.get(k).push(o)
+  })
+ }
+ for(const meshes of buckets.values()){
+  if(meshes.length<2)continue
+  const src=meshes[0]
+  const set=new T.InstancedMesh(src.geometry,mat(src.material.userData.unlit?'!#ffffff':'#ffffff'),meshes.length)
+  meshes.forEach((o,i)=>{
+   set.setMatrixAt(i,o.matrixWorld);set.setColorAt(i,o.material.color)
+   o.removeFromParent()
+  })
+  set.computeBoundingSphere()
+  deck.add(set)
  }
 }
 function buildMap(m){
@@ -3481,18 +3498,18 @@ function buildMap(m){
    box(g,trim,0,6.4,j,2*w,.5,1);box(g,c,0,6.1,j,9,.08,.22)
   }
   // Orbital hologram ring + exterior star beacons
-  const holo=group(actors,0,4.6,0);ring(holo,c,0,0,0,2.2,true).rotation.x=Math.PI/2;ring(holo,'!#ffdf68',0,0,0,1.45,true);spinners.push({mesh:holo,ry:.7,rx:.25})
+  const holo=group(actors,0,5.55,0);ring(holo,c,0,0,0,2.2,true).rotation.x=Math.PI/2;ring(holo,'!#ffdf68',0,0,0,1.45,true);spinners.push({mesh:holo,ry:.7,bob:.12,baseY:5.55})
   for(let k=0;k<12;k++){const a=k*tau/12;ball(g,'!#d7f6ff',Math.sin(a)*(w+7),3.5+(k%3)*2.2,Math.cos(a)*(h+7),.26)}
  }
  if(m===1){
   for(const j of [-7,0,7]){cyl(g,gold,0,6,j,.06,3);ring(g,gold,0,4.6,j,1.1,true);for(let k=0;k<6;k++)ball(g,'!#ffd387',Math.sin(k*1.05),4.93,j+Math.cos(k*1.05),.13,.26,.13)}
   // Floating manor spirit wisps around Grand Hall eaves
-  for(let k=0;k<4;k++){const wp=group(actors,Math.sin(k*1.57)*5.2,3.4,Math.cos(k*1.57)*5.2);ball(wp,'!#fcb1da',0,0,0,.2);ring(wp,'!#fff4ff',0,0,0,.32);spinners.push({mesh:wp,ry:1.1,bob:.22,baseY:3.4+k*.2})}
+  for(let k=0;k<4;k++){const wp=group(actors,Math.sin(k*1.57)*5.2,3.4,Math.cos(k*1.57)*5.2);ball(wp,'!#fcb1da',0,0,0,.2);ring(wp,'!#fff4ff',0,0,0,.32);spinners.push({mesh:wp,ry:1.1,bob:.22,baseY:4.93+k*.14})}
  }
  if(m===2){
   for(let x=-15;x<=15;x+=6){const a=cyl(g,trim,x,5,0,.32,h*2);a.rotation.x=Math.PI/2;box(g,c,x,4.66,0,.16,.06,h*2)}
   // Atrium cryo scanner ring
-  const scan=group(actors,0,4.2,0);ring(scan,'!#66ffd2',0,0,0,2.4,true).rotation.x=Math.PI/2;spinners.push({mesh:scan,ry:-.9,bob:.16,baseY:4.2})
+  const scan=group(actors,0,5.15,0);ring(scan,'!#66ffd2',0,0,0,2.4,true).rotation.x=Math.PI/2;spinners.push({mesh:scan,ry:-.9,bob:.16,baseY:5.15})
  }
  if(m===3){
   // Funnel smokestack & rotating bridge radar dome
@@ -3511,7 +3528,7 @@ function buildMap(m){
  ring(deliveryBeacon,'!#ffd95e',0,.25,0,1.9,true)
  cyl(deliveryBeacon,'!#ffe588',0,1.75,0,.22,3.4)
  deliveryBeacon.visible=false
- batch(g)
+ batchDeck(g)
  syncShadows()
  for(const child of decor.children){
   if(stations.includes(child))continue
@@ -3536,7 +3553,7 @@ function setupEjectionStage(vr){
   scene.background=new T.Color(voidBg)
   scene.fog=null
   $('shade').style.opacity=0
-  cam.position.set(0,47.2,6.2);cam.lookAt(0,46.7,0);cam.zoom=.96;cam.updateProjectionMatrix()
+  cam.position.set(0,47.2,6.2);cam.lookAt(0,46.7,0);cam.zoom=cam.aspect<.68?.8:.92;cam.updateProjectionMatrix()
   const fill=new T.HemisphereLight(0xfff4ff,0x302460,1.45)
   const spot=new T.PointLight(0xfff6e8,28,16);spot.position.set(2.4,4.2,4.5)
   root.add(fill,spot)
@@ -3545,24 +3562,25 @@ function setupEjectionStage(vr){
    const a=i*2.399,r=3.6+(i%6)*1.35
    ball(stars,['!#ffffff','!#ffe677','!#8ef7ff','!#ff9ec4'][i%4],Math.sin(a)*r,(i%7-3)*1.15,-4-(i%5)*2.4,.07+(i%3)*.035)
   }
-  root.userData.stars=stars
+  batch(stars);root.userData.stars=stars
   if(vr?.ejected&&s.players?.[vr.ejected]){
    const tint=vr.wasImposter?'!#ff5f92':'!#73ffe0'
    const rimCol=vr.wasImposter?0xff5f92:0x6cfbe0
    const rimL=new T.PointLight(rimCol,24,10);rimL.position.set(-2.4,2.8,2.2);root.add(rimL)
    const dais=group(root,0,-.15,.2)
    cyl(dais,'#251b4d',0,0,0,1.75,.18)
-   ring(dais,tint,0,.11,0,1.65,true)
-   ring(dais,'!#ffe677',0,.13,0,1.15,true)
+   ring(dais,tint,0,.11,0,1.65,true).scale.z=.28
+   ring(dais,'!#ffe677',0,.13,0,1.15,true).scale.z=.25
    root.userData.dais=dais
    const target=puff(root,s.players[vr.ejected].look,true)
-   target.scale.setScalar(.92)
-   target.position.set(-3.2,.1,.2)
+   target.scale.setScalar(.76)
+   target.position.set(0,.1,.2)
    root.userData.puff=target
    const tunnel=group(root,0,1.15,-2.6)
-   for(let j=0;j<6;j++){
-    const hoop=ring(tunnel,j%2?tint:'!#8c74ff',0,0,-j*2.7,2.5+j*.24)
-    hoop.scale.z=.42
+   const orbit=new T.TorusGeometry(1,.014,5,48)
+   root.userData.orbit=orbit
+   for(let j=0;j<4;j++){
+    mesh(tunnel,orbit,j%2?tint:'!#8c74ff',0,0,-j*3.8,2.6+j*.18)
     for(let k=0;k<8;k++){
      const a=k*tau/8+j*.23
      mesh(tunnel,facet,k%2?tint:'!#fff6cf',Math.sin(a)*3.3,Math.cos(a)*3.3,-j*2.7,.07,.07,1.2)
@@ -4153,7 +4171,7 @@ function lobby(){
  const visBadge='<span class="tagNote">'+(s.public?'Public':'Private')+'</span>'+(s.passProtected?'<span class="tagNote warn">Passkey</span>':'')
  ui.innerHTML='<div class="top">'+circle('confirmLeave','back','Leave room')+circle('settings','gear','Settings')+'</div><div class="card col side"><div class="between wrap"><div class="col" style="gap:4px"><h2 class="name" style="max-width:240px">'+esc(s.roomName||(s.public?'Public Room':'Private Room'))+'</h2><div class="row wrap" style="gap:6px">'+visBadge+'</div></div><b>'+us.length+' / '+cap+'</b></div>'+
  '<p class="small">'+(us.length<MIN_PLAYERS?'Need '+(MIN_PLAYERS-us.length)+' more player(s) to start · ':'')+imp+' Imposter'+(imp>1?'s':'')+' at '+us.length+' players</p>'+
- '<div class="row"><div id="code" class="grow">'+s.code+'</div>'+circle('copy','copy','Copy code')+btn('invite','Invite')+'</div>'+
+ '<div class="row"><small id="netPing">'+pingLabel()+'</small><div id="code" class="grow">'+s.code+'</div>'+circle('copy','copy','Copy code')+btn('invite','Invite')+'</div>'+
  '<div class="tile col">'+us.map(v=>{let p=s.players[v];return '<div class="between"><div class="row">'+person(p)+(v===s.host?icon('star'):'')+'</div><div class="row" style="gap:6px"><small>'+(!p.connected?'Offline':p.ready?'Ready ✓':v===u?'You':online[v]?'Waiting':'Connecting')+'</small>'+(host&&v!==u?btn('kick:'+v,'Kick','','rose kickBtn'):'')+'</div></div>'}).join('')+'</div>'+
  '<div class="between"><h3>'+maps[s.map][0]+'</h3>'+(host?btn('create','Change'):'')+'</div>'+
  (host?'<div class="between"><b>Max Players</b><div class="stepper"><button data-do="maxdn" '+(cap<=Math.max(MIN_PLAYERS,us.length)?'disabled':'')+'>−</button><b>'+cap+'</b><button data-do="maxup" '+(cap>=MAX_PLAYERS?'disabled':'')+'>+</button></div></div>'+btn('jester','Jester (rare 4+) · '+(s.jester?'On':'Off'),'jester'):s.jester?'<small>Optional Jester enabled (4+ players)</small>':'')+
@@ -4182,7 +4200,7 @@ function meeting(){
   if($('chat'))$('chat').onsubmit=async e=>{e.preventDefault();const msg=$('msg').value.trim();if(msg)try{await api('chat',{msg});if($('msg'))$('msg').value=''}catch(ex){toast(ex.message)}}
   cue('meeting')
  }
- if(!$('meetPlayers'))return
+ if(!$('meetPlayers')&&phase!=='results')return
  const vr=s.voteResult
  const overlayEl=pop.querySelector('.overlay')
  if(overlayEl){
@@ -4201,10 +4219,9 @@ function meeting(){
    if(verd.dataset.round!==String(s.round)){
     verd.dataset.round=String(s.round)
     if(vr.ejected){
-     const eAva=ePlayer?renderPuffAvatar(ePlayer.look,true):''
      const badgeCls=vr.wasImposter?'imp':'crew'
      const verdictTxt=vr.wasImposter?'WAS AN IMPOSTER':'WAS NOT AN IMPOSTER'
-     verd.innerHTML=(eAva?'<img class="ejectPort" src="'+eAva+'" alt="">':'')+'<div class="ejectText"><span class="ejectKicker">AIRLOCK EJECTION · '+tally+(tally===1?' VOTE':' VOTES')+'</span><div class="ejectTitle">'+esc(eName)+'</div><div class="ejectSub"><b>'+esc(eName)+'</b> <span class="ejectRoleBadge '+badgeCls+'">'+verdictTxt+'</span></div></div>'
+     verd.innerHTML='<div class="ejectText"><span class="ejectKicker">AIRLOCK EJECTION · '+tally+(tally===1?' VOTE':' VOTES')+'</span><div class="ejectTitle">'+esc(eName)+'</div><div class="ejectSub"><span class="ejectRoleBadge '+badgeCls+'">'+verdictTxt+'</span></div></div>'
     }else{
      const reasonStr=vr.outcome==='tie'?'The vote ended in a tie — nobody was ejected.':(vr.summary||'No valid votes were cast — nobody was ejected.')
      verd.innerHTML='<div class="ejectKicker">AIRLOCK REMAINS SEALED</div><div class="ejectTitle">NOBODY WAS EJECTED</div><div class="ejectSub">'+esc(reasonStr)+'</div>'
@@ -4229,11 +4246,15 @@ function meeting(){
   lastResCue=s.round+'|'+phase
   cue(vr.ejected?'eject':'vote')
  }
+ if(phase==='results'&&vr){
+  $('meetWrap')?.remove()
+  return
+ }
  const chatRows=Array.isArray(s.chat)?s.chat:s.chat?Object.values(s.chat).sort((a,b)=>(a.ts||0)-(b.ts||0)):rtdbRoomChat
  const viewKey=JSON.stringify([phase,voted,myVote,vr,us.map(v=>[v,s.players[v].dead,!!s.voted?.[v]]),(chatRows||[]).length])
  if(lastMeetView!==viewKey){
   lastMeetView=viewKey
-  if(phase==='results'&&$('meetWrap'))$('meetWrap').scrollTop=0
+
   const pill=$('mPhasePill')
   if(pill){pill.className='meetPhase phase-'+phase;pill.textContent=phaseLabels[phase]||phase}
   const ban=$('voteBanner')
@@ -4292,6 +4313,7 @@ function end(){
   if(ejectRig){wipe(ejectRig);actors.remove(ejectRig);ejectRig=null;ejectKey=''}
   decor.visible=true
   for(const child of actors.children)child.visible=true
+   lastAccess=-1;syncGates()
   if(worldMap>=0){
    const sky=['#191940','#48204b','#4b91a1','#83cefc','#ef9acf'][worldMap]
    const fogRange=opt.preset==='low'?[14,42]:opt.preset==='medium'?[17,56]:[20,76]
@@ -4397,6 +4419,7 @@ async function play(forceUI=false){
    if(ejectRig){wipe(ejectRig);actors.remove(ejectRig);ejectRig=null;ejectKey=''}
    decor.visible=true
    for(const child of actors.children)child.visible=true
+   lastAccess=-1;syncGates()
    const sky=['#191940','#48204b','#4b91a1','#83cefc','#ef9acf'][s.map]
    const fogRange=opt.preset==='low'?[14,42]:opt.preset==='medium'?[17,56]:[20,76]
    scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,fogRange[0],fogRange[1]);cam.zoom=1;cam.updateProjectionMatrix()
@@ -4415,17 +4438,17 @@ async function play(forceUI=false){
   avatar=people[u];if(!forceUI){following.copy(avatar.position);recenter()}
   const mob=isMobileUI()
   syncBodyMode()
-  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill" id="time"></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill" id="locationName"></span><div id="intelBox" hidden></div><div id="missionList" class="'+(missionExpanded?'':'compact')+'"><div class="mHead"><span id="mSummary">Missions</span><button data-do="toggleMissions" class="mToggle">'+(missionExpanded?'Hide':'Show')+'</button></div><div class="mItems" id="mItems"></div></div></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>Q</kbd> Hack</span><span><kbd>P</kbd> Portal</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
+  ui.innerHTML='<div class="top"><div class="pill"><div><span id="progress"></span><div class="track"><div id="bar"></div></div></div></div><div class="row"><div class="pill netClock"><span id="time"></span><span id="netPing">'+pingLabel()+'</span></div>'+circle('focus','focus','Recenter')+(!mob&&document.fullscreenEnabled?circle('full','full','Fullscreen'):'')+circle('settings','gear','Settings')+'</div></div><div id="mission"><canvas id="mini" width="320" height="320"></canvas><div class="pill" id="role"></div><span class="pill" id="locationName"></span><div id="intelBox" hidden></div><div id="missionList" class="'+(missionExpanded?'':'compact')+'"><div class="mHead"><span id="mSummary">Missions</span><button data-do="toggleMissions" class="mToggle">'+(missionExpanded?'Hide':'Show')+'</button></div><div class="mItems" id="mItems"></div></div></div>'+(mob?'<div id="joy"><div id="knob"></div></div><div id="camPad" aria-hidden="true"></div>':'')+'<div class="bottom">'+(mob?'<div class="zoomCol">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+btn('jump','Jump','','primary')+'</div>':'<div class="col" style="gap:8px"><div class="row">'+circle('plus','plus','Zoom in')+circle('minus','minus','Zoom out')+'</div><div id="keys"><span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>Drag</kbd> Orbit</span><span><kbd>E</kbd> Use</span><span><kbd>Q</kbd> Hack</span><span><kbd>P</kbd> Portal</span><span><kbd>R</kbd> Report</span><span><kbd>M</kbd> Meeting</span><span><kbd>C</kbd> Center</span><span><kbd>F</kbd> Full</span></div></div>')+'<div id="actions"></div></div>'
   if(mob){$('mission').style.pointerEvents='none';bindStick();bindCamPad()}
   if(!forceUI){
-   me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
+   resetMovement();me=null;actionKey='';hudCache={};prevDead=p.dead;lastSent={x:p.x,z:p.z,yaw:p.yaw};moving=false;pendingStop=false
    if(s.event)toast(s.event)
    api('self').then(info=>{if(screen!=='play')return;me=info;playSyncKey='';playRoleReveal()}).catch(e=>toast(e.message))
   }else{actionKey='';hudCache={}}
  }
  if(prevDead!==p.dead){
   if(!fresh){cue(p.dead?'puff':'revive');spawnVfx(p.dead?'kill':'revive',p.x,p.z)}
-  prevDead=p.dead;close();avatar.position.set(p.x,0,p.z);following.copy(avatar.position);lastSent={x:p.x,z:p.z,yaw:p.yaw};toast(p.dead?'Ghost mode · Finish your remaining crew tasks':'Back to life!')
+  resetMovement();prevDead=p.dead;close();avatar.position.set(p.x,0,p.z);following.copy(avatar.position);lastSent={x:p.x,z:p.z,yaw:p.yaw};toast(p.dead?'Ghost mode · Finish your remaining crew tasks':'Back to life!')
  }
  const syncKey=s.round+'|'+(me?.role||'')+'|'+(me?.allies||[]).join(',')+'|'+Object.keys(s.players).sort().map(v=>v+':'+(s.players[v].dead?1:0)+':'+(s.bodies?.[v]?1:0)+':'+s.players[v].name).join(',')
  if(!fresh&&syncKey===playSyncKey)return
@@ -4517,10 +4540,7 @@ async function travel(to){
  if(!portalTrip(s.map,avatar.position,to,clock(),0,cleared(s)))throw Error('Portal unavailable. Step closer or wait for recharge.')
  warping=true;releaseKeys()
  try{
-  if(sending)await pendingMove
-  if(room!==rid||screen!=='play'||round!==epoch||modal!=='portal')return
-  const from=avatar.position
-  if(dist(from,lastSent)>.02)await sendMove(from,false,performance.now())
+  if(!await flushMotion())return
   if(room!==rid||screen!=='play'||round!==epoch||modal!=='portal')return
   const dest=await api('portal',{to,round:epoch})
   if(room!==rid||screen!=='play'||round!==epoch||user?.uid!==who)return
@@ -4565,6 +4585,7 @@ function hud(){
   }
  }
  const roleStr=p.dead?'Ghost':me.role
+ if($('netPing')&&$('netPing').textContent!==pingLabel())$('netPing').textContent=pingLabel()
  if(hudCache.time!==timeStr){$('time').textContent=timeStr;hudCache.time=timeStr}
  if(hudCache.role!==roleStr){
   const re=$('role'),rm=roleMeta[roleStr]
@@ -4610,7 +4631,7 @@ function hud(){
   const q=bMap[v],dx=q.x-at.x,dz=q.z-at.z,d2=dx*dx+dz*dz
   if(d2<bodyD&&inSight(s.map,at,q,2.94)){bodyD=d2;body=v}
  }
- let spotIdx=-1,curZone=zoneAt(s.map,at)
+ let spotIdx=-1,bestDistance=3.25**2,curZone=zoneAt(s.map,at)
  if(carrying!==null&&spots[carrying]&&!done.includes(carrying)){
   const destIdx=spots[carrying][5],dest=destIdx>=0?spots[destIdx]:null
   if(dest&&dest[6]===curZone){
@@ -4623,7 +4644,8 @@ function hud(){
   for(const j of pool){
    if(missionCost(s.map,j)>credits||done.includes(j)||carrying===j||spots[j][6]!==curZone)continue
    const dx=spots[j][1]-at.x,dz=spots[j][2]-at.z
-   if(dx*dx+dz*dz<3.2*3.2){spotIdx=j;break}
+   const d2=dx*dx+dz*dz
+   if(d2<bestDistance){spotIdx=j;bestDistance=d2}
   }
  }
  let aa=''
@@ -4698,27 +4720,14 @@ function hud(){
  }
  ctx.translate(at.x,at.z);ctx.rotate(-yaw);ctx.fillStyle='#ffdf6b';ctx.beginPath();ctx.moveTo(0,-2.1);ctx.lineTo(-1.25,1.32);ctx.lineTo(1.25,1.32);ctx.fill();point(0,0,'#fff',.73)
 }
-function pipePorts(kind,rot){
- const r=((rot%4)+4)%4
- if(kind==='straight')return r%2===0?[1,0,1,0]:[0,1,0,1]
- return [[1,1,0,0],[0,1,1,0],[0,0,1,1],[1,0,0,1]][r]
-}
-function pipeFlow(layout,rot){
- const lit=Array(9).fill(false),q=[]
- if(pipePorts(layout[0][0],rot[0])[3]){lit[0]=true;q.push(0)}
- const dirs=[[-3,0,2],[1,1,3],[3,2,0],[-1,3,1]]
- while(q.length){
-  const u=q.shift(),r=Math.floor(u/3),c=u%3,pu=pipePorts(layout[u][0],rot[u])
-  for(const [d,o,op] of dirs){
-   if(!pu[o])continue
-   const v=u+d,nr=Math.floor(v/3),nc=v%3
-   if(v<0||v>8||(Math.abs(nr-r)+Math.abs(nc-c))!==1||lit[v])continue
-   if(pipePorts(layout[v][0],rot[v])[op]){lit[v]=true;q.push(v)}
-  }
- }
- return {lit,solved:lit[8]&&!!pipePorts(layout[8][0],rot[8])[1]}
-}
 const pipeSvg=(kind,rot)=>'<svg viewBox="0 0 64 64" style="transform:rotate('+(rot*90)+'deg)">'+(kind==='straight'?'<path d="M32 0V64" stroke="#9cf7ff" stroke-width="14" stroke-linecap="round"/><path d="M32 6V58" stroke="#e4fdff" stroke-width="5" stroke-linecap="round"/>':'<path d="M32 0V32H64" fill="none" stroke="#9cf7ff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 6V32H58" fill="none" stroke="#e4fdff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')+'</svg>'
+function drawPipes(flow){
+ task.pathSolved=flow.solved
+ for(let k=0;k<9;k++)$('pipe'+k).classList.toggle('flow',!!flow.lit[k])
+ $('pipeState').textContent=flow.solved?'Connected ✓  Seal the conduit':flow.lit.filter(Boolean).length+' / 9 pipes flowing'
+ $('pipeSeal').disabled=!flow.solved
+ $('pipeHint').disabled=flow.solved
+}
 function fieldPuzzle(i,kind,seq,spot,badge){
  const instructions=[
   'Tap the numbered tags from 1 to 6.',
@@ -4813,7 +4822,15 @@ function workbench(i,kind,spot){
  draw()
 }
 async function mission(i){
- let data=await api('begin',{i})
+ if(openingTask||warping||screen!=='play')return
+ const rid=room,mark=round
+ openingTask=true
+ let data
+ try{
+  if(!await flushMotion())return
+  data=await api('begin',{i})
+ }finally{openingTask=false}
+ if(room!==rid||mark!==round)return
  if(screen!=='play')return
  const [,,,,spots]=maps[s.map],spot=spots[i]
  const kind=data.kind??spot[4]
@@ -4904,8 +4921,9 @@ async function mission(i){
  if(kind===7){
   const seq=data.sequence,layout=data.layout||[['straight',1],['straight',1],['bend',2],['bend',1],['straight',1],['bend',3],['bend',0],['straight',1],['straight',1]],rot=(data.rot||[0,0,0,0,0,0,0,0,0]).slice()
   const flow=pipeFlow(layout,rot)
-  dialog('task',spot[3],badge+'<p>'+esc(spot[0])+' · Rotate tiles to link <b>IN</b> on the top-left to <b>OUT</b> on the bottom-right.</p><div class="pipeBoard"><span class="pipeIO">IN ▶</span><div class="pipeGrid">'+layout.map(([type],idx)=>'<button type="button" class="pipeTile'+(flow.lit[idx]?' flow':'')+'" id="pipe'+idx+'" data-do="pipe:'+idx+'">'+pipeSvg(type,rot[idx])+'</button>').join('')+'</div><span class="pipeIO">▶ OUT</span></div>'+btn('submit','Seal Conduit','check','primary'))
+  dialog('task',spot[3],badge+'<p>Tap a tile to rotate it clockwise. Connect the green inlet to the gold outlet.</p><div class="pipeBoard"><span class="pipeIO">IN →</span><div class="pipeGrid">'+layout.map(([type],idx)=>'<button type="button" class="pipeTile" aria-label="Rotate pipe '+(idx+1)+'" id="pipe'+idx+'" data-do="pipe:'+idx+'">'+pipeSvg(type,rot[idx])+'</button>').join('')+'</div><span class="pipeIO">→ OUT</span></div><b id="pipeState" role="status"></b><div class="row">'+btn('pipeHint','Fix one tile','','','id="pipeHint"')+btn('submit','Seal conduit','check','primary','id="pipeSeal"')+'</div>')
   task={i,kind,seq,answer:seq.slice(),layout,rot,pathSolved:flow.solved,start:Date.now(),submitting:false}
+  drawPipes(flow)
   return
  }
  const tiles=[['star','#ff96b7'],['moon','#ad9fff'],['flask','#8df0cc'],['factory','#ffd878']],locks=(data.locks||[2,1,2]).slice()
@@ -4956,7 +4974,7 @@ async function pad(j){
  }
 }
 const keys=new Set(),stick={x:0,z:0}
-let drag=null,stickId=null,lastSent={},moving=false,pendingStop=false,lastWrite=0,sending=false,lastHUD=0,contextLost=false
+let drag=null,stickId=null,lastSent={},moving=false,pendingStop=false,lastWrite=0,lastHUD=0,contextLost=false
 const _dir=v3(),_base=v3(),_target=v3(),_lbl=v3(),_occ={x:0,z:0}
 function releaseKeys(){keys.clear();stick.x=stick.z=0;stickId=null;drag=null;if($('knob'))$('knob').style.transform=''}
 function recenter(){yaw=(avatar?.rotation.y||0)+Math.PI;pitch=.32;zoom=6.3;camReach=6.3}
@@ -5025,53 +5043,126 @@ function camera(dt){
  _dir.set(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp)
  _base.set(following.x,1.55,following.z)
  if(solid(s.map,_base.x,_base.z,.2,cr)){_base.x=pos.x;_base.z=pos.z}
- let reach=zoom
- for(let k=.16;k<zoom;k+=.24){
-  if(solid(s.map,_base.x+_dir.x*k,_base.z+_dir.z*k,.18,cr)){reach=Math.max(.18,k-.18);break}
+ // Keep the camera below the props and prevent it from clipping through lintels.
+ let reach=Math.min(zoom,2.54/Math.max(.01,_dir.y))
+ for(let k=.16;k<reach;k+=.24){
+  const x=_base.x+_dir.x*k,z=_base.z+_dir.z*k
+  const arch=1.55+_dir.y*k>2.94&&maps[s.map][6].doors.some(([a,b,v,r])=>Math.abs(x-a)<(v?.48:r+.16)&&Math.abs(z-b)<(v?r+.16:.48))
+  if(arch||solid(s.map,x,z,.18,cr)){reach=Math.max(.18,k-.18);break}
  }
  if(!Number.isFinite(camReach))camReach=reach
- camReach+=(reach-camReach)*(1-Math.exp(-dt*(reach<camReach?28:11)))
+ camReach=Math.min(reach,camReach+(reach-camReach)*(1-Math.exp(-dt*9)))
  cam.position.copy(_base).addScaledVector(_dir,camReach);cam.lookAt(_base)
  if(key.castShadow){
   const sx=Math.round(following.x*4)/4,sz=Math.round(following.z*4)/4
   key.target.position.set(sx,0,sz);key.target.updateMatrixWorld()
   key.position.set(sx-4,8,sz+6)
  }
- const targetZoom=(phone()?.73:.81)*Math.min(1,.58+camReach*.08)
+ const targetZoom=phone()?.73:.81
  if(Math.abs(cam.zoom-targetZoom)>.002){cam.zoom=targetZoom;cam.updateProjectionMatrix()}
  avatar.visible=camReach>1.27
 }
-let pendingMove
+// Firebase orders writes and applies them to local listeners immediately.
+// Keep room for in-flight acknowledgements without building an offline backlog.
+const moveWrites=new Set()
+let moveSerial=0,movePause=0,openingTask=false,pingAt=0,pingMs=null
+function pingLabel(){
+ return pingMs===null||performance.now()-pingAt>12500?'— ms':pingMs+' ms'
+}
+function recordRTT(start){
+ pingAt=performance.now();pingMs=Math.round(pingAt-start)
+ const el=$('netPing')
+ if(el)el.textContent=pingLabel()
+}
+function resetMovement(){
+ moveSerial++;moveWrites.clear();movePause=0;openingTask=false;moving=pendingStop=false
+}
 function sendMove(pos,walk,t){
- moving=walk;pendingStop=false;lastWrite=t;sending=true
- const mark=round,rid=room,cr=cleared(s),packet={x:+pos.x.toFixed(3),z:+pos.z.toFixed(3),yaw:+avatar.rotation.y.toFixed(3)}
+ moving=walk;pendingStop=false;lastWrite=t
+ const serial=++moveSerial,mark=round,rid=room,start=performance.now(),angle=avatar.rotation.y
+ const packet={x:+pos.x.toFixed(3),z:+pos.z.toFixed(3),stopped:!walk,yaw:+Math.atan2(Math.sin(angle),Math.cos(angle)).toFixed(3)}
  lastSent=packet;lastRtdbWriteAt=clock()
- return pendingMove=api('move',packet).then(data=>{
-  if(data.correct&&room===rid&&mark===round&&screen==='play'){
-   const cx=data.correct.x,cz=data.correct.z
-   const mustSnap=Boolean(data.cooldownUntil)||!accessible(s.map,pos,cr)||solid(s.map,pos.x,pos.z,.53,cr)||!clearMove(s.map,{x:cx,z:cz},pos,cr)||dist(pos,{x:cx,z:cz})>2.4
-   if(mustSnap){
-    pos.set(cx,0,cz)
-    following.copy(pos)
-   }
-   lastSent={x:cx,z:cz,yaw:data.correct.yaw??avatar.rotation.y}
+ const current=()=>room===rid&&mark===round&&screen==='play'&&avatar?.position===pos
+ const write=api('move',packet).then(data=>{
+  if(!current())return
+  if(!data.correct){
+   if(pingMs===null||performance.now()-pingAt>1200)recordRTT(start)
+   return
   }
- }).catch(()=>{const p=s?.players?.[user.uid];if(p)lastSent={x:p.x,z:p.z,yaw:p.yaw}}).finally(()=>{sending=false})
+  if(serial!==moveSerial)return
+  const q=data.correct
+  movePause=data.cooldownUntil||0
+  lastSent={x:q.x,z:q.z,yaw:q.yaw??packet.yaw}
+  if(movePause||dist(q,pos)>1.2||!clearMove(s.map,q,pos,cleared(s))){
+   pos.set(q.x,0,q.z);following.copy(pos)
+  }
+ }).catch(()=>{
+  if(!current()||serial!==moveSerial)return
+  const q=s.players[user.uid]
+  if(q)lastSent={x:q.x,z:q.z,yaw:q.yaw}
+  movePause=clock()+350
+  pingMs=null
+ }).finally(()=>moveWrites.delete(write))
+ moveWrites.add(write)
+ return write
+}
+async function flushMotion(){
+ const rid=room,mark=round,who=avatar
+ if(!rtdbDirect&&moveWrites.size)await Promise.all([...moveWrites])
+ if(screen!=='play'||room!==rid||mark!==round||who!==avatar)return false
+ if(dist(who.position,lastSent)>.001||moving)await sendMove(who.position,false,performance.now())
+ else if(moveWrites.size)await Promise.all([...moveWrites])
+ return screen==='play'&&room===rid&&round===mark&&who===avatar
+}
+// Reconstruct a steady sender timeline even when a few packets arrive together.
+function queueRemote(buf,q,now){
+ let prev=buf.at(-1)
+ if(prev&&prev.x===q.x&&prev.z===q.z&&prev.yaw===q.yaw&&prev.anim===q.anim&&prev.warp===q.warpAt)return
+ const gap=prev?q.mvAt-prev.raw:0
+ if(prev&&(prev.warp!==q.warpAt||dist(q,prev)>4.5||now-prev.rx>750)){
+  buf.length=0;prev=null
+ }
+ let at=now
+ if(prev&&gap>0&&gap<600){
+  const expected=prev.t+gap
+  at=Math.max(prev.t+1,expected+Math.max(-18,Math.min(18,(now-expected)*.2)))
+  buf.jitter=.8*(buf.jitter||0)+.2*Math.abs(now-prev.rx-gap)
+ }
+ buf.push({x:q.x,z:q.z,yaw:q.yaw,raw:q.mvAt,warp:q.warpAt,anim:q.anim,t:at,rx:now})
+ if(buf.length>9)buf.shift()
+}
+function sampleRemote(buf,t,m,progress){
+ const last=buf.at(-1)
+ if(buf.length<2)return last
+ const at=t-120-Math.min(95,buf.jitter||0)
+ let i=buf.length-1
+ while(i>1&&buf[i-1].t>=at)i--
+ const a=buf[i-1],b=buf[i],span=b.t-a.t
+ if(span<=0)return b
+ let f=Math.max(0,(at-a.t)/span)
+ if(f>1){
+  if(b.anim!=='walk'||span<35||dist(a,b)>span*.006)return b
+  f=Math.min(f,1+65/span)
+ }
+ const x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f
+ if(f>1&&solid(m,x,z,.57,progress))return b
+ return {x,z,yaw:a.yaw+Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw))*Math.min(1,f)}
 }
 function motion(dt,t){
  const pos=avatar.position,m=s.map,cr=cleared(s),nowC=clock()
  let dx=0,dz=0
  const revealing=Boolean(s.revealUntil&&nowC<s.revealUntil)
- if(!modal&&!warping&&!revealing&&!$('roleStage')){
+ if(!modal&&!openingTask&&nowC>=movePause&&!warping&&!revealing&&!$('roleStage')){
   const h=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
   const v=stick.z+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
   const k=Math.max(1,Math.hypot(h,v)),cy=Math.cos(yaw),sy=Math.sin(yaw)
   dx=(h*cy+v*sy)/k;dz=(v*cy-h*sy)/k
  }
- const walk=Math.hypot(dx,dz)>.08
+ const walk=Math.hypot(dx,dz)>.08&&dist(pos,lastSent)<2.3
  if(walk){
   const targetYaw=Math.atan2(dx,dz)
   avatar.rotation.y+=Math.atan2(Math.sin(targetYaw-avatar.rotation.y),Math.cos(targetYaw-avatar.rotation.y))*(1-Math.exp(-dt*18))
+  avatar.rotation.y=Math.atan2(Math.sin(avatar.rotation.y),Math.cos(avatar.rotation.y))
   const totalDist=Math.hypot(dx,dz)*dt*4.8,steps=Math.max(1,Math.ceil(totalDist/.12))
   const sx=(dx*dt*4.8)/steps,sz=(dz*dt*4.8)/steps
   for(let step=0;step<steps;step++){
@@ -5081,35 +5172,24 @@ function motion(dt,t){
     if(!solid(m,nx,pos.z,.57,cr))pos.x=nx
     if(!solid(m,pos.x,nz,.57,cr))pos.z=nz
    }
-   const resolved=pushOut(m,pos.x,pos.z,.57,cr)
-   pos.x=resolved.x;pos.z=resolved.z
+
   }
   pendingStop=false
  }else if(moving)pendingStop=true
  if(revealing)pendingStop=false
- const moveGap=rtdbDirect?125:90
+ const moveGap=rtdbDirect?100:90
  const movedDelta=dist(pos,lastSent)>.025||Math.abs(Math.atan2(Math.sin(avatar.rotation.y-(lastSent.yaw||0)),Math.cos(avatar.rotation.y-(lastSent.yaw||0))))>.035
- if(!revealing&&!warping&&!sending&&((pendingStop&&t-lastWrite>60)||(t-lastWrite>moveGap&&(walk||moving||movedDelta)))){
+ if(!revealing&&!warping&&!openingTask&&nowC>=movePause&&moveWrites.size<(rtdbDirect?12:1)&&((pendingStop&&t-lastWrite>60)||(t-lastWrite>moveGap&&movedDelta))){
   sendMove(pos,walk,t)
  }
- const posLerp=1-Math.exp(-dt*13),yawLerp=1-Math.exp(-dt*16),renderAt=t-105,headCut=opt.preset==='low'?14:20
+ const posLerp=1-Math.exp(-dt*28),yawLerp=1-Math.exp(-dt*22),headCut=opt.preset==='low'?14:20
  const uid=user.uid,isDark=s.dark>nowC&&me?.role!=='Imposter'&&!s.players[uid].dead
  for(const v in people){
   const a=people[v],p=s.players[v],self=v===uid
   if(!p)continue
   if(!self){
    const buf=remoteBuf.get(v)
-   let tx=p.x,tz=p.z,ty=p.yaw
-   if(buf&&buf.length>=2){
-    let i=buf.length-1
-    while(i>0&&buf[i-1].t>renderAt)i--
-    const a0=buf[Math.max(0,i-1)],a1=buf[i]
-    if(renderAt<=a1.t&&a1.t>a0.t){
-     const f=Math.max(0,Math.min(1,(renderAt-a0.t)/(a1.t-a0.t)))
-     tx=a0.x+(a1.x-a0.x)*f;tz=a0.z+(a1.z-a0.z)*f
-     ty=a0.yaw+Math.atan2(Math.sin(a1.yaw-a0.yaw),Math.cos(a1.yaw-a0.yaw))*f
-    }else{tx=a1.x;tz=a1.z;ty=a1.yaw}
-   }
+   const {x:tx,z:tz,yaw:ty}=buf?.length?sampleRemote(buf,t,m,cr):p
    _target.set(tx,0,tz)
    if(dist(a.position,_target)>4.5){a.position.copy(_target);a.rotation.y=ty}
    else{
@@ -5128,7 +5208,7 @@ function motion(dt,t){
    }
   }
   if(!a.visible)continue
-  const movingHere=self?walk:p.anim==='walk'
+  const movingHere=self?walk:p.anim==='walk'&&t-(remoteBuf.get(v)?.at(-1)?.rx||0)<450
   u.runMix=movingHere?Math.min(1,(u.runMix||0)+dt*(self&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))?3.5:1.1)):Math.max(0,(u.runMix||0)-dt*3)
   if(self&&!u.grounded){
    u.jumpV-=17*dt;u.jumpY+=u.jumpV*dt
@@ -5193,7 +5273,10 @@ function frame(t){
  const fpsCap=Math.min(maxHz,Number(opt.fps)||60,screen==='play'&&!modal?Infinity:30)
  const minGap=fpsCap<maxHz-5?(1000/fpsCap)-1.5:0
  if(minGap&&prev&&t-prev<minGap)return
- const dt=prev?Math.min(.06,(t-prev)*.001):.016;prev=t
+ const elapsed=prev?t-prev:16;prev=t
+ adaptPixels(elapsed)
+ // Preserve walking speed on slower devices. Collision still advances in 0.12-unit substeps.
+ const dt=elapsed>250?.016:Math.max(.001,Math.min(screen==='play'?.14:.06,elapsed*.001))
  if(screen==='play'&&avatar&&s){syncDeck(dt);motion(dt,t)}
  else if(screen==='meeting'){
   if($('timer')&&s)$('timer').textContent=left(s.until)+'s'
@@ -5203,21 +5286,21 @@ function frame(t){
     const el=(t-(ejectRig.userData.started||t))*.001
     const {puff:ep,tunnel,stars,dais,vault,doorL,doorR,sealRing,sealCore,quiet}=ejectRig.userData
     if(ep){
-     const fly=quiet?0:Math.min(1,Math.max(0,(el-2.2)/4.8))
+     const fly=quiet?0:Math.min(1,Math.max(0,(el-2.6)/3.9))
      const approach=quiet?1:Math.min(1,el/1.35)
-     const easeIn=1-(1-approach)**3
-     if(!quiet&&tunnel){tunnel.rotation.z=el*.48;tunnel.position.z=-2.6+(el*2.5)%2.7}
+     ep.scale.setScalar(.76*(.78+.22*(1-(1-approach)**3)))
+     if(!quiet&&tunnel){tunnel.rotation.z=el*.17;tunnel.position.z=-2.6+fly*1.8}
      if(!quiet&&stars){stars.rotation.z=el*.07}
      if(dais){const ds=Math.max(.001,1-fly*.85);dais.scale.setScalar(ds);dais.rotation.y+=dt*.9}
-     ep.position.set(-3.2*(1-easeIn)+Math.sin(fly*tau)*1.05,.1+(quiet?0:.14*Math.sin(el*2.2))+fly*1.85,-fly*fly*15.5)
-     ep.rotation.z=quiet?0:.1*Math.sin(el*2.6)+fly*fly*tau
-     ep.rotation.y=quiet?0:(el<2.2?Math.sin(el*1.5)*.32:fly*tau*1.6)
+     ep.position.set(0,-.04+(quiet?0:.14*Math.sin(el*2.2))+fly*1.85,-fly*fly*15.5)
+     ep.rotation.z=quiet?0:.05*Math.sin(el*2.6)+fly*.24
+     ep.rotation.y=quiet?0:Math.sin(el*1.5)*.22+fly*.65
      if(!ejectRig.userData.burstDone&&el>=1.85){
       ejectRig.userData.burstDone=true
       spawnVfx('eject',0,.2,46.6)
      }
-     animatePuff(ep,quiet?'idle':el<2.2?'meeting':'fall',t,dt)
-     if(!quiet){cam.position.set(Math.sin(el*.45)*.28,47.18+fly*.35,6.2-approach*.35+fly*.9);cam.lookAt(ep.position.x*.25,46.75+fly*.6,ep.position.z*.12)}
+     animatePuff(ep,quiet?'idle':'meeting',t,dt)
+     if(!quiet){cam.position.set(Math.sin(el*.45)*.28,47.18+fly*.35,6.2-approach*.35+fly*.9);cam.lookAt(ep.position.x*.25,47.12+fly*.6,ep.position.z*.12)}
     }else if(vault){
      if(!quiet){
       vault.rotation.y=Math.sin(el*.55)*.16
@@ -5298,7 +5381,7 @@ function cancelRtdbDisconnects(){
 }
 function detach(){
  closeRoleReveal();cancelRtdbDisconnects();stopPublicSub()
- stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};remoteBuf.clear();rtdbEventsSeen.clear();rtdbEventsCache.clear();rtdbRoomChat=[];localChallenge=null;releaseKeys();close();$('labels').hidden=false
+ stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};remoteBuf.clear();resetMovement();pingMs=null;pingAt=0;rtdbEventsSeen.clear();rtdbEventsCache.clear();rtdbRoomChat=[];localChallenge=null;releaseKeys();close();$('labels').hidden=false
 }
 function watch(id){
  savedMatchIds.clear();detach();room=id;const path='ppLive/'+id,uid=user.uid
@@ -5327,11 +5410,7 @@ function watch(id){
     if(v===uid)continue
     const q=s.players[v]
     let b=remoteBuf.get(v);if(!b){b=[];remoteBuf.set(v,b)}
-    if(b.length&&Math.hypot(q.x-b[b.length-1].x,q.z-b[b.length-1].z)>4.5)b.length=0
-    const st=q.mvAt||0,last=b[b.length-1]
-    if(!last||last.x!==q.x||last.z!==q.z||last.yaw!==q.yaw||last.rawMvAt!==st){
-     b.push({t:rxNow,rawMvAt:st,x:q.x,z:q.z,yaw:q.yaw});if(b.length>6)b.shift()
-    }
+    queueRemote(b,q,rxNow)
    }
   }
   if(s.host!==uid)lastGoalCheck=''
@@ -5425,15 +5504,16 @@ function watch(id){
   try{
    const freshWrite=rtdbDirect&&screen==='play'&&(clock()-lastRtdbWriteAt<4000)&&s?.players?.[uid]?.connected!==false
    if(s?.phase==='end'){if(rtdbDirect&&s.host===uid)await rtdbHousekeep(id);return}
-   if(!freshWrite)await api('ping')
+   if(!freshWrite||pingMs===null||performance.now()-pingAt>5000){const start=performance.now();await api('ping');if(room===id&&!leaving)recordRTT(start)}
    if(screen==='play'&&!me)me=await api('self')
    if(rtdbDirect&&s)await rtdbHousekeep(id)
   }catch(e){if(room!==id||leaving)return;if(['Room expired','Sign in again'].includes(e.message))expired();else toast('Reconnecting…')}finally{pinging=false}
  }
  const onVis=()=>{if(!document.hidden&&room===id&&!leaving)keepAlive()}
  document.addEventListener('visibilitychange',onVis)
- let timer=setInterval(keepAlive,rtdbDirect?6000:5500)
- stopRoom.push(()=>{leaving=true;clearInterval(timer);document.removeEventListener('visibilitychange',onVis)})
+ const firstPing=setTimeout(()=>{if(s)keepAlive()},1000)
+ let timer=setInterval(keepAlive,5000)
+ stopRoom.push(()=>{leaving=true;clearTimeout(firstPing);clearInterval(timer);document.removeEventListener('visibilitychange',onVis)})
 }
 async function leave(){
  const id=room,st=s
@@ -5677,14 +5757,19 @@ async function act(id){
    beep(480+i*120)
    return
   }
+  case 'pipeHint':
   case 'pipe':{
-   if(!task||task.kind!==7||task.submitting)return
-   task.rot[i]=(task.rot[i]+1)%4
-   const tile=$('pipe'+i);if(tile)tile.innerHTML=pipeSvg(task.layout[i][0],task.rot[i])
-   const flow=pipeFlow(task.layout,task.rot)
-   task.pathSolved=flow.solved
-   for(let k=0;k<9;k++)$('pipe'+k)?.classList.toggle('flow',!!flow.lit[k])
-   beep(flow.solved?640:320+task.rot[i]*40)
+   if(task?.kind!==7||task.submitting)return
+   const hint=op==='pipeHint'
+   const k=hint?[0,1,2,5,4,3,6,7,8].find(j=>{
+    const [type,sol]=task.layout[j]
+    return (task.rot[j]-sol)%(type==='straight'?2:4)!==0
+   }):i
+   if(!task.layout[k])return
+   task.rot[k]=hint?task.layout[k][1]:(task.rot[k]+1)%4
+   $('pipe'+k).innerHTML=pipeSvg(task.layout[k][0],task.rot[k])
+   drawPipes(pipeFlow(task.layout,task.rot))
+   beep(task.pathSolved?640:320+task.rot[k]*40)
    return
   }
   case 'wire':{
@@ -5709,7 +5794,7 @@ async function act(id){
    if(kind===4)payload.pairsDone=true
    if(kind===5)payload.purged=true
    if(kind===6)payload.syncDone=true
-   if(kind===7)payload.pathDone=true
+   if(kind===7){payload.pathDone=true;payload.rot=cur.rot.slice()}
    cur.submitting=true
    try{
     const wait=(kind===3||kind>=15?1650:2250)-(Date.now()-cur.start)
@@ -6995,7 +7080,7 @@ async function rtdbApi(op,f={}){
    return {correct:from}
   }
   if(rtdbMoveStrikes>0&&t-rtdbMoveLastStrike>4000)rtdbMoveStrikes=Math.max(0,rtdbMoveStrikes-1)
-  const anim=d>.01?'walk':'idle'
+  const anim=!f.stopped&&d>.01?'walk':'idle'
   await update(ref(rt,'ppLive/'+rid+'/live/players/'+uid),{x,z,yaw,anim,mvAt:t,lastSeen:serverTimestamp()})
   return {time:Date.now()}
  }

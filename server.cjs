@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.9.0',latestVersion:'1.9.0',minSupportedVersion:'1.9.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.9.1',latestVersion:'1.9.1',minSupportedVersion:'1.9.1',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -365,7 +365,7 @@ const maps=[
   ],
   lines:[
    ['h',-7,-14,14,[[-10.5,1.85],[0,1.95],[10.5,1.9]]],
-   ['h',7,-14,14,[[-10,1.85],[0,1.95],[10.5,1.9]]],
+   ['h',7,-18,14,[[-10,1.85],[0,1.95],[10.5,1.9]]],
    ['v',-7,-15,7,[[-11,1.85],[0,1.95]]],
    ['v',7,-7,15,[[0,1.95],[11,1.85]]],
    ['h',-15,-24,24,[[-19,1.85],[0,1.95],[16,1.85]]],
@@ -637,7 +637,8 @@ function solid(m,x,z,pad=.57,progress=Infinity){
  for(const [x1,z1,x2,z2] of meta.voids)if(x>x1-pad&&x<x2+pad&&z>z1-pad&&z<z2+pad)return true
  for(const [a,c,u,v] of walls)if(Math.abs(x-a)<u/2+pad&&Math.abs(z-c)<v/2+pad)return true
  for(const [ox,oz,ow,od] of meta.obstacles)if(Math.abs(x-ox)<ow/2+pad&&Math.abs(z-oz)<od/2+pad)return true
- for(const [,a,c] of spots)if(Math.hypot(x-a,z-c)<.92+pad)return true
+ const radius=.92+pad
+ for(const [,a,c] of spots)if((x-a)**2+(z-c)**2<radius*radius)return true
  return false
 }
 function sightBlocked(m,x,z){
@@ -946,6 +947,26 @@ function checkWorkshop(kind,moves){
  }
  return workshop(kind,history).won
 }
+function pipePorts(kind,rot){
+ const r=((rot%4)+4)%4
+ if(kind==='straight')return r%2===0?[1,0,1,0]:[0,1,0,1]
+ return [[1,1,0,0],[0,1,1,0],[0,0,1,1],[1,0,0,1]][r]
+}
+function pipeFlow(layout,rot){
+ const lit=Array(9).fill(false),q=[]
+ if(pipePorts(layout[0][0],rot[0])[3]){lit[0]=true;q.push(0)}
+ const dirs=[[-3,0,2],[1,1,3],[3,2,0],[-1,3,1]]
+ while(q.length){
+  const u=q.shift(),r=Math.floor(u/3),c=u%3,pu=pipePorts(layout[u][0],rot[u])
+  for(const [d,o,op] of dirs){
+   if(!pu[o])continue
+   const v=u+d,nr=Math.floor(v/3),nc=v%3
+   if(v<0||v>8||(Math.abs(nr-r)+Math.abs(nc-c))!==1||lit[v])continue
+   if(pipePorts(layout[v][0],rot[v])[op]){lit[v]=true;q.push(v)}
+  }
+ }
+ return {lit,solved:lit[8]&&!!pipePorts(layout[8][0],rot[8])[1]}
+}
 function buildChallenge(m,i,stage=0,randFn=n=>Math.floor(Math.random()*n)){
  const spot=maps[m]?.[4]?.[i]
  if(!spot)return null
@@ -1015,7 +1036,7 @@ function verifyChallengeAnswer(challenge,answer){
  if(challenge.kind===3||challenge.kind>=8)return true
  if(challenge.kind===4)return answer.pairsDone===true
  if(challenge.kind===6)return answer.syncDone===true
- if(challenge.kind===7)return answer.pathDone===true
+ if(challenge.kind===7)return answer.pathDone===true&&Array.isArray(answer.rot)&&answer.rot.length===9&&Array.from(answer.rot).every(v=>Number.isInteger(v)&&v>=0&&v<4)&&pipeFlow(challenge.layout,answer.rot).solved
  return answer.purged===true
 }
 const rooms=new Map(),members=new Map(),sessions=new Map(),now=Date.now
@@ -1366,7 +1387,7 @@ function game(r,u,b){
    return {correct:{x:p.x,z:p.z,yaw:p.yaw},...(a.acUntil>t?{cooldownUntil:a.acUntil}:{})}
   }
   if(a.acStrikes>0&&(d>.01||t-(a.acLastStrike||0)>3000))a.acStrikes=Math.max(0,a.acStrikes-1)
-  const anim=d>.01?'walk':'idle'
+  const anim=!b.stopped&&d>.01?'walk':'idle'
   const changed=d>.004||Math.abs(yaw-p.yaw)>.02||p.anim!==anim
   a.moving=t;a.credit=Math.max(0,budget-d)
   if(changed){

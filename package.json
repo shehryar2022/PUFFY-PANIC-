@@ -1,6 +1,6 @@
 {
   "name": "puffy-panic",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": true,
   "description": "Puffy Panic — 3D multiplayer social deduction game",
   "main": "server.cjs",

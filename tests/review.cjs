@@ -228,7 +228,7 @@ test('kind 6 wave sync and kind 7 pipe flow mini-games verify strictly in both e
   assert.equal(engine.verifyChallengeAnswer(wCh,{seq:wCh.seq,syncDone:false}),false)
   const pCh=engine.buildChallenge(0,pSpot,0,()=>0)
   assert.equal(pCh.kind,7);assert.equal(pCh.layout.length,9);assert.equal(pCh.rot.length,9)
-  assert.equal(engine.verifyChallengeAnswer(pCh,{seq:pCh.seq,pathDone:true}),true)
+  assert.equal(engine.verifyChallengeAnswer(pCh,{seq:pCh.seq,pathDone:true,rot:pCh.layout.map(row=>row[1])}),true)
   assert.equal(engine.verifyChallengeAnswer(pCh,{seq:pCh.seq,pathDone:false}),false)
  }
 })
@@ -654,7 +654,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.9.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.9.1 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -837,7 +837,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.0')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.1')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1053,7 +1053,7 @@ test('each unlocked wing is reachable and offers enough tasks for the next doors
 const solutions={"15":[0,3],"16":[0,0,1,2,2],"17":[1,0,2,1],"18":[0,1],"19":[0,1,4,5],"20":[0,0,0,2,1],"21":[0,1,0,2,0],"22":[1,2,0,0],"23":[0,0],"24":[0,0,0,0,1],"25":[1,2,5,4,3,6,7,8],"26":[0,1,0,1,0,1],"27":[0,1,1],"28":[0,1,4],"29":[0,1,2],"30":[0,0],"31":[0,2,1,2,0,2],"32":[0,1,3,5],"33":[0,1,0,1,1,1],"34":[0,0,1,1],"35":[0,0,0,1],"36":[0,0,0],"37":[0,2,3,0,2],"38":[2,4],"39":[3,5],"40":[1,4],"41":[1,0,0],"42":[0,0,0,1,0],"43":[0,0,1,2],"44":[0,0,1,0],"45":[1,1,1,2,1,0,1],"46":[0,1,2,1],"47":[0,2,0],"48":[0,1,2,3],"49":[0,1,0,1],"50":[0,0,2,0,1,2],"51":[0,2,1,2,1,2],"52":[0,0,1,0,1,0,1,1],"53":[1,2,1,2,1,2],"54":[2,2,1,2,2],"55":[0,1,2,1,0],"56":[0,1,0,1,1],"57":[0,1,0,2],"58":[0,2,4],"59":[0,1,2,2],"60":[1,0,1,0,1,0,1],"61":[0,1,2,2],"62":[0,0,1],"63":[0,1,2,1,3],"64":[0,0,1],"65":[0,1,2,3],"66":[0,1,0,1],"67":[0,1,2,3],"68":[0,1,0,0,1,1,1],"69":[0,0,1],"70":[0,1,0,1,0,1],"71":[0,0,1,1],"72":[1,1,0,1,0,0],"73":[0,0,1,2],"74":[0,0,0,1,0,0,1]}
 test('all 75 challenges are solvable, including conduits, and reject an incorrect answer',()=>{
  const client=deckContext(),server={}
- vm.runInNewContext(section('function pipePorts','const pipeSvg'),client)
+
  vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps',server)
  for(const engine of [client,server])for(let map=0;map<5;map++){
   for(let i=0;i<15;i++)for(const rand of [()=>0,n=>n-1]){
@@ -1065,7 +1065,7 @@ test('all 75 challenges are solvable, including conduits, and reject an incorrec
     for(const bad of [seq.slice(0,-1),[99,...seq],[...seq,0]])assert(!engine.verifyChallengeAnswer(ch,{seq:bad}))
     continue
    }
-   const answer={seq:ch.seq,locksDone:true,held:true,relayDone:true,pairsDone:true,purged:true,syncDone:true,pathDone:true}
+   const answer={seq:ch.seq,locksDone:true,held:true,relayDone:true,pairsDone:true,purged:true,syncDone:true,pathDone:true,rot:ch.layout?.map(row=>row[1])}
    if(i===7)assert(client.pipeFlow(ch.layout,ch.layout.map(tile=>tile[1])).solved)
    if(i===8||i===14)assert.equal(new Set(ch.seq).size,ch.seq.length)
    assert(engine.verifyChallengeAnswer(ch,answer))
@@ -1167,5 +1167,85 @@ test('RTDB meeting displays full counts before resuming after a wrong vote or en
   assert.equal(live.phase,'play')
   assert.equal(live.round,2)
   assert.equal(players[target].dead,true)
+ }
+})
+
+test('all rooms have continuous walls, clear door centres and safe spawns for 3–10 players',()=>{
+ const c=deckContext()
+ for(const [m,[name,,w,h,spots,walls,{zones,doors,voids}]] of c.maps.entries()){
+  for(let n=3;n<=10;n++)for(let seat=0;seat<n;seat++){
+   const angle=seat*2*Math.PI/n
+   for(let r=0;r<=2.5;r+=.1)assert(!c.solid(m,Math.sin(angle)*r,Math.cos(angle)*r,.57,0),name+' spawn '+seat)
+  }
+  for(const [x,z,v] of doors)for(let d=-1;d<=1;d+=.25){
+   assert(!c.solid(m,x+(v?d:0),z+(v?0:d),.57,8),name+' blocked door '+[x,z,d])
+  }
+  for(const {x1,x2,z1,z2,id} of zones.filter(zone=>zone.number>0)){
+   for(const [a,b,end,v] of [[x1,z1,z2,true],[x2,z1,z2,true],[z1,x1,x2,false],[z2,x1,x2,false]]){
+    for(let t=b+.125;t<end;t+=.25){
+     const x=v?a:t,z=v?t:a
+     if(Math.abs(x)===w||Math.abs(z)===h)continue
+     assert(walls.some(([u,l,r,d])=>Math.abs(u-x)<=r/2+.001&&Math.abs(l-z)<=d/2+.001)||
+      doors.some(([u,l,o,g])=>o===v&&(v?u===x&&Math.abs(l-z)<=g:l===z&&Math.abs(u-x)<=g)),name+' gap '+[id,x,z])
+    }
+   }
+  }
+  for(let x=-w+.5;x<w;x++)for(let z=-h+.5;z<h;z++){
+   const covers=arr=>arr.some(({x1,x2,z1,z2})=>x>x1&&x<x2&&z>z1&&z<z2)
+   assert(covers(zones)||voids.some(([a,b,c,d])=>x>a&&x<c&&z>b&&z<d),name+' missing floor')
+  }
+  for(const [,x,z,title,,,zone] of spots)assert.equal(c.zoneAt(m,{x,z}),zone,title)
+ }
+})
+
+test('jitter buffer interpolates late packets and resets on teleport or stalled connection',()=>{
+ const c=deckContext()
+ vm.runInNewContext(section('function queueRemote','function motion('),c)
+ const buf=[]
+ const push=(x,stamp,rx,warpAt,anim='walk')=>c.queueRemote(buf,{x,z:0,yaw:0,mvAt:stamp,anim,warpAt},rx)
+ push(0,0,100);push(.48,100,240);push(.96,200,255)
+ const mid=c.sampleRemote(buf,315,0,0)
+ assert(mid.x>0&&mid.x<.96)
+ push(.96,200,265)
+ assert.equal(buf.length,3)
+ push(1.1,300,380,undefined,'idle')
+ assert.equal(c.sampleRemote(buf,800,0,0).x,1.1)
+ push(2,400,490,400);assert.equal(buf.length,1)
+ push(2.2,1300,1400,400);assert.equal(buf.length,1)
+})
+
+test('late acknowledgements never roll back newer motion, and RTT is measured without clamping',async()=>{
+ let now=1000
+ const pending=[],pos={x:1,z:0}
+ const c={round:1,room:'r',s:{players:{}},screen:'play',avatar:{position:pos,rotation:{y:21}},
+  performance:{now:()=>now},clock:()=>now,$:()=>null,api:(op,p)=>new Promise(resolve=>pending.push({p,resolve}))}
+ vm.runInNewContext(section('const moveWrites=','function queueRemote'),c)
+ const first=c.sendMove(pos,true,now)
+ pos.x=1.5;now+=110
+ const second=c.sendMove(pos,true,now)
+ assert(Math.abs(pending[0].p.yaw)<=Math.PI+.001)
+ now+=385
+ pending[1].resolve({time:now});await second
+ pending[0].resolve({correct:{x:0,z:0}});await first
+ assert.equal(pos.x,1.5)
+ assert.equal(c.pingLabel(),'385 ms')
+ now+=13000;assert.equal(c.pingLabel(),'— ms')
+})
+
+test('pipe rotations are checked by both engines and every generated board has a reachable solution',()=>{
+ const client=deckContext(),server={}
+ vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms='),server)
+ for(const c of [client,server]){
+  const ch=c.buildChallenge(0,7,0,()=>0),rot=ch.layout.map(row=>row[1])
+  const answer={seq:ch.seq,pathDone:true}
+  assert(!c.verifyChallengeAnswer(ch,answer))
+  assert(!c.verifyChallengeAnswer(ch,{...answer,rot:[0,...rot.slice(1)]}))
+  assert(c.verifyChallengeAnswer(ch,{...answer,rot}))
+  for(let j=0;j<9;j++)for(let r=0;r<4;r++){
+   const board=rot.slice();board[j]=r
+   let steps=0
+   while(!c.pipeFlow(ch.layout,board).solved&&steps++<3)board[j]=(board[j]+1)%4
+   assert(c.pipeFlow(ch.layout,board).solved)
+  }
  }
 })

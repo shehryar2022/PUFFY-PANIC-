@@ -1,3 +1,15 @@
+# Puffy Panic 1.9.1
+
+Movement writes can overlap in Firebase mode, with a bounded queue and stale reply protection. Remote players use a short interpolation buffer. The game flushes pending movement before opening a task or taking a portal. The lobby and the match clock show each client's last server acknowledgement time in milliseconds. An expired sample shows a dash.
+
+New clients start with Low graphics. Saved preferences remain in place. Adaptive resolution, simpler meshes and static instancing reduce rendering work. A fixed camera comparison of the five spawn views on Low in local Chromium reduced the sum of submitted triangles from 482,332 to 280,598 and draw calls from 580 to 496. These are scene counts, not a device frame rate benchmark.
+
+The Mansion attic opening is sealed, overhead props clear the spawn camera and returning from a meeting refreshes the door states. Results remove the vote panel and show the 3D airlock or the sealed vault. All maps retain ten minutes of active play, excluding meetings and the role reveal.
+
+The pipe board has aligned ports, progress feedback and a one-tile hint. Both transports check the submitted pipe orientations. Players must use the matching client and server versions.
+
+Run npm run build for 28 regression checks. Local browser checks included three guest clients using the in-memory server, delayed Firebase acknowledgements with a simulated transport, all 75 task completions, and ejection and tie scenes. Production Firebase latency and physical low-end phone performance remain unverified.
+
 # Puffy Panic 1.9.0
 
 Each player gets 15 missions on their map. Space Station retains the original challenges. The other four decks use independent puzzles with Undo and Reset, plus move validation in both transports. The maps include low-poly furnishings and themed mission markers.
