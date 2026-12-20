@@ -1,3 +1,11 @@
+# Puffy Panic 1.9.3
+
+Low graphics uses simpler lighting, reduced geometry and per-instance colors for plush details. Fixed parts follow animated joints without rebuilding their local transforms every frame. Devices reporting 4 GB or less use a 720,000 pixel ceiling for the Low 3D drawing buffer and cache up to 32 avatar previews at 96 px. Without a memory hint the smaller budget applies on coarse pointers or up to four CPU threads. HUD resolution and saved graphics settings are preserved.
+
+Frame scheduling keeps the fractional remainder between refreshes. Local tests simulate 60 to 165 Hz and verify the selected cap and recovery after a stall. All 32 build tests passed.
+
+Five scripted Low spawn views in Chromium at 900 × 620 with a 4 GB browser memory hint submitted 239,118 triangles and 476 draw calls combined, compared with 280,970 and 497 in 1.9.2. These measurements describe the scenes and do not predict FPS on physical hardware.
+
 # Puffy Panic 1.9.2
 
 The host reuses each player's role and assigned missions during victory checks. Live progress, eliminations and final results still come from current room data. A host timer follows the current meeting or match deadline. The regular housekeeping check remains as a fallback. Lost connections clear movement input and stale ping readings.

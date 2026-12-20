@@ -654,7 +654,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.9.2 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.9.3 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -837,7 +837,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.2')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.3')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1311,4 +1311,37 @@ test('one host timer follows active deadlines, disconnects and changes of host',
  timer.stop()
  await pending.fn()
  assert.equal(ends,1)
+})
+
+test('frame pacing preserves the selected cap on mixed refresh displays and skips stalled frames',()=>{
+ const ctx={}
+ vm.runInNewContext(section('function framePacer()', 'const frameDue='),ctx)
+ for(const refresh of [60,75,90,120,144,165]){
+  for(const cap of [30,60,90,120]){
+   const due=ctx.framePacer()
+   let frames=0
+   for(let i=0;i<refresh*10;i++)if(due(i*1000/refresh,cap))frames++
+   assert(Math.abs(frames-Math.min(cap,refresh)*10)<=1,refresh+' Hz, '+cap+' FPS, got '+frames)
+   assert(due(50000,cap))
+   assert(!due(50001,cap))
+   assert(due(50002,cap===60?30:60))
+  }
+ }
+})
+test('Low limits the 3D buffer on 4 GB and touch devices without scaling up small screens',()=>{
+ const ctx={}
+ vm.runInNewContext(section('function limitedHardware','const compactGPU=')+section('function lowRatio','function resize()'),ctx)
+ assert(ctx.limitedHardware(4,8,false))
+ assert(ctx.limitedHardware(2,8,true))
+ assert(!ctx.limitedHardware(8,8,false))
+ assert(ctx.limitedHardware(undefined,8,true))
+ assert(ctx.limitedHardware(undefined,4,false))
+ for(const [w,h] of [[360,760],[812,375],[1920,1080],[3840,2160]]){
+  for(const compact of [false,true]){
+   const scale=ctx.lowRatio(w,h,compact)
+   assert(scale>0&&scale<=1)
+   assert(scale*scale*w*h<=(compact?720000:1000000)+.01)
+   if(w*h<720000)assert.equal(scale,1)
+  }
+ }
 })

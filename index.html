@@ -318,7 +318,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
 .pipeGrid button.pipeTile.flow svg{opacity:1}
 #pipeState{text-align:center;color:#226758}
-/* v1.9.2 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.9.3 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -1640,6 +1640,10 @@ try{
 let opt={sound:true,sensitivity:1,preset:recPreset,touchMode:'auto',...gfxPresets[savedOpt.preset||recPreset],...savedOpt}
 if(!gfxPresets[opt.preset])opt.preset=recPreset
 opt.low=opt.preset==='low'
+function limitedHardware(memory,cores,touch){
+ return memory>0?memory<=4:touch||cores>0&&cores<=4
+}
+const compactGPU=limitedHardware(navigator.deviceMemory,navigator.hardwareConcurrency,coarsePtr)
 let maxHz=60,isSoftwareGl=false,gpuMaxTex=4096
 const primaryTouch=matchMedia('(pointer:coarse)')
 let touchInput=primaryTouch.matches||(hasTouch&&!finePtr)
@@ -1649,7 +1653,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.9.2'
+const APP_VERSION='1.9.3'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -2095,8 +2099,8 @@ const rim=new T.DirectionalLight(0xffeeff,1.6);rim.position.set(3,4,-5)
 scene.add(hemi,key,rim)
 const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();g.position.set(x,y,z);parent.add(g);return g}
 const decor=group(scene),actors=group(scene),mats=new Map()
-const ballGeo=new T.SphereGeometry(1,opt.low?12:20,opt.low?9:14),fluffGeo=new T.SphereGeometry(1,10,8),smallGeo=new T.SphereGeometry(1,9,7),cube=new T.BoxGeometry(),soft=new RoundedBoxGeometry(1,1,1,2,.16),tube=new T.CylinderGeometry(1,1,1,opt.low?10:18),ringGeo=new T.TorusGeometry(1,.1,opt.low?5:8,opt.low?18:32),cone=new T.ConeGeometry(1,1,16)
-function mat(c){if(c.isMaterial)return c;if(!mats.has(c)){const unlit=typeof c==='string'&&c[0]==='!';const m=unlit?new T.MeshBasicMaterial({color:c.slice(1)}):new T.MeshStandardMaterial({color:c,roughness:.72});m.userData.unlit=unlit;mats.set(c,m)}return mats.get(c)}
+const ballGeo=new T.SphereGeometry(1,opt.low?12:20,opt.low?9:14),fluffGeo=new T.SphereGeometry(1,10,8),smallGeo=new T.SphereGeometry(1,opt.low?8:9,opt.low?6:7),cube=new T.BoxGeometry(),soft=new RoundedBoxGeometry(1,1,1,2,.16),tube=new T.CylinderGeometry(1,1,1,opt.low?8:18),ringGeo=new T.TorusGeometry(1,.1,opt.low?4:8,opt.low?16:32),cone=new T.ConeGeometry(1,1,16)
+function mat(c){if(c.isMaterial)return c;const id=(opt.low?"low:":"full:")+c;if(!mats.has(id)){const unlit=typeof c==='string'&&c[0]==='!';const m=unlit?new T.MeshBasicMaterial({color:c.slice(1)}):opt.low?new T.MeshLambertMaterial({color:c}):new T.MeshStandardMaterial({color:c,roughness:.72});m.userData.unlit=unlit;mats.set(id,m)}return mats.get(id)}
 function mesh(g,geo,c,x,y,z,w=1,h=w,d=w){
  const o=new T.Mesh(geo,mat(c));o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);return o
 }
@@ -2104,19 +2108,22 @@ const ball=(g,c,x,y,z,w,h=w,d=w)=>mesh(g,opt.low?smallGeo:(w<.13?smallGeo:ballGe
 const box=(g,c,x,y,z,w,h,d,round=false)=>mesh(g,round&&!opt.low?soft:cube,c,x,y,z,w,h,d)
 const cyl=(g,c,x,y,z,w,h)=>mesh(g,tube,c,x,y,z,w,h,w)
 const ring=(g,c,x,y,z,w,flat=false)=>{let m=mesh(g,ringGeo,c,x,y,z,w);if(flat)m.rotation.x=Math.PI/2;return m}
-function batch(g){
+function batch(g,tint=false){
  const groups=new Map(),kids=[...g.children]
  for(let i=0;i<kids.length;i++){
   const o=kids[i]
   if(o.isMesh&&!o.isInstancedMesh&&!o.material.map&&!o.userData?.noBatch){
-   const id=o.geometry.id+'-'+o.material.id+'-'+o.castShadow+'-'+o.receiveShadow
+   const diffuse=tint&&o.material.isMeshLambertMaterial&&!o.material.transparent
+   const id=o.geometry.id+'-'+(diffuse?'diffuse':o.material.id)+'-'+o.castShadow+'-'+o.receiveShadow
    let list=groups.get(id)
    if(!list){list=[];groups.set(id,list)}
    list.push(o)
   }
  }
  for(const a of groups.values())if(a.length>=3){
-  const m=new T.InstancedMesh(a[0].geometry,a[0].material,a.length)
+  const colors=tint&&a[0].material.isMeshLambertMaterial&&!a[0].material.transparent
+  const m=new T.InstancedMesh(a[0].geometry,colors?mat('#ffffff'):a[0].material,a.length)
+  if(colors)for(let i=0;i<a.length;i++)m.setColorAt(i,a[i].material.color)
   for(let i=0;i<a.length;i++){const o=a[i];o.updateMatrix();m.setMatrixAt(i,o.matrix);g.remove(o)}
   m.castShadow=a[0].castShadow;m.receiveShadow=a[0].receiveShadow
   m.instanceMatrix.needsUpdate=true
@@ -2197,25 +2204,25 @@ const plushGeo=(()=>{
   new T.Vector2(0,0),new T.Vector2(.76,.02),new T.Vector2(.97,.15),new T.Vector2(1.0,.36),
   new T.Vector2(.91,.62),new T.Vector2(.74,.84),new T.Vector2(.56,.96),new T.Vector2(0,1)
  ]
- const torso=new T.LatheGeometry(tPts,24)
+ const torso=new T.LatheGeometry(tPts,opt.low?16:24)
  // Stubby rounded leg/foot resting cleanly at y=0
  const lPts=[
   new T.Vector2(0,0),new T.Vector2(.9,.01),new T.Vector2(1.0,.18),
   new T.Vector2(.9,.48),new T.Vector2(.76,.85),new T.Vector2(0,1)
  ]
- const leg=new T.LatheGeometry(lPts,16)
+ const leg=new T.LatheGeometry(lPts,opt.low?10:16)
  // Tapered plush arm sleeve
  const aPts=[
   new T.Vector2(0,0),new T.Vector2(.74,.08),new T.Vector2(.95,.35),
   new T.Vector2(.9,.74),new T.Vector2(.72,.94),new T.Vector2(0,1)
  ]
- const arm=new T.LatheGeometry(aPts,16)
+ const arm=new T.LatheGeometry(aPts,opt.low?10:16)
  // Tall sculpted bunny ear (0..1 height)
  const bPts=[
   new T.Vector2(0,0),new T.Vector2(.64,.08),new T.Vector2(.88,.34),
   new T.Vector2(.94,.62),new T.Vector2(.74,.88),new T.Vector2(.32,.98),new T.Vector2(0,1)
  ]
- const bunnyEar=new T.LatheGeometry(bPts,16);bunnyEar.scale(1,1,.64)
+ const bunnyEar=new T.LatheGeometry(bPts,opt.low?12:16);bunnyEar.scale(1,1,.64)
  // Rounded triangular cat ear
  const cPts=[
   new T.Vector2(0,0),new T.Vector2(.96,.04),new T.Vector2(.84,.36),
@@ -2252,6 +2259,8 @@ function plushMat(c,kind='fur'){
  }else if(unlit){
   m=new T.MeshBasicMaterial({color:col})
   m.userData.unlit=true
+ }else if(opt.low&&kind!=='eye'&&kind!=='gold'){
+  m=mat(col)
  }else if(kind==='eye'){
   m=opt.low?new T.MeshStandardMaterial({color:col,roughness:.18}):new T.MeshPhysicalMaterial({color:col,roughness:.12,clearcoat:1,clearcoatRoughness:.08})
  }else if(kind==='gold'){
@@ -2607,7 +2616,9 @@ function puff(parent,o,detail=true){
   }
  }
 
- batch(head);batch(torso)
+ batch(head,opt.low);batch(torso,opt.low)
+ // Skeletal groups still animate. Their attached meshes have fixed local transforms.
+ if(opt.low)root.traverse(o=>{if(o.isMesh){o.updateMatrix();o.matrixAutoUpdate=false}})
  root.userData={g,hips,torso,head,armL,armR,legL,legR,earL,earR,tail,eyeL,eyeR,lidL,lidR,feet,seed,jumpY:0,jumpV:0,grounded:true,reactAt:0,reactMode:'',runMix:0,blinkOff:seed*3.1}
  return root
 }
@@ -2712,9 +2723,9 @@ let avatarRt=null,avatarCam=null,avatarScene=null,avatarPx=null,avatarTmpCol=nul
 function renderPuffAvatar(look,dead=false){
  const key=JSON.stringify(look||{})+'|'+(dead?1:0)
  if(avatarCache.has(key))return avatarCache.get(key)
- if(avatarCache.size>=80)avatarCache.delete(avatarCache.keys().next().value)
+ if(avatarCache.size>=(compactGPU?32:80))avatarCache.delete(avatarCache.keys().next().value)
  try{
-  const sz=128
+  const sz=compactGPU?96:128
   if(!avatarRt){
    avatarRt=new T.WebGLRenderTarget(sz,sz,{depthBuffer:true})
    avatarCam=new T.PerspectiveCamera(34,1,.1,20)
@@ -2962,9 +2973,13 @@ function adaptPixels(elapsed){
  frameWindow=slowFrames=0
  if(Math.abs(next-pixelFactor)>.01){pixelFactor=next;resize()}
 }
+function lowRatio(width,height,compact){
+ const limit=compact?720000:1000000
+ return Math.min(1,Math.sqrt(limit/Math.max(1,width*height)))
+}
 function resize(){
  const resScale=Math.max(.55,Math.min(1.5,Number(opt.res)||1))
- const maxPr=opt.low?Math.min(1,Math.sqrt(1000000/Math.max(1,innerHeight*innerWidth))):isSoftwareGl?1:(opt.preset==='ultra'?2:opt.preset==='high'?1.75:opt.preset==='medium'?1.35:1.0)
+ const maxPr=opt.low?lowRatio(innerWidth,innerHeight,compactGPU):isSoftwareGl?1:(opt.preset==='ultra'?2:opt.preset==='high'?1.75:opt.preset==='medium'?1.35:1.0)
  const ratio=Math.min(devicePixelRatio*resScale,maxPr)*(opt.low?pixelFactor:1)
  if(R.getPixelRatio()!==ratio)R.setPixelRatio(ratio)
  if(canvas.width!==Math.floor(innerWidth*ratio)||canvas.height!==Math.floor(innerHeight*ratio))R.setSize(innerWidth,innerHeight,false)
@@ -5392,13 +5407,25 @@ function motion(dt,t){
  }
  if(t-lastHUD>110){hud();lastHUD=t}
 }
+// Retain the fractional remainder on 75, 90 and 144 Hz screens. Skip missed
+// deadlines after stalls instead of submitting catch-up frames in a burst.
+function framePacer(){
+ let due=0,cap=0
+ return (t,hz)=>{
+  const step=1000/hz
+  if(cap!==hz||t-due>=step){cap=hz;due=t}
+  if(t+.5<due)return false
+  due+=step
+  return true
+ }
+}
+const frameDue=framePacer()
 let prev=0
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden||contextLost||updateBlocked)return
  const fpsCap=Math.min(maxHz,Number(opt.fps)||60,screen==='play'&&!modal?Infinity:30)
- const minGap=fpsCap<maxHz-5?(1000/fpsCap)-1.5:0
- if(minGap&&prev&&t-prev<minGap)return
+ if(!frameDue(t,Math.max(1,fpsCap)))return
  const elapsed=prev?t-prev:16;prev=t
  adaptPixels(elapsed)
  // Preserve walking speed on slower devices. Collision still advances in 0.12-unit substeps.
