@@ -1,3 +1,11 @@
+# Puffy Panic 1.10.1
+
+Jump now uses a second touch while the joystick is held. A timestamp on an ordinary move drives the remote jump arc. Planar collision and movement limits stay in effect. Remote players remain visible across open doorways with a clear sightline. Locked gates, walls, tall props and blackouts still restrict vision.
+
+A nearby ally no longer takes priority over a valid Imposter target. Revivers can reach an eligible body next to a disconnected player. A disconnected guard cannot intercept an attack.
+
+Verification included a Firebase Database emulator with the release rules and isolated points, ten purchases, a second browser rendering the transmitted looks, page reload and unequip. Three local clients observed a running jump in touch emulation. No production profile grants were made.
+
 # Puffy Panic 1.10.0
 
 Snowy Base adds 15 winter missions. December 2026 ends at 2027-01-01 00:00 in Pakistan. New event matches and purchases close then. Previously unlocked items stay available. Winning Snowy Base awards 5 points per winning Imposter or 2 per winning crew member. The Jester gets no event points.

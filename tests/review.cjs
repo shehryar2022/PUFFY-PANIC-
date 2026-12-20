@@ -359,6 +359,32 @@ test('all role abilities (Detective, Bodyguard, Hacker, Imposter anti-team-kill)
  assert.equal(repW['votes/i1'],null)
  await send('rejected','alarm','det')
  assert.equal(errors.length,1)
+ // Exercise one-use revive, temporary invulnerability and Doctor's shield.
+ players.rev={name:'Rescue',x:1,z:1,dead:false}
+ players.doc={name:'Medic',x:0,z:1,dead:false}
+ state['secrets/rev']={role:'Reviver',next:0}
+ state['secrets/doc']={role:'Doctor',next:0}
+ await send('unauthorized','revive','det','cit')
+ assert(players.cit.dead)
+ await send('rescue','revive','rev','cit')
+ assert(!players.cit.dead&&state['secrets/rev'].revived)
+ assert.equal(state['secrets/cit'].shield,96000)
+ assert.equal(s.bodies.cit,null)
+ await send('shielded','kill','i2','cit')
+ assert(!players.cit.dead)
+ c.clock=()=>120000
+ await send('protect','protect','doc','cit')
+ assert.equal(state['secrets/cit'].shield,136000)
+ await send('intercept','kill','i1','cit')
+ assert(!players.cit.dead)
+ assert.equal(state['secrets/cit'].shield,0)
+ await send('cooldown','protect','doc','cit')
+ assert.equal(state['secrets/cit'].shield,0)
+ await send('down','kill','i2','cit')
+ assert(players.cit.dead)
+ await send('spent','revive','rev','cit')
+ assert(players.cit.dead)
+ assert.equal(errors.length,1)
 })
 
 test('both engines handle 2-stage delivery, isolated mission lists, and strict no-skip/no-self-vote rules',async()=>{
@@ -654,7 +680,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.10.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.10.1 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -837,7 +863,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.10.0')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.10.1')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1352,6 +1378,10 @@ test('2x blueprint keeps every door traversable only when both sides are unlocke
  const sizes=[[104,88],[96,104],[108,80],[120,72],[100,100],[92,84]]
  for(const [m,[name,,w,h,,,meta]] of c.maps.entries()){
   assert.deepEqual([w*2,h*2],sizes[m])
+  for(const [x,z,u,v] of c.maps[m][5]){
+   const cross=d=>({x:x+(u<v?d*(u/2+.2):0),z:z+(u<v?0:d*(v/2+.2))})
+   assert(!c.playerInView(m,cross(-1),cross(1),22,100),name+' wall visibility')
+  }
   for(const [x,z,v,gap] of meta.doors){
    const point=(d,offset)=>({x:x+(v?d:offset),z:z+(v?offset:d)})
    const need=Math.max(...[-1,1].map(d=>c.roomCost(m,c.zoneAt(m,point(d,0)))))
@@ -1360,6 +1390,8 @@ test('2x blueprint keeps every door traversable only when both sides are unlocke
     const a=point(-1,offset),b=point(1,offset)
     const msg=name+' door '+[x,z,offset]
     assert(c.clearLine(m,a,b,.57,need),msg)
+    assert(c.playerInView(m,a,b,22,need),msg+' open door obscures player')
+    if(need)assert(!c.playerInView(m,a,b,22,need-1),msg+' visible through locked gate')
     if(need)assert(!c.clearLine(m,a,b,.57,need-1),msg+' unlocked early')
    }
   }
@@ -1395,7 +1427,8 @@ test('outer-room movement, portals and bodies round trip through bounded Firebas
    const target=pads.find(p=>p.id===to)
    const x=trip.x*.8+target.x*.2,z=trip.z*.8+target.z*.2
    wire=null
-   const res=await c.rtdbApi('move',{x,z,yaw:0,round:1})
+   const res=await c.rtdbApi('move',{x,z,yaw:0,round:1,jump:true})
+   assert.equal(wire?.jumpAt,100000)
    assert(!res.correct&&wire,name+' movement lost in '+target.name)
    assert.equal(wire.x*2,x);assert.equal(wire.z*2,z)
   }
@@ -1446,4 +1479,24 @@ test('remote playback under 318 and 531 ms RTT, burst delivery, stale positions 
   c.queueRemote(buf,{x:10,z:0,yaw:0,anim:'idle',mvAt:5050},4600)
   assert.equal(c.sampleRemote(buf,4600,0,0).x,30)
  }
+})
+
+test('jump has one arc per timestamp, lands while hidden and ignores stale and pre-portal jumps',()=>{
+ const c={}
+ vm.runInNewContext(section('function startJump','function bindStick'),c)
+ const u={grounded:true,jumpY:0},p={jumpAt:2000}
+ let peak=0
+ for(let i=0;i<80;i++){
+  c.tickJump(u,p,false,2000+i*16,.016)
+  peak=Math.max(peak,u.jumpY)
+ }
+ assert(peak>.9&&u.grounded)
+ c.tickJump(u,{jumpAt:3400,warpAt:3420},false,3500,.016)
+ assert(u.grounded)
+ c.tickJump(u,{jumpAt:3500},false,6500,.016)
+ assert(u.grounded)
+ c.tickJump(u,{jumpAt:6510},false,6700,.016)
+ assert(!u.grounded)
+ c.tickJump(u,{dead:true},false,6750,.016)
+ assert(u.grounded&&u.jumpY===0)
 })

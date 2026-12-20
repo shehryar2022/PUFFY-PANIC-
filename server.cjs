@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.10.0',latestVersion:'1.10.0',minSupportedVersion:'1.10.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.10.1',latestVersion:'1.10.1',minSupportedVersion:'1.10.1',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -1485,7 +1485,9 @@ function game(r,u,b){
   }
   if(a.acStrikes>0&&(d>.01||t-(a.acLastStrike||0)>3000))a.acStrikes=Math.max(0,a.acStrikes-1)
   const anim=!b.stopped&&d>.01?'walk':'idle'
-  const changed=d>.004||Math.abs(yaw-p.yaw)>.02||p.anim!==anim
+  const jump=b.jump===true&&!p.dead&&t-(p.jumpAt||0)>=600
+  if(jump)p.jumpAt=t
+  const changed=jump||d>.004||Math.abs(yaw-p.yaw)>.02||p.anim!==anim
   a.moving=t;a.credit=Math.max(0,budget-d)
   if(changed){
    Object.assign(p,{x,z,yaw,anim,mvAt:t})
@@ -1564,7 +1566,7 @@ function game(r,u,b){
      check(op==='kill'&&a.role==='Imposter'&&other.role!=='Imposter','Cannot target fellow Imposter')
      a.next=t+23000
      if(other.shield>t){other.shield=0;return {...secret(r,u),blocked:true}}
-     if(other.guardedUntil>t&&other.guardedBy&&s.players[other.guardedBy]&&!s.players[other.guardedBy].dead){
+     if(other.guardedUntil>t&&other.guardedBy&&s.players[other.guardedBy]&&!s.players[other.guardedBy].dead&&s.players[other.guardedBy].connected!==false){
       other.guardedUntil=0;other.guardedBy=''
       s.event=q.name+' was saved by a Bodyguard!';s.eventAt=t
       publish(r);return {...secret(r,u),blocked:true,bodyguardBlocked:true}
@@ -1685,6 +1687,7 @@ setInterval(()=>{
     for(const u of r.dirty){
      const p=r.s.players[u]
      if(!p)continue
+     if(p.jumpAt)delta['players/'+u+'/jumpAt']=p.jumpAt
      for(const k of ['x','z','yaw','anim','mvAt'])delta['players/'+u+'/'+k]=p[k]
     }
     r.dirty.clear()
