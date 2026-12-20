@@ -38,6 +38,12 @@ test('release metadata, server syntax, and frontend module parse',()=>{
 })
 
 test('database.rules.json enforces 10-player capacity, 15 personal tasks, and all 8 roles',()=>{
+ const live=rules.ppLive.$id.live
+ for(const key of ['total','progress'])assert(live[key]['.validate'].includes('<= 150'))
+ assert(rules.ppProfiles.$uid.history.$matchId['.validate'].includes("child('xp').val() <= 135"))
+ assert(live.passProtected['.validate'].includes("newData.parent().child('public').val() !== true"))
+ assert(rules.ppCodes.$code['.validate'].includes("newData.child('public').val() !== true"))
+ assert(rules.ppLive.$id.access.$uid['.write'].includes("/live/passProtected').val() !== true"))
  const pubRule=rules.ppPublic.$roomId['.validate']
  assert(pubRule.includes('<= 10'), 'ppPublic count allows up to 10 players')
  assert(!pubRule.includes('<= 5'), 'Legacy 5-player cap removed from ppPublic rule')

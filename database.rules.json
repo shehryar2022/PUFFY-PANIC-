@@ -147,7 +147,7 @@
       "$code": {
         ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/)",
         ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && ((!data.exists() && newData.exists() && (!root.child('ppLive/' + newData.child('roomId').val()).exists() || root.child('ppLive/' + newData.child('roomId').val() + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider)) || (data.exists() && !newData.exists() && (root.child('ppLive/' + data.child('roomId').val() + '/live/host').val() === auth.uid || !root.child('ppLive/' + data.child('roomId').val() + '/live/players').exists() || (now - data.child('updatedAt').val() > 1800000))) || (data.exists() && newData.exists() && data.child('roomId').val() === newData.child('roomId').val() && root.child('ppLive/' + data.child('roomId').val() + '/access/' + auth.uid).val() === auth.token.firebase.sign_in_provider))",
-        ".validate": "!newData.exists() || (newData.hasChildren(['roomId','public','phase','count','map','createdAt','updatedAt']) && (!newData.child('public').val() || newData.child('passProtected').val() !== true))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['roomId','public','phase','count','map','createdAt','updatedAt']) && (newData.child('public').val() !== true || newData.child('passProtected').val() !== true))",
         "roomId": {
           ".validate": "newData.isString() && newData.val().length <= 64"
         },
@@ -235,7 +235,7 @@
         "access": {
           ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.child(auth.uid).val() === auth.token.firebase.sign_in_provider",
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && ((!newData.exists()) || ((!data.exists() || data.val() === auth.token.firebase.sign_in_provider) && newData.val() === auth.token.firebase.sign_in_provider && (!root.child('ppLive/' + $id + '/live').exists() || root.child('ppLive/' + $id + '/live/players/' + $uid).exists() || (root.child('ppLive/' + $id + '/live/phase').val() === 'lobby' && (!root.child('ppLive/' + $id + '/live/passProtected').val() || root.child('ppLive/' + $id + '/joins/' + $uid + '/proof').val() === root.child('ppLive/' + $id + '/passSecret/hash').val())))))",
+            ".write": "auth != null && auth.uid === $uid && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && ((!newData.exists()) || ((!data.exists() || data.val() === auth.token.firebase.sign_in_provider) && newData.val() === auth.token.firebase.sign_in_provider && (!root.child('ppLive/' + $id + '/live').exists() || root.child('ppLive/' + $id + '/live/players/' + $uid).exists() || (root.child('ppLive/' + $id + '/live/phase').val() === 'lobby' && (root.child('ppLive/' + $id + '/live/passProtected').val() !== true || root.child('ppLive/' + $id + '/joins/' + $uid + '/proof').val() === root.child('ppLive/' + $id + '/passSecret/hash').val())))))",
             ".validate": "!newData.exists() || (newData.isString() && newData.val() === auth.token.firebase.sign_in_provider)"
           }
         },
@@ -252,7 +252,7 @@
             ".validate": "newData.isBoolean()"
           },
           "passProtected": {
-            ".validate": "!newData.exists() || (newData.isBoolean() && (!newData.val() || !data.parent().child('public').val()))"
+            ".validate": "!newData.exists() || (newData.isBoolean() && (newData.val() !== true || newData.parent().child('public').val() !== true))"
           },
           "roomName": {
             ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[A-Za-z0-9 '!._-]{3,28}$/))"

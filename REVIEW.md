@@ -4,7 +4,7 @@ Start a fresh room with matching client versions. Each player gets all 15 statio
 
 The host rechecks the live roster after a kill, including when the host is a ghost. The result transaction checks round, phase, progress and survivors. Task submissions wait for the minimum time and preserve cargo through unrelated missions.
 
-Deploy the RTDB rules before releasing the app. The team counter accepts integers up to 150 and a perfect crew win grants 135 XP. Station IDs through 39 remain valid for older clients. No Firestore migration is required.
+RTDB rules were published after the Firebase simulator accepted a team total of 150 and a match-end update, and rejected 151. The team counter accepts integers up to 150 and a perfect crew win grants 135 XP. Station IDs through 39 remain valid for older clients. No Firestore migration is required.
 
 Run npm run build for 20 checks including reachable stations, private match finish and reward retries. The Firebase fixtures use simulated operations. They cannot certify production permissions. Run a mixed Google and guest private match and verify the result and rank after reload before promoting.
 
