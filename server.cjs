@@ -237,8 +237,9 @@ function missionCost(m,i){
  return Math.max(roomCost(m,sp[6]),sp[5]<0?0:roomCost(m,maps[m][4][sp[5]][6]))
 }
 function sealed(m,x,z,pad,progress){
+ const margin=pad>0?pad+.145:0
  for(const g of maps[m][6].gates){
-  if(progress<g.need&&x>=g.x1-pad&&x<=g.x2+pad&&z>=g.z1-pad&&z<=g.z2+pad)return true
+  if(progress<g.need&&x>=g.x1-margin&&x<=g.x2+margin&&z>=g.z1-margin&&z<=g.z2+margin)return true
  }
  return false
 }
@@ -277,10 +278,10 @@ const maps=[
    {id:5,number:5,name:'Observatory',x1:-26,z1:-13,x2:-14,z2:-2,cx:-20,cz:-7.5,px:-17.5,pz:-7.5},
    {id:6,number:6,name:'Comms',x1:-26,z1:-2,x2:-14,z2:7,cx:-20,cz:2.5,px:-16.4,pz:2.5},
    {id:7,number:7,name:'Electrical',x1:-26,z1:7,x2:-14,z2:15,cx:-20,cz:11,px:-16.6,pz:9.6},
-   {id:8,number:8,name:'Security',x1:-26,z1:15,x2:-12,z2:22,cx:-19,cz:18.5,px:-15.8,pz:18.5},
+   {id:8,number:8,name:'Security',x1:-26,z1:15,x2:-14,z2:22,cx:-20,cz:18.5,px:-16.8,pz:18.5},
    {id:9,number:9,name:'Medical',x1:14,z1:-11,x2:26,z2:2,cx:20,cz:-4.5,px:16.5,pz:-4.5},
    {id:10,number:10,name:'Solar Array',x1:14,z1:2,x2:26,z2:13,cx:20,cz:7.5,px:17.2,pz:7.5},
-   {id:11,number:11,name:'Cargo Bay',x1:-12,z1:13,x2:4,z2:22,cx:-4,cz:17.5,px:-4,pz:15.8},
+   {id:11,number:11,name:'Cargo Bay',x1:-14,z1:13,x2:4,z2:22,cx:-5,cz:17.5,px:-4,pz:15.8},
    {id:12,number:12,name:'Airlock & Docking',x1:4,z1:13,x2:26,z2:22,cx:15,cz:17.5,px:15,pz:15.8},
    {id:0,number:0,name:'Command Core',x1:-6,z1:-6,x2:6,z2:6,cx:0,cz:0,px:0,pz:0},
    {id:100,number:0,name:'North Concourse',x1:-14,z1:-13,x2:14,z2:-6,cx:0,cz:-9.5,pad:false},
@@ -294,7 +295,7 @@ const maps=[
    ['v',-6,-6,6,[[0,1.95]]],
    ['v',6,-6,6,[[0,1.95]]],
    ['h',-13,-26,14,[[-20,1.85],[-7,1.85],[7,1.85]]],
-   ['v',-14,-22,15,[[-17.5,1.85],[-9.5,1.85],[2.5,1.85],[10.5,1.85]]],
+   ['v',-14,-22,13,[[-17.5,1.85],[-9.5,1.85],[2.5,1.85],[10.5,1.85]]],
    ['v',0,-22,-13,[]],
    ['v',14,-22,13,[[-17.5,1.85],[-9.5,1.85],[-2,1.85],[9.5,1.85]]],
    ['h',-11,14,26,[[20,1.85]]],
@@ -303,8 +304,7 @@ const maps=[
    ['h',15,-26,-14,[[-20,1.85]]],
    ['h',2,14,26,[[20,1.85]]],
    ['h',13,-14,26,[[-7,1.85],[9,1.85],[20,1.85]]],
-   ['v',-12,15,22,[[18.5,1.85]]],
-   ['v',-14,13,15,[]],
+   ['v',-14,13,22,[[18.5,1.85]]],
    ['v',4,13,22,[[17.5,1.85]]]
   ],
   obstacles:[
@@ -323,19 +323,19 @@ const maps=[
   spots:[
    ["Reactor", -11.2, -15.5, "Reboot Reactor Core", 0, -1, 1, "Stabilize the fusion core sequence and lock pressure rings"],
    ["Oxygen Control", 23.2, -19.2, "Balance O2 Mix", 1, -1, 4, "Set scrubber mix dials and hold master valve open"],
-   ["Electrical", -23.4, 9.2, "Rebalance Bus Grid", 2, -1, 7, "Patch color conduits and flip grid breaker relays"],
+   ["Electrical", -18.0, 12.4, "Rebalance Bus Grid", 2, -1, 7, "Patch color conduits and flip grid breaker relays"],
    ["Reactor", -3.4, -19.8, "Deliver Fuel Cell", 3, 11, 1, "Seal the shipment and carry it to Medical"],
    ["Botany Lab", 2.5, -19.8, "Sample Oxygen Spores", 4, -1, 3, "Match botanical DNA pairs and enter strain code"],
    ["Solar Array", 23.4, 4.8, "Purge Solar Dust", 5, -1, 10, "Clear charged panels rapidly and vent collector array"],
-   ["Observatory", -17.8, -3.8, "Sweep Pulsar Band", 6, -1, 5, "Lock telescope receivers onto three pulsar windows"],
+   ["Observatory", -16.6, -4.6, "Sweep Pulsar Band", 6, -1, 5, "Lock telescope receivers onto three pulsar windows"],
    ["Thrusters", -23.8, -20.4, "Route Coolant Pipes", 7, -1, 2, "Rotate coolant manifold tiles into an unbroken loop"],
    ["Cargo Bay", -0.8, 19.6, "Manifest Cargo Crates", 8, -1, 11, "Manifest Cargo Crates in Cargo Bay"],
    ["Observatory", -23.5, -10.2, "Align Deep-Space Lens", 9, -1, 5, "Align Deep-Space Lens in Observatory"],
-   ["Security", -23.2, 17.2, "Decrypt Camera Logs", 10, -1, 8, "Decrypt Camera Logs in Security"],
+   ["Security", -23.2, 18.0, "Decrypt Camera Logs", 10, -1, 8, "Decrypt Camera Logs in Security"],
    ["Medical", 23.4, -8.2, "Synthesize Antidote", 11, -1, 9, "Synthesize Antidote in Medical"],
    ["Airlock & Docking", 22.5, 19.2, "Seal Outer Clamps", 12, -1, 12, "Seal Outer Clamps in Airlock & Docking"],
    ["Comms", -23.4, 0.5, "Route Subspace Relay", 13, -1, 6, "Route Subspace Relay in Comms"],
-   ["Cargo Bay", 1.8, 15.2, "Stack Zero-G Crates", 14, -1, 11, "Stack Zero-G Crates in Cargo Bay"]
+   ["Cargo Bay", 1.4, 15.6, "Stack Zero-G Crates", 14, -1, 11, "Stack Zero-G Crates in Cargo Bay"]
   ]
  }),
 
@@ -350,7 +350,7 @@ const maps=[
    {id:5,number:5,name:'Parlor',x1:-14,z1:-7,x2:-7,z2:-1,cx:-10.5,cz:-4,px:-9.4,pz:-3.3},
    {id:6,number:6,name:'Gallery',x1:14,z1:-15,x2:24,z2:3,cx:19,cz:-6,px:16.5,pz:-6},
    {id:7,number:7,name:'Portrait Hall',x1:14,z1:3,x2:24,z2:15,cx:19,cz:9,px:17,pz:9},
-   {id:8,number:8,name:'Attic Stairs',x1:-14,z1:7,x2:-6,z2:15,cx:-10,cz:11,px:-8.8,pz:10},
+   {id:8,number:8,name:'Attic Stairs',x1:-18,z1:7,x2:-6,z2:15,cx:-12,cz:11,px:-8.8,pz:10},
    {id:9,number:9,name:'Secret Passage',x1:-24,z1:-1,x2:-18,z2:15,cx:-21,cz:7,px:-21,pz:7},
    {id:10,number:10,name:'Basement',x1:-24,z1:15,x2:-4,z2:26,cx:-14,cz:20.5,px:-14,pz:18},
    {id:11,number:11,name:'Crypt',x1:-4,z1:15,x2:11,z2:26,cx:3.5,cz:20.5,px:3.5,pz:18},
@@ -372,7 +372,6 @@ const maps=[
    ['v',-8,-26,-15,[[-20.5,1.85]]],
    ['v',8,-26,-15,[[-20.5,1.85]]],
    ['v',-14,-15,-1,[[-11,1.85]]],
-   ['v',-14,7,15,[]],
    ['h',-1,-24,-7,[[-21,1.65],[-10.5,1.85]]],
    ['v',-18,-1,15,[[3,1.85]]],
    ['v',14,-15,15,[[-11,1.85],[-4,1.85],[9,1.85]]],
@@ -387,9 +386,9 @@ const maps=[
    [0,-21,2.6,1.4,1.0,'table','#853a54','Banquet Table'],
    [17,-21,1.6,1.6,2.6,'pillar','#4d2b4c','Bell Tower Column'],
    [-20.8,-8.5,1.4,3.4,2.8,'shelf','#54304c','Oak Bookcase'],
-   [-8.4,-5.8,1.4,1.0,1.2,'table','#6c3a57','Velvet Settee'],
+   [-8.0,-1.8,1.4,1.0,1.2,'table','#6c3a57','Velvet Settee'],
    [21.2,-6.5,1.8,1.8,2.5,'pillar','#5c3154','Sculpture Pedestal'],
-   [-21,1.5,1.2,1.2,2.4,'crate','#3f2445','Dusty Chest'],
+   [-23.4,12.6,1.2,1.2,2.4,'crate','#3f2445','Dusty Chest'],
    [-15,21,2.0,2.0,2.7,'pillar','#442547','Cellar Vault Pillar'],
    [4,21.5,2.1,1.4,1.3,'crate','#4e2e52','Stone Sarcophagus'],
    [17.5,21.5,1.7,1.7,2.6,'shelf','#5b3054','Secret Archive']
@@ -399,18 +398,18 @@ const maps=[
    ["Dining Hall", -4.8, -17.8, "Light Haunted Candles", 15, -1, 2, "Light Haunted Candles · Dining Hall"],
    ["Kitchen", -21.6, -18.2, "Brew Midnight Potion", 16, -1, 1, "Brew Midnight Potion · Kitchen"],
    ["Gallery", 21.8, -11.5, "Restore Painted Frames", 17, -1, 6, "Restore Painted Frames · Gallery"],
-   ["Library", -16.2, -3.6, "Break the Grimoire Seal", 18, -1, 4, "Break the Grimoire Seal · Library"],
+   ["Library", -16.6, -3.8, "Break the Grimoire Seal", 18, -1, 4, "Break the Grimoire Seal · Library"],
    ["Study & Manor", 14.5, 23.4, "Inspect Occult Ledger", 19, -1, 12, "Inspect Occult Ledger · Study & Manor"],
    ["Basement", -21.5, 19.2, "Light Furnace Pilot", 20, -1, 10, "Light Furnace Pilot · Basement"],
-   ["Secret Passage", -22.2, 2.8, "Slide Bookcase Latch", 21, -1, 9, "Slide Bookcase Latch · Secret Passage"],
+   ["Secret Passage", -20.8, 11.4, "Slide Bookcase Latch", 21, -1, 9, "Slide Bookcase Latch · Secret Passage"],
    ["Chapel", 12.8, -20.8, "Ring the Chapel Bells", 22, -1, 3, "Ring the Chapel Bells · Chapel"],
    ["Library", -22.2, -12.5, "Sort Forbidden Tomes", 23, -1, 4, "Sort Forbidden Tomes · Library"],
-   ["Parlor", -12.2, -3.2, "Wind Grandfather Clock", 24, -1, 5, "Wind Grandfather Clock · Parlor"],
-   ["Crypt", 8.8, 23.4, "Trace Bone Sigils", 25, -1, 11, "Trace Bone Sigils · Crypt"],
-   ["Attic Stairs", -11.8, 13.5, "Pry Open Cedar Trunk", 26, -1, 8, "Pry Open Cedar Trunk · Attic Stairs"],
+   ["Parlor", -11.4, -4.0, "Wind Grandfather Clock", 24, -1, 5, "Wind Grandfather Clock · Parlor"],
+   ["Crypt", 8.4, 23.2, "Trace Bone Sigils", 25, -1, 11, "Trace Bone Sigils · Crypt"],
+   ["Attic Stairs", -15.2, 12.6, "Pry Open Cedar Trunk", 26, -1, 8, "Pry Open Cedar Trunk · Attic Stairs"],
    ["Portrait Hall", 21.6, 6.4, "Calm Moving Eyes", 27, -1, 7, "Calm Moving Eyes · Portrait Hall"],
    ["Crypt", -0.8, 23.2, "Unlock Marble Tomb", 28, -1, 11, "Unlock Marble Tomb · Crypt"],
-   ["Attic Stairs", -11.2, 8.4, "Dust Cobweb Rafters", 29, -1, 8, "Dust Cobweb Rafters · Attic Stairs"]
+   ["Attic Stairs", -12.4, 9.6, "Dust Cobweb Rafters", 29, -1, 8, "Dust Cobweb Rafters · Attic Stairs"]
   ]
  }),
 
@@ -423,7 +422,7 @@ const maps=[
    {id:3,number:3,name:'Computer Lab',x1:-1,z1:-20,x2:13,z2:-10,cx:6,cz:-15,px:6,pz:-12.8},
    {id:4,number:4,name:'Bio-Greenhouse',x1:13,z1:-20,x2:27,z2:-10,cx:20,cz:-15,px:17,pz:-12.8},
    {id:5,number:5,name:'Scanner Room',x1:-21,z1:-5,x2:-13,z2:5,cx:-17,cz:0,px:-17,pz:2.2},
-   {id:6,number:6,name:'Centrifuge Bay',x1:-13,z1:-5,x2:-6,z2:5,cx:-9.5,cz:0,px:-9.5,pz:2.2},
+   {id:6,number:6,name:'Centrifuge Bay',x1:-13,z1:-5,x2:-6,z2:5,cx:-9.5,cz:0,px:-9.5,pz:0},
    {id:7,number:7,name:'Medical Lab',x1:6,z1:-5,x2:14,z2:5,cx:10,cz:0,px:10,pz:2.2},
    {id:8,number:8,name:'Air Filter',x1:14,z1:-5,x2:21,z2:5,cx:17.5,cz:0,px:17.5,pz:2.2},
    {id:9,number:9,name:'Freezer Vault',x1:-27,z1:10,x2:-14,z2:20,cx:-20.5,cz:15,px:-17.5,pz:12.8},
@@ -472,15 +471,15 @@ const maps=[
    ["Bio-Greenhouse", 15.8, -17.6, "Germinate Seed Pod", 33, -1, 4, "Germinate Seed Pod · Bio-Greenhouse"],
    ["Microscope Bay", -3.6, -17.6, "Inspect Slide Array", 34, -1, 2, "Inspect Slide Array · Microscope Bay"],
    ["Generator Core", 16.8, 17.6, "Vent Arc Overload", 35, -1, 12, "Vent Arc Overload · Generator Core"],
-   ["Scanner Room", -19.2, 3.0, "Align MRI Harmonics", 36, -1, 5, "Align MRI Harmonics · Scanner Room"],
-   ["Centrifuge Bay", -11.4, 3.0, "Route Vacuum Manifold", 37, -1, 6, "Route Vacuum Manifold · Centrifuge Bay"],
-   ["Medical Lab", 10, -2.5, "Read Vital Telemetry", 38, -1, 7, "Read Vital Telemetry · Medical Lab"],
+   ["Scanner Room", -17.0, -2.2, "Align MRI Harmonics", 36, -1, 5, "Align MRI Harmonics · Scanner Room"],
+   ["Centrifuge Bay", -9.5, 2.3, "Route Vacuum Manifold", 37, -1, 6, "Route Vacuum Manifold · Centrifuge Bay"],
+   ["Medical Lab", 10, -2.2, "Read Vital Telemetry", 38, -1, 7, "Read Vital Telemetry · Medical Lab"],
    ["Centrifuge Bay", -9.5, -2.5, "Spin Tube Array", 39, -1, 6, "Spin Tube Array · Centrifuge Bay"],
    ["Specimen Chamber", -3.0, 17.6, "Log Mutated Strain", 40, -1, 10, "Log Mutated Strain · Specimen Chamber"],
    ["Freezer Vault", -24.2, 17.5, "Cool Cryo Samples", 41, -1, 9, "Cool Cryo Samples · Freezer Vault"],
-   ["Air Filter", 17.5, -2.5, "Flush Bio-Vents", 42, -1, 8, "Flush Bio-Vents · Air Filter"],
+   ["Air Filter", 17.5, -2.2, "Flush Bio-Vents", 42, -1, 8, "Flush Bio-Vents · Air Filter"],
    ["Incubator Vault", 3.2, 17.6, "Warm Culture Trays", 43, -1, 11, "Warm Culture Trays · Incubator Vault"],
-   ["Incubator Vault", 11.8, 11.8, "Check Embryo Culture", 44, -1, 11, "Check Embryo Culture · Incubator Vault"]
+   ["Incubator Vault", 11.2, 12.6, "Check Embryo Culture", 44, -1, 11, "Check Embryo Culture · Incubator Vault"]
   ]
  }),
 
@@ -496,14 +495,16 @@ const maps=[
    {id:5,number:5,name:'Lounge',x1:-14,z1:6,x2:-4,z2:18,cx:-9,cz:12,px:-9,pz:9.5},
    {id:6,number:6,name:'Swimming Pool',x1:-4,z1:-18,x2:10,z2:-6,cx:3,cz:-12,px:7.4,pz:-8.6},
    {id:7,number:7,name:'Dining Hall',x1:-4,z1:6,x2:10,z2:18,cx:3,cz:12,px:6.5,pz:9.5},
-   {id:8,number:8,name:'Galley Kitchen',x1:10,z1:-18,x2:21,z2:-5,cx:15.5,cz:-11.5,px:15.5,pz:-8.5},
-   {id:9,number:9,name:'Lifeboats',x1:10,z1:5,x2:21,z2:18,cx:15.5,cz:11.5,px:15.5,pz:8.5},
+   {id:8,number:8,name:'Galley Kitchen',x1:10,z1:-18,x2:21,z2:-6,cx:15.5,cz:-12,px:15.5,pz:-9},
+   {id:9,number:9,name:'Lifeboats',x1:10,z1:6,x2:21,z2:18,cx:15.5,cz:12,px:15.5,pz:9},
    {id:10,number:10,name:'Engine Room',x1:21,z1:-18,x2:30,z2:-2,cx:25.5,cz:-10,px:23.4,pz:-10},
    {id:11,number:11,name:'Water Pump',x1:21,z1:-2,x2:30,z2:8,cx:25.5,cz:3,px:23.5,pz:3},
    {id:12,number:12,name:'Propeller Deck',x1:21,z1:8,x2:30,z2:18,cx:25.5,cz:13,px:23.5,pz:13},
    {id:0,number:0,name:'Ship Atrium',x1:-6,z1:-6,x2:8,z2:6,cx:1,cz:0,px:0,pz:0},
    {id:100,number:0,name:'Fore Deck',x1:-19,z1:-6,x2:-6,z2:6,cx:-12.5,cz:0,pad:false},
-   {id:101,number:0,name:'Aft Deck',x1:8,z1:-5,x2:21,z2:5,cx:14.5,cz:0,pad:false}
+   {id:101,number:0,name:'Aft Deck',x1:8,z1:-6,x2:21,z2:6,cx:14.5,cz:0,pad:false},
+   {id:102,number:0,name:'Fore-Port Passage',x1:-19,z1:-11,x2:-14,z2:-6,cx:-16.5,cz:-8.5,pad:false},
+   {id:103,number:0,name:'Fore-Starboard Passage',x1:-19,z1:6,x2:-14,z2:11,cx:-16.5,cz:8.5,pad:false}
   ],
   lines:[
    ['v',-24,-18,-11,[]],['h',-11,-30,-24,[]],
@@ -513,16 +514,14 @@ const maps=[
    ['h',11,-24,-14,[[-21.5,1.85]]],
    ['v',-14,-18,-6,[[-14.5,1.85]]],
    ['v',-14,6,18,[[14.5,1.85]]],
-   ['h',-6,-19,10,[[-9,1.85],[2,1.95]]],
-   ['h',6,-19,10,[[-9,1.85],[2,1.95]]],
+   ['h',-6,-19,21,[[-16.5,1.85],[-9,1.85],[2,1.95],[15.5,1.85]]],
+   ['h',6,-19,21,[[-16.5,1.85],[-9,1.85],[2,1.95],[15.5,1.85]]],
    ['v',-6,-6,6,[[0,1.95]]],
    ['v',8,-6,6,[[0,1.95]]],
    ['v',-4,-18,-6,[[-12,1.85]]],
    ['v',-4,6,18,[[12,1.85]]],
-   ['v',10,-18,-5,[[-12,1.85]]],
-   ['v',10,5,18,[[12,1.85]]],
-   ['h',-5,8,21,[[14.5,1.85]]],
-   ['h',5,8,21,[[14.5,1.85]]],
+   ['v',10,-18,-6,[[-12,1.85]]],
+   ['v',10,6,18,[[12,1.85]]],
    ['v',21,-18,18,[[-10,1.85],[1,1.85],[13,1.85]]],
    ['h',-2,21,30,[[25.5,1.85]]],
    ['h',8,21,30,[[25.5,1.85]]]
@@ -539,21 +538,21 @@ const maps=[
   ],
   links:{0:[1,6,7,11],1:[0,2,3],2:[1,4],3:[1,5],4:[2,6],5:[3,7],6:[0,4,8],7:[0,5,9],8:[6,10],9:[7,12],10:[8,11],11:[0,10,12],12:[9,11]},
   spots:[
-   ["Radio Room", -16.2, 12.8, "Log Morse Dispatch", 45, -1, 3, "Log Morse Dispatch · Radio Room"],
+   ["Radio Room", -21.2, 15.8, "Log Morse Dispatch", 45, -1, 3, "Log Morse Dispatch · Radio Room"],
    ["Galley Kitchen", 12.4, -15.6, "Check Pantry Fridge", 46, -1, 8, "Check Pantry Fridge · Galley Kitchen"],
-   ["Water Pump", 22.4, 6.2, "Wire Pump Relays", 47, -1, 11, "Wire Pump Relays · Water Pump"],
-   ["Galley Kitchen", 18.8, -15.2, "Dress the Main Course", 48, -1, 8, "Dress the Main Course · Galley Kitchen"],
+   ["Water Pump", 26.2, 5.2, "Wire Pump Relays", 47, -1, 11, "Wire Pump Relays · Water Pump"],
+   ["Galley Kitchen", 18.4, -15.2, "Dress the Main Course", 48, -1, 8, "Dress the Main Course · Galley Kitchen"],
    ["VIP Cabins", -11.5, -15.6, "Check Boarding Passes", 49, -1, 4, "Check Boarding Passes · VIP Cabins"],
    ["Propeller Deck", 27.2, 14.8, "Clear Intake Grate", 50, -1, 12, "Clear Intake Grate · Propeller Deck"],
-   ["Radar Deck", -16.2, -12.8, "Sync Doppler Sweep", 51, -1, 2, "Sync Doppler Sweep · Radar Deck"],
-   ["Swimming Pool", 3.2, -7.8, "Route Pool Circulation", 52, -1, 6, "Route Pool Circulation · Swimming Pool"],
-   ["Lifeboats", 11.8, 7.2, "Inventory Rations", 53, -1, 9, "Inventory Rations · Lifeboats"],
+   ["Radar Deck", -21.2, -15.8, "Sync Doppler Sweep", 51, -1, 2, "Sync Doppler Sweep · Radar Deck"],
+   ["Swimming Pool", 6.8, -14.6, "Route Pool Circulation", 52, -1, 6, "Route Pool Circulation · Swimming Pool"],
+   ["Lifeboats", 12.6, 8.6, "Inventory Rations", 53, -1, 9, "Inventory Rations · Lifeboats"],
    ["Control Bridge", -27.5, -6.2, "Plot Ocean Heading", 54, -1, 1, "Plot Ocean Heading · Control Bridge"],
    ["Dining Hall", -1.2, 15.4, "Plate Captain Dessert", 55, -1, 7, "Plate Captain Dessert · Dining Hall"],
    ["Engine Room", 27.2, -14.8, "Prime Steam Turbines", 56, -1, 10, "Prime Steam Turbines · Engine Room"],
    ["Lifeboats", 12.4, 15.6, "Load Flare Packs", 57, -1, 9, "Load Flare Packs · Lifeboats"],
-   ["Lounge", -11.8, 15.4, "Tune Grand Piano", 58, -1, 5, "Tune Grand Piano · Lounge"],
-   ["Lifeboats", 18.8, 15.4, "Check Davit Winches", 59, -1, 9, "Check Davit Winches · Lifeboats"]
+   ["Lounge", -11.4, 15.8, "Tune Grand Piano", 58, -1, 5, "Tune Grand Piano · Lounge"],
+   ["Lifeboats", 18.4, 15.4, "Check Davit Winches", 59, -1, 9, "Check Davit Winches · Lifeboats"]
   ]
  }),
 
@@ -566,8 +565,8 @@ const maps=[
    {id:3,number:3,name:'Mold Press',x1:8,z1:-25,x2:25,z2:-16,cx:16.5,cz:-20.5,px:13.5,pz:-18.2},
    {id:4,number:4,name:'Workshop',x1:16,z1:-16,x2:25,z2:0,cx:20.5,cz:-8,px:18.2,pz:-8},
    {id:5,number:5,name:'Stuffing Bay',x1:16,z1:0,x2:25,z2:14,cx:20.5,cz:7,px:18.2,pz:7},
-   {id:6,number:6,name:'Dispatch Dock',x1:14,z1:14,x2:25,z2:25,cx:19.5,cz:19.5,px:17,pz:17},
-   {id:7,number:7,name:'Packaging Room',x1:-2,z1:16,x2:14,z2:25,cx:6,cz:20.5,px:6,pz:18.2},
+   {id:6,number:6,name:'Dispatch Dock',x1:16,z1:14,x2:25,z2:25,cx:20.5,cz:19.5,px:18.0,pz:16.8},
+   {id:7,number:7,name:'Packaging Room',x1:-2,z1:16,x2:16,z2:25,cx:7,cz:20.5,px:6,pz:18.2},
    {id:8,number:8,name:'Storage Warehouse',x1:-25,z1:16,x2:-2,z2:25,cx:-13.5,cz:20.5,px:-11,pz:18.2},
    {id:9,number:9,name:'Quality Lab',x1:-25,z1:3,x2:-16,z2:16,cx:-20.5,cz:9.5,px:-18.2,pz:9.5},
    {id:10,number:10,name:'Production Floor',x1:-25,z1:-16,x2:-16,z2:3,cx:-20.5,cz:-6.5,px:-18.2,pz:-6.5},
@@ -584,10 +583,9 @@ const maps=[
    ['v',6,-6,6,[[0,1.95]]],
    ['h',-16,-25,25,[[-14,1.85],[0,1.9],[13,1.85]]],
    ['v',-16,-16,16,[[-11,1.85],[9.5,1.85]]],
-   ['v',16,-16,14,[[-8,1.85],[7,1.85]]],
-   ['h',16,-25,14,[[-11,1.85],[6,1.85]]],
-   ['h',14,14,25,[[19.5,1.85]]],
-   ['v',14,14,25,[[19.5,1.85]]],
+   ['v',16,-16,25,[[-8,1.85],[7,1.85],[20.5,1.85]]],
+   ['h',16,-25,16,[[-11,1.85],[6,1.85]]],
+   ['h',14,16,25,[[20.5,1.85]]],
    ['v',-9,-25,-16,[]],
    ['v',8,-25,-16,[]],
    ['h',0,16,25,[]],
@@ -610,13 +608,13 @@ const maps=[
   spots:[
    ["Control Centre", -22.2, -22.2, "Boot Factory Console", 60, -1, 1, "Boot Factory Console · Control Centre"],
    ["Paint Shop", -6.2, -22.4, "Mix Pastel Glazes", 61, -1, 2, "Mix Pastel Glazes · Paint Shop"],
-   ["Storage Warehouse", -4.2, 22.8, "Wire Forklift Charger", 62, -1, 8, "Wire Forklift Charger · Storage Warehouse"],
+   ["Storage Warehouse", -4.6, 22.6, "Wire Forklift Charger", 62, -1, 8, "Wire Forklift Charger · Storage Warehouse"],
    ["Stuffing Bay", 22.2, 11.2, "Tie a Ribbon Bow", 63, -1, 5, "Tie a Ribbon Bow · Stuffing Bay"],
-   ["Storage Warehouse", -6.4, 17.4, "Pair Plush Stock", 64, -1, 8, "Pair Plush Stock · Storage Warehouse"],
-   ["Production Floor", -17.8, 1.2, "Clear Jammed Gears", 65, -1, 10, "Clear Jammed Gears · Production Floor"],
-   ["Workshop", 17.4, -5.4, "Sync Music Box Reed", 66, -1, 4, "Sync Music Box Reed · Workshop"],
-   ["Mold Press", 17.2, -17.8, "Clamp the Steam Mold", 67, -1, 3, "Clamp the Steam Mold · Mold Press"],
-   ["Storage Warehouse", -22.4, 18.2, "Index Crate Shelves", 68, -1, 8, "Index Crate Shelves · Storage Warehouse"],
+   ["Storage Warehouse", -13.6, 22.4, "Pair Plush Stock", 64, -1, 8, "Pair Plush Stock · Storage Warehouse"],
+   ["Production Floor", -18.6, 0.4, "Clear Jammed Gears", 65, -1, 10, "Clear Jammed Gears · Production Floor"],
+   ["Workshop", 18.6, -3.4, "Sync Music Box Reed", 66, -1, 4, "Sync Music Box Reed · Workshop"],
+   ["Mold Press", 21.2, -18.6, "Clamp the Steam Mold", 67, -1, 3, "Clamp the Steam Mold · Mold Press"],
+   ["Storage Warehouse", -22.4, 18.6, "Index Crate Shelves", 68, -1, 8, "Index Crate Shelves · Storage Warehouse"],
    ["Workshop", 22.2, -3.2, "Calibrate Spring Gears", 69, -1, 4, "Calibrate Spring Gears · Workshop"],
    ["Quality Lab", -22.2, 13.4, "Inspect Stitch Seams", 70, -1, 9, "Inspect Stitch Seams · Quality Lab"],
    ["Stuffing Bay", 22.2, 3.4, "Fill Cloud Plushies", 71, -1, 5, "Fill Cloud Plushies · Stuffing Bay"],
@@ -661,9 +659,9 @@ function clearLine(m,a,b,pad=.57,progress=Infinity){
  return true
 }
 function clearMove(m,a,b,progress=0){
- if(clearLine(m,a,b,.555,progress))return true
- if(clearLine(m,a,{x:b.x,z:a.z},.555,progress)&&clearLine(m,{x:b.x,z:a.z},b,.555,progress))return true
- if(clearLine(m,a,{x:a.x,z:b.z},.555,progress)&&clearLine(m,{x:a.x,z:b.z},b,.555,progress))return true
+ if(clearLine(m,a,b,.535,progress))return true
+ if(clearLine(m,a,{x:b.x,z:a.z},.535,progress)&&clearLine(m,{x:b.x,z:a.z},b,.535,progress))return true
+ if(clearLine(m,a,{x:a.x,z:b.z},.535,progress)&&clearLine(m,{x:a.x,z:b.z},b,.535,progress))return true
  return false
 }
 function dealMissions(m,uids,randFn){
@@ -1162,7 +1160,7 @@ function start(r){
 function spawn(r,u,i){
  const t=i*2*Math.PI/roster(r).length
  Object.assign(r.s.players[u],{x:+(1.35*Math.sin(t)).toFixed(3),z:+(1.35*Math.cos(t)).toFixed(3),yaw:+t.toFixed(3),anim:'idle',mvAt:now()})
- Object.assign(r.a[u],{moving:now(),credit:.65,challenge:null})
+ Object.assign(r.a[u],{moving:now(),credit:.85,acStrikes:0,acUntil:0,challenge:null})
 }
 function secret(r,u){
  const {role,allies,missions,done,carrying,lastVote,next,sabotage,calls,revived,shield,guardedBy,guardedUntil,clues,hackScan}=r.a[u]
@@ -1357,17 +1355,17 @@ function game(r,u,b){
  }
  if(op==='move'){
   if(a.acUntil&&t<a.acUntil)return {correct:{x:p.x,z:p.z,yaw:p.yaw},cooldownUntil:a.acUntil}
-  const {x,z,yaw}=b,d=dist(p,b),budget=Math.min(2.6,a.credit+(t-a.moving)*.0056)
-  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.01||!accessible(s.map,b,cleared(s))||!clearMove(s.map,p,b,cleared(s))){
+  const {x,z,yaw}=b,d=dist(p,b),budget=Math.min(3.2,a.credit+Math.max(0,t-a.moving)*.0065)
+  if(![x,z,yaw].every(Number.isFinite)||Math.abs(yaw)>7||d>budget+.02||!accessible(s.map,b,cleared(s))||!clearMove(s.map,p,b,cleared(s))){
    a.acStrikes=(a.acStrikes||0)+1;a.acLastStrike=t
-   if(a.acStrikes>=3){
-    a.acUntil=t+(a.acStrikes>=6?10000:4000)
+   if(a.acStrikes>=5){
+    a.acUntil=t+(a.acStrikes>=8?9000:3500)
     s.acFlags=s.acFlags||{};s.acFlags[u]={strikes:a.acStrikes,until:a.acUntil}
-    s.acLog=s.acLog||[];s.acLog.unshift({u,op:'move',reason:d>budget+.01?'speed':'solid',at:t});if(s.acLog.length>20)s.acLog.length=20
+    s.acLog=s.acLog||[];s.acLog.unshift({u,op:'move',reason:d>budget+.02?'speed':'solid',at:t});if(s.acLog.length>20)s.acLog.length=20
    }
    return {correct:{x:p.x,z:p.z,yaw:p.yaw},...(a.acUntil>t?{cooldownUntil:a.acUntil}:{})}
   }
-  if(a.acStrikes>0&&t-(a.acLastStrike||0)>6000)a.acStrikes=Math.max(0,a.acStrikes-1)
+  if(a.acStrikes>0&&(d>.01||t-(a.acLastStrike||0)>3000))a.acStrikes=Math.max(0,a.acStrikes-1)
   const anim=d>.01?'walk':'idle'
   const changed=d>.004||Math.abs(yaw-p.yaw)>.02||p.anim!==anim
   a.moving=t;a.credit=Math.max(0,budget-d)
