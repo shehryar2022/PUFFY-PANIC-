@@ -271,11 +271,6 @@ body.mobile .rankLine strong{grid-column:4}
 .roleKicker{font:700 13px/1.2 N,system-ui;letter-spacing:2.4px;text-transform:uppercase;color:#c9bcff;opacity:.92}
 .roleHeadline{font:700 clamp(26px,4.5vw,42px)/1.05 Bubble,system-ui;text-shadow:0 4px 18px rgba(0,0,0,.45)}
 .roleScene{position:relative;width:min(88vw,560px);height:268px;perspective:1300px;display:grid;place-items:center}
-.roleOrbit{position:relative;width:146px;height:212px;transform-style:preserve-3d;transition:transform 2.2s cubic-bezier(.16,.88,.24,1)}
-.orbitCard{position:absolute;inset:0;border-radius:22px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(155deg,#2a1d59,#170f38);border:2px solid var(--rc,#a892ff);box-shadow:0 10px 26px rgba(0,0,0,.48),0 0 22px color-mix(in srgb,var(--rc,#a892ff) 40%,transparent);backface-visibility:hidden;pointer-events:none}
-.orbitCard svg{width:42px;height:42px;color:var(--rc,#fff)}
-.orbitCard b{font:700 17px/1 Bubble,system-ui;color:#fff}
-.orbitCard small{font-size:11px;color:#d6ccff;opacity:.85}
 .heroFlip{position:relative;width:210px;height:264px;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.2,.9,.24,1.08)}
 .heroFlip.flipped{transform:rotateY(180deg)}
 .heroFace{position:absolute;inset:0;border-radius:28px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;border:3px solid rgba(255,255,255,.5);box-shadow:0 20px 54px rgba(0,0,0,.58)}
@@ -308,7 +303,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeTile svg{width:54px;height:54px;transition:transform .16s ease}
 @media(max-width:420px){.pipeGrid{grid-template-columns:repeat(3,56px)}.pipeTile{width:56px;height:56px;min-height:56px}.pipeTile svg{width:44px;height:44px}}
 
-/* v1.8.0 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.8.1 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -372,6 +367,65 @@ body.mobile .rankLine strong{grid-column:4}
  .mNavBtn svg{width:19px;height:19px}
  .mNavBtn.active{color:#fff;background:linear-gradient(135deg,#9372ff,#744ce0);box-shadow:0 3px #5233a8}
 }
+/* Role draw and meeting results */
+#roleStage{background:radial-gradient(ellipse at 50% 46%,#5133a7 0%,#21144dfc 47%,#0e0926 94%);isolation:isolate;padding:8px}
+#roleStage:before{content:"";position:absolute;inset:-80vmax;background:repeating-conic-gradient(#ad91ff12 0deg 7deg,transparent 7deg 19deg);animation:roleRays 38s linear infinite;z-index:-1}
+@keyframes roleRays{to{transform:rotate(360deg)}}
+.roleWrap{gap:clamp(6px,1.8vh,15px);max-height:100%;min-height:0}
+.roleScene{--size:min(82vw,51dvh,395px);width:var(--size);height:var(--size);flex:none}
+#roleStage.confirmed .roleScene{height:min(36dvh,264px)}
+.roleWheel{position:absolute;inset:0;border:5px solid #ffe899;border-radius:50%;background:repeating-conic-gradient(from -22.5deg,#5b40be 0deg 44deg,#b8a8ff 44deg 45deg,#342177 45deg 89deg,#b8a8ff 89deg 90deg);box-shadow:0 0 0 6px #432988,0 0 0 9px #afa2ff,0 0 44px #9961ff,inset 0 0 34px #15083c;will-change:transform}
+.wedge{position:absolute;inset:0;transform:rotate(var(--a));display:flex;justify-content:center;padding-top:5%}
+.wedge span{height:24%;display:grid;justify-items:center;align-content:center;gap:3px;font-size:clamp(10px,calc(var(--size)*.037),16px);color:white;text-shadow:0 2px #20114b;transform:rotate(calc(0deg - var(--a) - var(--spin,0deg)))}
+.wedge svg{width:calc(var(--size)*.09);height:calc(var(--size)*.09);color:var(--rc);filter:drop-shadow(0 1px 5px var(--rc))}
+.drawPin{position:absolute;top:-15px;width:36px;height:36px;background:linear-gradient(#fffbd2,#ffb22e);clip-path:polygon(0 0,100% 0,50% 100%);z-index:2}
+.drawHub{position:absolute;width:35%;aspect-ratio:1;border:4px solid #ffedac;border-radius:50%;background:radial-gradient(at 40% 25%,#754ed5,#291557);box-shadow:0 0 20px #15073d;display:grid;place-items:center;font:700 calc(var(--size)*.15)/1 Bubble,system-ui;color:#ffe78d}
+.confirmed .drawHub,.confirmed .drawPin{display:none}
+#roleStage .heroFlip{height:100%;width:min(72vw,224px);position:absolute}
+#roleStage .heroFace{gap:6px;padding:8px}
+#roleStage .heroFront .roleHeadline{font-size:clamp(20px,4vh,32px)}
+#roleStage .heroFront svg{max-height:9dvh}
+#roleStage .roleIntelCard{overflow:auto;max-height:26dvh}
+#roleStage .roleHeadline{margin-bottom:8px}
+@media(max-height:510px) and (orientation:landscape){
+ #roleStage .roleWrap{display:grid;grid-template-columns:44% 56%;justify-items:center;gap:7px;width:91vw}
+ #roleStage .roleScene{--size:min(66dvh,35vw);grid-area:1/1/5/2}
+ #roleStage.confirmed .roleScene{height:65dvh}
+ #roleStage .roleIntelCard{width:100%;font-size:13px;max-height:36dvh}
+}
+#meetPlayers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.meetNameRow b,.vChip{overflow-wrap:anywhere}
+#meetPlayers .meetCard button{padding:8px 12px}
+#meetPlayers .meetCard button svg{display:none}
+#meetWrap .meetBody{grid-template-columns:minmax(0,1.85fr) minmax(220px,1fr)}
+#meetWrap .meetCard{min-width:0;grid-template-columns:36px minmax(0,1fr) auto;gap:5px}
+#meetWrap .meetAva{width:36px;height:36px}
+#meetWrap .meetNameRow{font-size:14px}
+#meetWrap .meetBadge{font-size:10px}
+#meetWrap .meetPhase{font-size:11px}
+#meetWrap .mine{white-space:nowrap}
+#meetWrap .phase-processing{animation:tallyPulse .65s ease-in-out infinite alternate}
+@keyframes tallyPulse{to{background:#7048cf;transform:scale(1.06)}}
+.overlay.ejecting #meetWrap{gap:6px;padding:10px 14px!important;overflow:auto;max-height:48dvh!important}
+.ejecting #meetWrap>.between,.ejecting #meetChatPanel,.ejecting #voteBanner,.ejecting #meetHead small{display:none}
+.ejecting #meetWrap .meetBody{display:block}
+.ejecting #meetHead{padding-bottom:4px}
+.ejecting #meetTimerBox{padding:4px 8px}
+.ejecting #meetPlayers{gap:5px}
+.ejecting #meetWrap .meetCard{grid-template-columns:32px minmax(0,1fr) auto;padding:5px 9px;border-radius:14px}
+.ejecting #meetWrap .meetAva{width:30px;height:30px;border-radius:10px}
+.ejecting .meetCard.topPick{background:#ffedf5;border-color:#ff77ab}
+.ejecting .voteMeter{border:0;padding:0;gap:2px;grid-column:2/-1}
+.ejecting .voteTrack{height:4px}
+.ejecting .voteFill{animation:showVotes .9s cubic-bezier(.2,.75,.3,1);transform-origin:left}
+@keyframes showVotes{from{transform:scaleX(0)}}
+.voteNumber{color:#4b2c86;font-weight:900;font-size:14px}
+.ejecting .voterChips{margin-top:1px}
+.ejecting .ejectVerdict{animation:verdictIn .55s ease-out both}
+@keyframes verdictIn{from{opacity:0;transform:translateY(-20px) scale(.8)}}
+@media(max-width:800px){#meetWrap .meetBody{grid-template-columns:1fr}}
+@media(max-width:550px){#meetPlayers{grid-template-columns:1fr}#meetWrap .meetCard{padding:5px}.ejecting .ejectVerdict{padding:6px}.ejecting .ejectTitle{font-size:18px}}
+@media(prefers-reduced-motion:reduce){#roleStage:before,#roleStage *,#meetWrap *,.ejecting .ejectVerdict{animation:none!important;transition:none!important}}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -1194,7 +1248,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.8.0'
+const APP_VERSION='1.8.1'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -1541,16 +1595,50 @@ function cue(kind){
   })
  }catch{}
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!document.body.animate)return
- const count=opt.particles==='low'?5:opt.particles==='medium'?9:14
+ // Transient layers use only transforms and opacity. Cleanup also runs on cancellation.
+ const tier=opt.particles==='low'?0:opt.particles==='medium'?1:2
+ const fx=(style,frames,duration,delay=0)=>{
+  const el=document.createElement('i')
+  el.style.cssText='position:fixed;left:50%;top:48%;z-index:80;pointer-events:none;opacity:0;'+style
+  document.body.append(el)
+  const anim=el.animate(frames,{duration,delay,easing:'cubic-bezier(.15,.65,.32,1)'})
+  anim.onfinish=anim.oncancel=()=>el.remove()
+ }
+ const finale=['win','loss','reveal','eject'].includes(kind)
+ const warp=kind==='travel',scan=['hack','inspect'].includes(kind),shield=['shield','guard','blocked'].includes(kind)
+ const storm=['meeting','blackout','puff','loss'].includes(kind)
+ const hue=kind==='meeting'?'#ff5076':tint
+ const count=[8,18,32][tier]*(finale?2:1)
+ if(scan){
+  fx('left:0;top:0;width:100vw;height:2px;background:'+hue+';box-shadow:0 0 26px 6px '+hue,[{transform:'translateY(0)',opacity:.8},{transform:'translateY(100vh)',opacity:0}],920)
+ }
+ if(storm||finale||warp){
+  fx('inset:0;background:radial-gradient(ellipse,transparent 42%,'+hue+')',[{opacity:0},{opacity:.44,offset:.2},{opacity:0}],storm?980:750)
+ }
+ if(!storm||kind==='meeting'){
+  for(let j=0;j<(tier===0?1:warp?4:2);j++){
+   const ringFrames=[{transform:'scale(.12)',opacity:0},{opacity:.82,offset:.17},{transform:'scale('+(shield?1.6:3.4)+')',opacity:0}]
+   if(warp)ringFrames.reverse()
+   fx('margin:-21vmin;width:42vmin;height:42vmin;border:3px solid '+hue+';box-shadow:0 0 16px '+hue+',inset 0 0 18px '+hue+';border-radius:50%',ringFrames,780,j*115)
+  }
+ }
  for(let i=0;i<count;i++){
-  const a=i*tau/count,r=17+7*(i%3)
-  const star=document.createElement('i')
-  star.style.cssText='position:fixed;left:50%;top:49%;pointer-events:none;z-index:80;width:12px;height:12px;background:'+tint+';clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)'
-  document.body.append(star)
-  const frames=[{transform:'scale(.3)',opacity:0},{opacity:.95,offset:.32},{transform:'translate('+r*Math.sin(a)+'vmin,'+r*Math.cos(a)+'vmin) rotate(135deg) scale(1.6)',opacity:0}]
-  if(kind==='travel')frames.reverse()
-  const fx=star.animate(frames,{duration:470+i*17,easing:'ease-out'})
-  fx.onfinish=fx.oncancel=()=>star.remove()
+  const a=i*tau/count,r=20+(i*17%36),size=5+i%9
+  const tone=i%4===0?'#fff':kind==='win'?['#ff82ba','#7effea','#ffda68'][i%3]:hue
+  const base='background:'+tone+';width:'+size+'px;height:'+size+'px;'
+  if(kind==='win'||kind==='loss'){
+   fx(base+'top:-3%;left:'+(i*43%100)+'%;border-radius:2px;',[
+    {opacity:.98,transform:'translateY(0) rotate(0)'},{opacity:.85,offset:.67},
+    {opacity:0,transform:'translate('+(12*Math.sin(a))+'vw,114vh) rotate(610deg) rotateX(480deg)'}
+   ],1550+(i%7)*144,i%9*54)
+  }else{
+   const shard=warp||kind==='eject'||scan
+   const shape=shard?'height:4px;width:7vmin;border-radius:8px;box-shadow:0 0 10px '+tone:kind==='puff'?'border-radius:50%;':'clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)'
+   const ray='rotate('+a+'rad) translateX('
+   const frames=[{transform:ray+'6vmin) scale(.2)',opacity:0},{opacity:.96,offset:.28},{transform:ray+r+'vmin) scale('+(shard?1.5:1.9)+')',opacity:0}]
+   if(warp)frames.reverse()
+   fx(base+shape,frames,570+i%8*69,i%4*38)
+  }
  }
 }
 const paths={
@@ -2769,12 +2857,26 @@ function setupEjectionStage(vr){
  }
  if(vr?.ejected&&s.players?.[vr.ejected]){
   const target=puff(root,s.players[vr.ejected].look,true)
-  target.scale.setScalar(1.05)
+  target.scale.setScalar(.83)
+  const rim=new T.PointLight(0xffe4fc,22,9);rim.position.set(-1.4,2.8,3);root.add(rim)
   root.userData.puff=target
  }else{
   const gate=ring(root,'!#8ef7ff',0,0,-1.5,1.45,true)
   root.userData.gate=gate
  }
+ const tint=vr.ejected?(vr.wasImposter?'!#62ffda':'!#ff8ac1'):'!#92d3ff'
+ const tunnel=group(root,0,1.22,-2.4)
+ for(let j=0;j<6;j++){
+  const hoop=ring(tunnel,j%2?tint:'!#927cff',0,0,-j*2.75,2.4+j*.22)
+  hoop.scale.z=.46
+  for(let k=0;k<8;k++){
+   const a=k*tau/8+j*.23
+   mesh(tunnel,facet,k%2?tint:'!#fff7cf',Math.sin(a)*3.25,Math.cos(a)*3.25,-j*2.75,.07,.07,1.25)
+  }
+ }
+ batch(tunnel)
+ root.userData.tunnel=tunnel
+ root.userData.quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
  root.userData.started=performance.now()
 }
 const google='<svg viewBox="0 0 24 24"><path fill="#4285f4" d="M22.6 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.94a5.1 5.1 0 0 1-2.22 3.35v2.77h3.6c2.1-1.94 3.28-4.8 3.28-8.13z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.73C12 20 7.3 18.27 5.96 14.1H2.25v2.85A11 11 0 0 0 12 23z"/><path fill="#fbbc05" d="M5.96 14.1a6.67 6.67 0 0 1 0-4.2V7H2.25a11 11 0 0 0 0 10z"/><path fill="#ea4335" d="M12 5.35c1.62 0 3.08.56 4.22 1.65l3.18-3.19A11 11 0 0 0 2.25 7l3.71 2.9A6.4 6.4 0 0 1 12 5.35z"/></svg>'
@@ -3292,7 +3394,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 addEventListener('appinstalled',()=>{installEvent=null;if(modal==='settings')settings()})
 function info(){
  const ctl=isMobileUI()?'Use the left joystick to move and swipe the right side to look around. Tap glowing action buttons to interact.':'Move with WASD or Arrow keys. Drag to orbit, scroll to zoom. Press C to recenter, E to interact/ability, Q for Hacker scan, P for Portal, R to report, M for meeting, and F for fullscreen.'
- dialog('help','How to play','<div class="tile"><h3>Find the imposters</h3><p>Create a public or private room, browse Public Servers, or join friends with a 6-character code. Ready up, then the host starts. Imposters scale dynamically: 3–5 players (1 Imp), 6–7 players (2 Imp), 8–10 players (3 Imp).</p></div><p>'+ctl+'</p><p><b>Good Team (8-Role Pool)</b> win by removing all Imposters or finishing all <b>15 unique personal missions</b>. Special roles: <b>Doctor</b> shields neighbors, <b>Detective</b> inspects suspects, <b>Bodyguard</b> intercepts lethal hits, <b>Reviver</b> brings back one fallen friend, and <b>Hacker</b> clears lights-out &amp; scans rooms. Remaining players are <b>Citizens</b>.</p><p><b>Imposters</b> recognize their fellow teammates, cannot harm each other, can dim the lights, and win by parity/elimination or surviving <b>10 active minutes</b> (paused in meetings). A voted-out <b>Jester</b> wins solo immediately!</p><p>All map corridors are open from the start, and glowing blue portals connect rooms. Deliveries require pickup then carrying to the gold beacon room. Meetings run 12s Discussion, 30s Strict Voting, 1.5s Tallying, and 7.5s 3D Ejection Results.</p>')
+ dialog('help','How to play','<div class="tile"><h3>Find the imposters</h3><p>Create a public or private room, browse Public Servers, or join friends with a 6-character code. Ready up, then the host starts. Imposters scale dynamically: 3–5 players (1 Imp), 6–7 players (2 Imp), 8–10 players (3 Imp).</p></div><p>'+ctl+'</p><p><b>Good Team (8-Role Pool)</b> win by removing all Imposters or finishing all <b>15 unique personal missions</b>. Special roles: <b>Doctor</b> shields neighbors, <b>Detective</b> inspects suspects, <b>Bodyguard</b> intercepts lethal hits, <b>Reviver</b> brings back one fallen friend, and <b>Hacker</b> clears lights-out &amp; scans rooms. Remaining players are <b>Citizens</b>.</p><p><b>Imposters</b> recognize their fellow teammates, cannot harm each other, can dim the lights, and win by eliminating all other players or surviving <b>10 active minutes</b> (paused in meetings). A voted-out <b>Jester</b> wins solo immediately!</p><p>All map corridors are open from the start, and glowing blue portals connect rooms. Deliveries require pickup then carrying to the gold beacon room. Meetings run 12s Discussion, 30s Strict Voting, 1.5s Tallying, and 7.5s 3D Ejection Results.</p>')
 }
 function selectMap(){
  const edit=!!room
@@ -3373,7 +3475,12 @@ function meeting(){
    setupEjectionStage(vr)
    if(!verd){verd=document.createElement('div');verd.id='ejectVerdict';verd.className='ejectVerdict';overlayEl.prepend(verd)}
    const eName=vr.ejectedName||s.players[vr.ejected]?.name||'Someone'
-   verd.innerHTML=vr.ejected?('<div class="ejectTitle">PLAYER EJECTED</div><div class="ejectSub"><b>'+esc(eName)+'</b> '+(vr.wasImposter?'WAS an Imposter':'WAS NOT an Imposter')+'</div>'):('<div class="ejectTitle">NOBODY WAS EJECTED</div><div class="ejectSub">'+esc(vr.summary||'Voting concluded')+'</div>')
+   const tally=vr.counts?.[vr.ejected]||0
+   verd.setAttribute('role','status')
+   if(verd.dataset.round!==String(s.round)){
+    verd.dataset.round=String(s.round)
+    verd.innerHTML=vr.ejected?('<div class="ejectTitle">'+tally+(tally===1?' VOTE':' VOTES')+' · EJECTED</div><div class="ejectSub"><b>'+esc(eName)+'</b> '+(vr.wasImposter?'WAS an Imposter':'WAS NOT an Imposter')+'</div>'):('<div class="ejectTitle">NOBODY WAS EJECTED</div><div class="ejectSub">'+esc(vr.summary||'Voting concluded')+'</div>')
+   }
   }else if(verd)verd.remove()
  }
  if(phase==='results'&&vr&&lastResCue!==s.round+'|'+phase){
@@ -3384,6 +3491,7 @@ function meeting(){
  const viewKey=JSON.stringify([phase,voted,myVote,vr,us.map(v=>[v,s.players[v].dead,!!s.voted?.[v]]),(chatRows||[]).length])
  if(lastMeetView!==viewKey){
   lastMeetView=viewKey
+  if(phase==='results'&&$('meetWrap'))$('meetWrap').scrollTop=0
   const pill=$('mPhasePill')
   if(pill){pill.className='meetPhase phase-'+phase;pill.textContent=phaseLabels[phase]||phase}
   const ban=$('voteBanner')
@@ -3392,29 +3500,33 @@ function meeting(){
    else ban.hidden=true
   }
   const maxVotes=vr?Math.max(1,...Object.values(vr.counts||{}),1):1
-  const sorted=us.slice().sort((a,b)=>Number(s.players[a].dead)-Number(s.players[b].dead))
+  const results=phase==='results'&&!!vr
+  const sorted=results?us.filter(v=>!s.players[v].dead||vr.ejected===v).sort((a,b)=>(vr.counts?.[b]||0)-(vr.counts?.[a]||0)):
+   us.slice().sort((a,b)=>Number(s.players[a].dead)-Number(s.players[b].dead))
+  if(results&&pill)pill.textContent='Vote results · '+(vr.totalVotes||0)+' / '+sorted.length+' cast'
   const bySuspect={}
   if(phase==='results'&&vr?.votesByVoter){
    for(const [voter,target] of Object.entries(vr.votesByVoter)){(bySuspect[target]??=[]).push(voter)}
   }
   let cardsHtml=sorted.map(v=>{
    const q=s.players[v],dead=!!q.dead,hasVoted=!!s.voted?.[v],isMe=v===u,picked=myVote===v
-   const canVote=!p.dead&&phase==='voting'&&!voted&&!isMe&&!dead
+   const canVote=!p.dead&&phase==='voting'&&!voted&&!myVote&&!isMe&&!dead&&clock()<s.until
    const ava=renderPuffAvatar(q.look,dead)
    const vCount=phase==='results'&&vr?(vr.counts?.[v]||0):0
-   const badges=[
+   const ejected=results&&vr.ejected===v
+   const badges=results?((ejected?'<span class="meetBadge out">Ejected</span>':'')+(isMe?'<span class="meetBadge mine">You</span>':'')):[
     '<span class="meetBadge '+(dead?'out':'live')+'">'+(dead?'Eliminated':'Living')+'</span>',
     isMe?'<span class="meetBadge mine">You</span>':'',
     !dead&&hasVoted?'<span class="meetBadge voted">Voted ✓</span>':'',
     picked?'<span class="meetBadge mine">Your vote</span>':''
    ].filter(Boolean).join('')
-   const right=canVote?btn('vote:'+v,'Vote','check','primary'):(picked?'<small>Picked</small>':isMe&&phase==='voting'&&!dead?'<small>Cannot self-vote</small>':'')
+   const right=results?'<span class="voteNumber">'+vCount+(vCount===1?' vote':' votes')+'</span>':canVote?btn('vote:'+v,'Vote','check','primary'):(picked?'<small>Picked</small>':isMe&&phase==='voting'&&!dead?'<small>Cannot self-vote</small>':'')
    const chips=(bySuspect[v]||[]).map(vt=>{
     const vp=s.players[vt];if(!vp)return ''
     return '<span class="vChip">'+dot(colors[vp.look.color])+esc(vp.name)+'</span>'
    }).join('')
-   const meter=(phase==='results'&&vr&&!dead)?'<div class="voteMeter"><div class="between"><small>Votes received</small><b>'+vCount+'</b></div><div class="voteTrack"><div class="voteFill" style="width:'+Math.round(100*vCount/maxVotes)+'%"></div></div>'+(chips?'<div class="voterChips">'+chips+'</div>':'')+'</div>':''
-   return '<div class="meetCard '+(dead?'dead ':'')+(picked?'sel':'')+'"><img class="meetAva" alt="" src="'+ava+'"><div class="meetInfo"><div class="meetNameRow"><b>'+esc(q.name)+'</b>'+badges+'</div></div><div>'+right+'</div>'+meter+'</div>'
+   const meter=results?'<div class="voteMeter"><div class="voteTrack"><div class="voteFill" style="width:'+Math.round(100*vCount/maxVotes)+'%"></div></div>'+(chips?'<div class="voterChips">'+chips+'</div>':'')+'</div>':''
+   return '<div class="meetCard '+(ejected?'topPick ':dead?'dead ':'')+(picked?'sel':'')+'"><img class="meetAva" alt="" src="'+ava+'"><div class="meetInfo"><div class="meetNameRow"><b>'+esc(q.name)+'</b>'+badges+'</div></div><div>'+right+'</div>'+meter+'</div>'
   }).join('')
   if(phase==='results'&&vr?.didNotVote?.length){
    cardsHtml+='<div class="didNotVote"><b>Did Not Vote:</b>'+vr.didNotVote.map(vt=>{
@@ -3470,7 +3582,7 @@ function closeRoleReveal(){
  $('roleStage')?.remove()
 }
 function playRoleReveal(){
- if(!me||seenRole)return
+ if(!me?.role||seenRole)return
  seenRole=true
  const myRole=me.role||'Citizen'
  const until=s?.revealUntil||(clock()+REVEAL_MS)
@@ -3485,38 +3597,36 @@ function playRoleReveal(){
  const targetIdx=Math.max(0,rOrder.indexOf(myRole))
  const meta=roleMeta[myRole]||roleMeta.Citizen
  const alliesHtml=myRole==='Imposter'?(me.allies?.length?('<div class="roleAllyRow"><b>Fellow Imposters:</b>'+me.allies.map(a=>{const ap=s.players?.[a];return ap?'<span class="roleAllyChip">'+dot(colors[ap.look.color])+esc(ap.name)+'</span>':''}).join('')+'</div>'):'<small>You are the sole Imposter this match</small>'):''
- stage.innerHTML='<div class="roleWrap"><div class="roleKicker" id="roleKicker">MATCH INITIALIZING</div><div class="roleHeadline" id="roleTitle">Shuffling 8 Fates…</div><div class="roleScene" id="roleScene"><div class="roleOrbit" id="roleOrbit">'+rOrder.map((r,idx)=>{
-  const rm=roleMeta[r];return '<div class="orbitCard" style="--rc:'+rm.color+';transform:rotateY('+(idx*45)+'deg) translateZ(215px)">'+icon(rm.icon)+'<b>'+r+'</b><small>'+rm.team+'</small></div>'
- }).join('')+'</div><div class="heroFlip" id="heroFlip" hidden><div class="heroFace heroBack"><span class="qMark">?</span><small>CLASSIFIED ROLE</small></div><div class="heroFace heroFront" style="--rc:'+meta.color+'">'+icon(meta.icon)+'<div class="roleHeadline" style="color:'+meta.color+'">'+esc(myRole)+'</div><span class="heroTeam">'+esc(meta.team)+'</span></div></div></div><div class="roleIntelCard" id="roleIntel" hidden><p style="margin:0;color:#fff">'+esc(tips[myRole]||'')+'</p>'+alliesHtml+'</div><div class="roleCountPill" id="roleCount">Starting in '+Math.max(1,Math.ceil((until-clock())/1000))+'s</div></div>'
+ stage.innerHTML='<div class="roleWrap"><div class="roleKicker" id="roleKicker">PUFFY PANIC</div><div class="roleHeadline" id="roleTitle" aria-live="polite">Drawing your role</div><div class="roleScene" id="roleScene"><div class="roleWheel" aria-hidden="true" id="roleOrbit">'+rOrder.map((r,idx)=>{
+  const rm=roleMeta[r]
+  return '<div class="wedge" style="--rc:'+rm.color+';--a:'+(idx*45)+'deg"><span>'+icon(rm.icon)+'<b>'+r+'</b></span></div>'
+ }).join('')+'</div><div class="drawPin"></div><div class="drawHub">?</div><div class="heroFlip" id="heroFlip" hidden><div class="heroFace heroBack"><span class="qMark">?</span><small>CLASSIFIED ROLE</small></div><div class="heroFace heroFront" style="--rc:'+meta.color+'">'+icon(meta.icon)+'<div class="roleHeadline" style="color:'+meta.color+'">'+esc(myRole)+'</div><span class="heroTeam">'+esc(meta.team)+'</span></div></div></div><div class="roleIntelCard" id="roleIntel" hidden><p style="margin:0;color:#fff">'+esc(tips[myRole]||'')+'</p>'+alliesHtml+'</div><div class="roleCountPill" id="roleCount">Starting in '+Math.max(1,Math.ceil((until-clock())/1000))+'s</div></div>'
  document.body.append(stage)
- let phaseStep=-1
+ const wheel=$('roleOrbit'),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const turn=1080+targetIdx*45
+ let lastTick=-1,revealed=false
  const tick=()=>{
   if(screen!=='play'||!stage.isConnected){closeRoleReveal();return}
-  const nowC=clock(),el=Math.max(0,nowC-startAt),rem=until-nowC
-  const cnt=$('roleCount');if(cnt)cnt.textContent=rem>0?'Play starts in '+Math.max(1,Math.ceil(rem/1000))+'s':'GO!'
+  const nowC=clock(),elapsed=Math.max(0,nowC-startAt),rem=until-nowC
   if(rem<=0){closeRoleReveal();cue('unlock');return}
-  if(el<1600&&phaseStep!==0){
-   phaseStep=0
-   if($('roleOrbit'))$('roleOrbit').style.transform='rotateY(-180deg)'
-  }else if(el>=1600&&el<4600&&phaseStep!==1){
-   phaseStep=1
-   if($('roleKicker'))$('roleKicker').textContent='SELECTING YOUR ROLE'
-   if($('roleTitle'))$('roleTitle').textContent='Scanning Manifest…'
-   if($('roleOrbit'))$('roleOrbit').style.transform='rotateY(-'+(720+targetIdx*45)+'deg)'
-  }else if(el>=4600&&el<6700&&phaseStep!==2){
-   phaseStep=2
-   if($('roleOrbit'))$('roleOrbit').hidden=true
-   if($('heroFlip')){$('heroFlip').hidden=false;requestAnimationFrame(()=>$('heroFlip')?.classList.add('flipped'))}
-   if($('roleKicker'))$('roleKicker').textContent='IDENTITY CONFIRMED'
-   if($('roleTitle'))$('roleTitle').textContent='You are the '+myRole
-   cue('reveal')
-  }else if(el>=6700&&phaseStep!==3){
-   phaseStep=3
-   if($('roleOrbit'))$('roleOrbit').hidden=true
-   if($('heroFlip')){$('heroFlip').hidden=false;$('heroFlip').classList.add('flipped')}
-   if($('roleKicker'))$('roleKicker').textContent=meta.team.toUpperCase()
-   if($('roleTitle'))$('roleTitle').textContent='You are the '+myRole
-   if($('roleIntel'))$('roleIntel').hidden=false
+  $('roleCount').textContent='Play starts in '+Math.ceil(rem/1000)+'s'
+  const t=quiet?1:Math.min(1,elapsed/4150)
+  const angle=-turn*(1-(1-t)**2.65)
+  if(!revealed){
+   wheel.style.transform='rotate('+angle+'deg)'
+   wheel.style.setProperty('--spin',angle+'deg')
+   const segment=Math.round(-angle/45)
+   if(!quiet&&segment!==lastTick){lastTick=segment;beep(320+(segment%8)*36)}
+   if(quiet||elapsed>=4650){
+    revealed=true;stage.classList.add('confirmed');wheel.hidden=true
+    const flip=$('heroFlip')
+    flip.hidden=false
+    requestAnimationFrame(()=>{if(stage.isConnected)flip.classList.add('flipped')})
+    $('roleKicker').textContent=meta.team.toUpperCase()
+    $('roleTitle').textContent='You are the '+myRole
+    $('roleIntel').hidden=false
+    cue('reveal')
+   }
   }
   roleTimer=requestAnimationFrame(tick)
  }
@@ -4232,12 +4342,17 @@ function frame(t){
   if(s?.meetPhase==='results'&&ejectRig){
    const el=(t-(ejectRig.userData.started||t))*.001
    const ep=ejectRig.userData.puff,eg=ejectRig.userData.gate
-   cam.position.set(0,46.4,6.4);cam.lookAt(0,46,0);cam.zoom=.92;cam.updateProjectionMatrix()
+   const {tunnel,quiet}=ejectRig.userData
+   const fly=quiet?0:Math.min(1,Math.max(0,(el-2.1)/4.7))
+   cam.position.set(0,46.64,6.4);cam.lookAt(0,46,0);cam.zoom=.92;cam.updateProjectionMatrix()
+   if(!quiet){tunnel.rotation.z=el*.45;tunnel.position.z=-2.4+(el*2.4)%2.75}
    if(ep){
-    ep.position.set(-4.1+el*1.55,.25+.4*Math.sin(el*1.8),-el*.35)
-    ep.rotation.z-=dt*2.8;ep.rotation.y+=dt*2.2
-    animatePuff(ep,'fall',t,dt)
-   }else if(eg){
+    const approach=quiet?1:Math.min(1,el/1.35)
+    ep.position.set(-5*(1-approach)**3+Math.sin(fly*tau)*1.1,.32+(quiet?0:.17*Math.sin(el*2))+fly*1.9,-fly*fly*15)
+    ep.rotation.z=quiet?0:.13*Math.sin(el*3)+fly*fly*tau
+    ep.rotation.y=quiet?0:fly*tau*1.5
+    animatePuff(ep,quiet?'idle':'fall',t,dt)
+   }else if(eg&&!quiet){
     eg.rotation.y+=dt*1.9;eg.rotation.x=.4*Math.sin(el)
    }
   }else{
@@ -4364,6 +4479,7 @@ function watch(id){
    if(screen==='play'&&me&&d.hackScan?.at&&d.hackScan.at!==me.hackScan?.at){cue('hack');toast('Hack complete · Zone scan ready')}
    if(screen==='play'&&me&&Object.keys(d.clues||{}).length>Object.keys(me.clues||{}).length){cue('inspect');toast('New investigation clue logged')}
    me={...d,done:Array.isArray(d.done)?d.done:d.done?Object.values(d.done):[]}
+   if(screen==='play'&&s?.revealUntil>clock())playRoleReveal()
   },e=>{if(!leaving)rtdbDiag('onValue',path+'/secrets/'+uid,e,'watch')}))
   stopRoom.push(onValue(rtQuery(ref(rt,path+'/chat'),orderByChild('ts'),limitToLast(36)),snap=>{
    if(room!==id)return
@@ -4725,7 +4841,14 @@ async function act(id){
    return
   }
   case 'replay':if(!task||task.submitting)return;return mission(task.i)
-  case 'vote':return api('vote',{target:x})
+  case 'vote':{
+   const uid=user?.uid
+   if(!uid||!x||x===uid||!s?.players?.[x]||s.players[x].dead||s.players[uid]?.dead||s.voted?.[uid]||me?.lastVote||s.meetPhase!=='voting'||clock()>=s.until)return
+   const active=room,epoch=s.round
+   await api('vote',{target:x})
+   if(room===active&&s?.round===epoch&&s?.meetPhase==='voting'&&me){me.lastVote=x;meeting();cue('vote')}
+   return
+  }
   case 'alarm':case 'report':case 'dark':case 'kill':case 'protect':case 'revive':case 'inspect':case 'guard':case 'hack':{
    const out=await api(op,{target:x})
    if(out.role&&screen==='play')me=out
@@ -5235,7 +5358,7 @@ async function rtdbVictory(id,st){
     rtdbAlive(s).sort().join(',')!==alive.slice().sort().join(','))return false
  const bad=alive.filter(v=>secs[v].role==='Imposter'),nonBad=alive.filter(v=>secs[v].role!=='Imposter')
  if(!bad.length){return rtdbFinishMatch(id,st,'Crew','All Imposters removed')}
- if(!nonBad.length||(bad.length>=2&&bad.length>=nonBad.length)){return rtdbFinishMatch(id,st,'Imposter',bad.length>=2?'Imposters hold the majority':'Last player standing')}
+ if(!nonBad.length){return rtdbFinishMatch(id,st,'Imposter',bad.length>=2?'Only Imposters remain':'Last player standing')}
  const crew=alive.filter(v=>rtdbCrew(secs[v].role))
  let remaining=0
  for(const v of crew){

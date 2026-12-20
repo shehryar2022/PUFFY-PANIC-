@@ -1,3 +1,9 @@
+# Puffy Panic 1.8.1
+
+The eight-sector wheel follows the assigned role during the existing ten-second reveal. The meeting tally includes the ejected player, vote counts, voter chips, missed votes and an Imposter verdict. Only the last Imposter's removal grants a role-based crew win. Equal team sizes no longer end a match. The optional Jester, mission wins and timeout rules still apply.
+
+The ejection tunnel, particle bursts, portal trails, role scans and result effects follow quality and reduced-motion settings. Run npm run build for all 23 checks.
+
 # Puffy Panic 1.8.0 review
 
 Start a fresh room with matching client versions. Each player gets all 15 stations once per map. Players share stations with individual credit and different starting points in their lists. Imposters and Jesters receive fake tasks. Existing map routes stay open as in 1.7. The art pass adds vaulted portals, floor inlays, faceted sculptures and wall reliefs without changing walkable routes.

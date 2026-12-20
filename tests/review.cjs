@@ -256,7 +256,9 @@ test('victory conditions handle multi-imposter parity, one-of-two removal, Jeste
   {living:'i',  roles:{i:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:'Imposter'},
   {living:'ab', roles:{i:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:'Crew'},
   {living:'xab',roles:{i:'Imposter',x:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:null}, // 1 of 2 imposters remains -> continues
-  {living:'xyab',roles:{x:'Imposter',y:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:'Imposter'}, // 2 imposters vs 2 non-imposters -> Imposter majority
+  {living:'xyab',roles:{x:'Imposter',y:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:null}, // Crew can still recover after a wrong vote
+  {living:'xya',roles:{x:'Imposter',y:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:null},
+  {living:'xy',roles:{x:'Imposter',y:'Imposter',a:'Citizen',b:'Doctor'},done:{},jesterEjected:'',exp:'Imposter'},
   {living:'ijab',roles:{i:'Imposter',j:'Jester',a:'Citizen',b:'Doctor'},done:{a:[0,1,2,3],b:[4,5,6,7]},jesterEjected:'j',exp:'Jester'}, // Jester ejected wins immediately
  ]
  for(const tc of cases){
@@ -652,7 +654,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.8.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.8.1 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -835,7 +837,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.8.0')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.8.1')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1063,4 +1065,58 @@ test('HUD and portal arrival labels use zone IDs including hubs and unnumbered p
   for(const pad of map[6].pads)assert(c.zoneLabel(m,pad.id).endsWith(pad.name))
  }
  assert(!section('function dashboardSidebar','function dashboardMobileNav').match(/How to Play|Settings|Sign Out/))
+})
+
+test('role wheel lands on every assigned role and reveals once per match',()=>{
+ for(const [index,role] of ['Imposter','Doctor','Detective','Bodyguard','Reviver','Hacker','Jester','Citizen'].entries()){
+  const nodes={},events=[]
+  let t=4200,next
+  const el=()=>({style:{setProperty(k,v){this[k]=v}},classList:{add(){}},remove(){},isConnected:true})
+  const ctx={s:{started:100,revealUntil:10100},me:{role},screen:'play',clock:()=>t,
+   $:id=>nodes[id]??=el(),document:{createElement:el,body:{append:()=>events.push('stage')}},
+   icon:()=>'',esc:s=>s,matchMedia:()=>({matches:false}),beep(){},cue:v=>events.push(v),
+   requestAnimationFrame:f=>{next=f;return 1},cancelAnimationFrame(){}}
+  vm.runInNewContext(section('const tips=','async function play('),ctx)
+  ctx.playRoleReveal();ctx.playRoleReveal()
+  t=4400;next()
+  assert.equal(parseFloat(nodes.roleOrbit.style['--spin'])%360||0,-index*45||0)
+  t=5000;next()
+  assert.equal(nodes.roleTitle.textContent,'You are the '+role)
+  assert.deepEqual(events,['stage','reveal'])
+ }
+})
+
+test('RTDB meeting displays full counts before resuming after a wrong vote or ending on the final Imposter',async()=>{
+ for(const target of ['cit','imp']){
+  const players={host:{name:'Host'},cit:{name:'Crew'},imp:{name:'Spy'}}
+  const live={host:'host',map:0,phase:'meeting',meetPhase:'processing',round:1,until:0,players,progress:0,total:30}
+  const votes={host:target,cit:'imp',imp:'cit'}
+  const db={live,votes,secrets:{host:{role:'Doctor',missions:[0]},cit:{role:'Citizen',missions:[0]},imp:{role:'Imposter'}}}
+  let time=100,winner=''
+  const ctx={s:live,room:'t',user:{uid:'host'},rt:{},rtdbHostBusy:false,clock:()=>time,ref:(_,p)=>p,
+   rtdbFinishMatch:async(_,st,w)=>{winner=w;return true},
+   get:async path=>{
+    const value=path.split('/').slice(2).reduce((o,k)=>o?.[k],db)
+    return {val:()=>structuredClone(value),exists:()=>!!value,forEach:fn=>Object.keys(value||{}).forEach(key=>fn({key}))}
+   },
+   update:async(path,patch)=>{
+    for(const [k,val] of Object.entries(patch)){
+     const parts=(path+'/'+k).split('/').slice(2),last=parts.pop()
+     parts.reduce((o,key)=>o[key]??={},db)[last]=val
+    }
+   }}
+  vm.runInNewContext(section('const MATCH_DURATION_MS=','function makeMap(')+section('const rtdbCrew=','const rtdbClean=')+section('const rtdbRoster=','function firebaseAuthErrorMessage')+section('function rtdbSpawn','const rtdbFinishingRooms')+section('async function rtdbVictory','async function recordResult')+section('async function commitMeeting','const eventExpired'),ctx)
+  await ctx.advanceRtdbMeetingPhase('t')
+  assert.equal(live.meetPhase,'results')
+  assert.equal(live.voteResult.ejected,target)
+  assert.equal(live.voteResult.counts[target],2)
+  assert.equal(live.voteResult.wasImposter,target==='imp')
+  assert.equal(live.voteResult.totalVotes,3)
+  time=live.until+1
+  await ctx.advanceRtdbMeetingPhase('t')
+  assert.equal(winner,target==='imp'?'Crew':'')
+  assert.equal(live.phase,'play')
+  assert.equal(live.round,2)
+  assert.equal(players[target].dead,true)
+ }
 })
