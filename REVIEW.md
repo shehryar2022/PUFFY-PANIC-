@@ -1,3 +1,13 @@
+# Puffy Panic 1.8.0 review
+
+Start a fresh room with matching client versions. Each player gets all 15 stations once per map. Players share stations with individual credit and different starting points in their lists. Imposters and Jesters receive fake tasks. Existing map routes stay open as in 1.7. The art pass adds vaulted portals, floor inlays, faceted sculptures and wall reliefs without changing walkable routes.
+
+The host rechecks the live roster after a kill, including when the host is a ghost. The result transaction checks round, phase, progress and survivors. Task submissions wait for the minimum time and preserve cargo through unrelated missions.
+
+Deploy the RTDB rules before releasing the app. The team counter accepts integers up to 150 and a perfect crew win grants 135 XP. Station IDs through 39 remain valid for older clients. No Firestore migration is required.
+
+Run npm run build for 20 checks including reachable stations, private match finish and reward retries. The Firebase fixtures use simulated operations. They cannot certify production permissions. Run a mixed Google and guest private match and verify the result and rank after reload before promoting.
+
 # Puffy Panic 1.5.0 review
 
 Four rooms open at launch. Every two missions completed by living crew open two more rooms on all five maps. The gates use the existing cumulative progress counter and stay open through votes, deaths and revives. Fake tasks and ghost tasks do not open doors. Every role uses the same adjacent portals. Even one remaining crew member has enough accessible missions to open the whole map.

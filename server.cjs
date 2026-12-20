@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.7.0',latestVersion:'1.7.0',minSupportedVersion:'1.7.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.8.0',latestVersion:'1.8.0',minSupportedVersion:'1.8.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -146,7 +146,7 @@ const html=fs.readFileSync(__dirname+'/index.html')
 const worker=fs.existsSync(__dirname+'/sw.js')?fs.readFileSync(__dirname+'/sw.js'):Buffer.from(html.toString().split('id="worker">')[1]?.split('</script>')[0]||'')
 const MATCH_DURATION_MS=600000,REVEAL_MS=10000
 const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
-const MISSIONS_PER_PLAYER=4,MAX_PLAYERS=10,MIN_PLAYERS=3,portalCooldown=4000,hubId=0
+const MISSIONS_PER_PLAYER=15,MAX_PLAYERS=10,MIN_PLAYERS=3,portalCooldown=4000,hubId=0
 const imposterCount=n=>n>=8?3:n>=6?2:1
 function dealRoles(n,jesterEnabled,randFn){
  const impN=imposterCount(n),roles=Array.from({length:impN},()=>'Imposter')
@@ -298,46 +298,21 @@ const maps=[
   ],
   links:{0:[1,4,8,12],1:[0,2,3],2:[1,5],3:[1,4],4:[0,3,9],5:[2,6],6:[5,7],7:[6,8],8:[0,7,11],9:[4,10],10:[9,12],11:[8,12],12:[0,10,11]},
   spots:[
-   ['Reactor',-11.2,-15.5,'Reboot Reactor Core',0,-1,1,'Stabilize the fusion core sequence and lock pressure rings'],
-   ['Reactor',-3.4,-19.8,'Deliver Fuel Cell',3,9,1,'Encode fuel canister here, then carry it to Medical'],
-   ['Thrusters',-23.4,-15.2,'Calibrate Thruster Nozzles',1,-1,2,'Match exhaust pressure across 4 gauges and hold steady'],
-   ['Thrusters',-16.5,-19.8,'Purge Ion Exhaust',5,-1,2,'Clear plasma build-up nodes in sequence before ignition'],
-   ['Botany Lab',2.5,-19.8,'Sample Oxygen Spores',4,-1,3,'Match botanical DNA pairs and enter strain code'],
-   ['Botany Lab',11.4,-15.5,'Rewire Grow Lamps',2,-1,3,'Route UV spectrum wires and toggle power relays'],
-   ['Oxygen Control',23.2,-19.2,'Balance O2 Mix',1,-1,4,'Set scrubber mix dials and hold master valve open'],
-   ['Oxygen Control',22.8,-13.8,'Deliver O2 Filter',3,11,4,'Pack clean filter here, then transport it to Cargo Bay'],
-   ['Observatory',-23.5,-10.2,'Align Deep-Space Lens',0,-1,5,'Record star bearing sequence and lock gyroscope'],
-   ['Observatory',-16.4,-10.4,'Decode Star Chart',4,-1,5,'Pair nebula glyphs and confirm sector coordinates'],
-   ['Comms',-23.4,.5,'Route Subspace Relay',2,-1,6,'Wire signal channels and balance comms matrix'],
-   ['Comms',-22.8,4.6,'Scrub Beacon Static',5,-1,6,'Tap distorted frequencies cleanly and flush transceiver'],
-   ['Electrical',-23.4,9.2,'Rebalance Bus Grid',2,-1,7,'Patch color conduits and flip grid breaker relays'],
-   ['Electrical',-16.4,13.2,'Deliver Power Fuse',3,0,7,'Charge reserve fuse here, then bring it to Reactor'],
-   ['Security',-23.2,17.2,'Decrypt Camera Logs',4,-1,8,'Match encrypted frames and verify security token'],
-   ['Security',-21.5,19.8,'Verify Hull Sensors',0,-1,8,'Confirm perimeter scan pattern and arm bulkhead lock'],
-   ['Medical',23.4,-8.2,'Synthesize Antidote',1,-1,9,'Dial centrifuge settings and stabilize vial temperature'],
-   ['Solar Array',23.4,4.8,'Purge Solar Dust',5,-1,10,'Clear charged panels rapidly and vent collector array'],
-   ['Cargo Bay',-.8,19.6,'Manifest Cargo Crates',4,-1,11,'Match freight seals and confirm manifest cipher'],
-   ['Airlock & Docking',22.5,19.2,'Seal Outer Clamps',1,-1,12,'Tune hydraulic clamp gauges and hold pressure seal'],
-   ['Reactor',-11.2,-20.2,'Harmonic Plasma Sync',6,-1,1,'Align three harmonic reactor waves inside green bands'],
-   ['Thrusters',-23.8,-20.4,'Route Coolant Pipes',7,-1,2,'Rotate coolant manifold tiles into an unbroken loop'],
-   ['Botany Lab',9.6,-20.4,'Synchronize Hydro Mist',6,-1,3,'Lock spore chamber frequencies across three channels'],
-   ['Oxygen Control',16.2,-20.4,'Connect O2 Ductwork',7,-1,4,'Rotate oxygen conduit joints from scrubber to deck'],
-   ['Observatory',-17.8,-3.8,'Sweep Pulsar Band',6,-1,5,'Lock telescope receivers onto three pulsar windows'],
-   ['Comms',-15.8,-.2,'Patch Orbital Uplink',7,-1,6,'Rotate microwave waveguide joints to antenna dish'],
-   ['Electrical',-18.8,8.8,'Sync Auxiliary Inverter',6,-1,7,'Match phase-lock frequencies across backup inverters'],
-   ['Security',-13.8,19.8,'Lock Vault Override',7,-1,8,'Align armored power bus conduits to security mainframe'],
-   ['Medical',15.8,-1.2,'Sync Biometric Scanner',6,-1,9,'Align pulse wave monitors to clear quarantine check'],
-   ['Medical',23.4,0.2,'Deliver Med Kit',3,22,9,'Seal med pack here, then carry it to Botany Lab'],
-   ['Solar Array',15.8,10.8,'Route Photovoltaic Bus',7,-1,10,'Connect solar collector lines into main station grid'],
-   ['Solar Array',23.4,11.0,'Balance Wing Panels',1,-1,10,'Adjust solar azimuth dials and lock tracking brakes'],
-   ['Cargo Bay',-9.8,19.8,'Verify Manifest Beacon',0,-1,11,'Enter freight docking sequence and unlock hoist'],
-   ['Cargo Bay',1.8,15.2,'Stack Zero-G Crates',5,-1,11,'Tap drifting magnetic latches before cargo drifts'],
-   ['Airlock & Docking',10.6,15.2,'Pressurize Docking Ring',6,-1,12,'Synchronize outer seal pressure gauges cleanly'],
-   ['Airlock & Docking',10.6,20.2,'Wire Airlock Interlock',2,-1,12,'Connect hatch interlock wires and arm docking relays'],
-   ['North Concourse',-.2,-8.2,'Route Spine Power',7,-1,100,'Rotate concourse conduit joints between core wings'],
-   ['South Concourse',8.2,8.2,'Clean Corridor Filters',5,-1,101,'Purge dust vents rapidly along south deck spine'],
-   ['West Spine',-8.2,1.2,'Calibrate Bulkhead Valves',1,-1,102,'Balance spine airlock dials and hold bulkhead lock'],
-   ['East Spine',7.6,1.2,'Deliver Telemetry Core',3,24,103,'Pull telemetry chip here, carry it to Observatory']
+   ["Reactor", -11.2, -15.5, "Reboot Reactor Core", 0, -1, 1, "Stabilize the fusion core sequence and lock pressure rings"],
+   ["Oxygen Control", 23.2, -19.2, "Balance O2 Mix", 1, -1, 4, "Set scrubber mix dials and hold master valve open"],
+   ["Electrical", -23.4, 9.2, "Rebalance Bus Grid", 2, -1, 7, "Patch color conduits and flip grid breaker relays"],
+   ["Reactor", -3.4, -19.8, "Deliver Fuel Cell", 3, 11, 1, "Seal the shipment and carry it to Medical"],
+   ["Botany Lab", 2.5, -19.8, "Sample Oxygen Spores", 4, -1, 3, "Match botanical DNA pairs and enter strain code"],
+   ["Solar Array", 23.4, 4.8, "Purge Solar Dust", 5, -1, 10, "Clear charged panels rapidly and vent collector array"],
+   ["Observatory", -17.8, -3.8, "Sweep Pulsar Band", 6, -1, 5, "Lock telescope receivers onto three pulsar windows"],
+   ["Thrusters", -23.8, -20.4, "Route Coolant Pipes", 7, -1, 2, "Rotate coolant manifold tiles into an unbroken loop"],
+   ["Cargo Bay", -0.8, 19.6, "Manifest Cargo Crates", 8, -1, 11, "Manifest Cargo Crates in Cargo Bay"],
+   ["Observatory", -23.5, -10.2, "Align Deep-Space Lens", 9, -1, 5, "Align Deep-Space Lens in Observatory"],
+   ["Security", -23.2, 17.2, "Decrypt Camera Logs", 10, -1, 8, "Decrypt Camera Logs in Security"],
+   ["Medical", 23.4, -8.2, "Synthesize Antidote", 11, -1, 9, "Synthesize Antidote in Medical"],
+   ["Airlock & Docking", 22.5, 19.2, "Seal Outer Clamps", 12, -1, 12, "Seal Outer Clamps in Airlock & Docking"],
+   ["Comms", -23.4, 0.5, "Route Subspace Relay", 13, -1, 6, "Route Subspace Relay in Comms"],
+   ["Cargo Bay", 1.8, 15.2, "Stack Zero-G Crates", 14, -1, 11, "Stack Zero-G Crates in Cargo Bay"]
   ]
  }),
 
@@ -398,46 +373,21 @@ const maps=[
   ],
   links:{0:[2,4,7,11],1:[0,2,4],2:[0,1,3],3:[2,6],4:[1,5,9],5:[0,4],6:[3,7],7:[0,6,12],8:[9,10],9:[4,8,10],10:[8,9,11],11:[0,10,12],12:[7,11]},
   spots:[
-   ['Kitchen',-21.6,-18.2,'Brew Midnight Potion',1,-1,1,'Adjust cauldron dials to target runes and hold boil'],
-   ['Kitchen',-11.2,-23.6,'Deliver Silver Chalice',3,2,1,'Polish chalice here, then set it in Dining Hall'],
-   ['Dining Hall',-4.8,-17.8,'Align Haunted Candlesticks',0,-1,2,'Watch candle flicker order and light them back'],
-   ['Dining Hall',5.2,-23.2,'Arrange Banquet Seals',4,-1,2,'Match family crest pairs and confirm seating key'],
-   ['Chapel',21.4,-17.8,'Tune Organ Pipes',1,-1,3,'Calibrate 4 organ stops and hold harmonic chord'],
-   ['Chapel',21.2,-23.4,'Banish Whispering Mist',5,-1,3,'Tap cursed wisps rapidly and ring sanctuary bell'],
-   ['Library',-22.2,-12.5,'Sort Forbidden Tomes',4,-1,4,'Match arcane book spines and unlock index'],
-   ['Library',-16.2,-3.6,'Deliver Dusty Grimoire',3,11,4,'Collect ancient tome here, then hide it in the Crypt'],
-   ['Parlor',-12.2,-3.2,'Wind Grandfather Clock',0,-1,5,'Repeat pendulum chime sequence and lock gears'],
-   ['Gallery',21.8,-11.5,'Restore Painted Frames',2,-1,6,'Wire hidden sconces and light gallery switches'],
-   ['Gallery',21.4,-1.2,'Verify Velvet Seal',4,-1,6,'Match velvet portraits and enter curator cipher'],
-   ['Portrait Hall',21.6,6.4,'Calm Moving Eyes',5,-1,7,'Tap glowing eyes before they close and seal frame'],
-   ['Portrait Hall',21.4,12.5,'Route Chandelier Chain',2,-1,7,'Connect brass chains and balance candle relay'],
-   ['Attic Stairs',-11.8,13.5,'Pry Open Cedar Trunk',1,-1,8,'Set 4 brass tumblers and pull trunk latch'],
-   ['Secret Passage',-21,11.4,'Decode Shadow Runes',0,-1,9,'Trace stone rune sequence along hidden tunnel'],
-   ['Basement',-21.5,19.2,'Light Furnace Pilot',5,-1,10,'Purge ash embers quickly and ignite boiler'],
-   ['Basement',-7.8,23.4,'Deliver Boiler Key',3,1,10,'Forge iron key here, then carry it to Kitchen'],
-   ['Crypt',-.8,23.2,'Unlock Marble Tomb',2,-1,11,'Route sarcophagus runes and toggle lock plates'],
-   ['Study & Manor',14.5,23.4,'Inspect Occult Ledger',4,-1,12,'Match inked sigils and record witness note'],
-   ['Study & Manor',21.4,17.8,'Seal Attic Vent',1,-1,12,'Dial brass damper vents and hold vacuum lock'],
-   ['Kitchen',-18.8,-24.4,'Channel Hearth Chimney',7,-1,1,'Rotate iron flue dampers into an unbroken draft'],
-   ['Dining Hall',-2.2,-24.4,'Sync Crystal Chimes',6,-1,2,'Match three spectral glass tones inside target bands'],
-   ['Chapel',12.8,-20.8,'Channel Bell Rope',7,-1,3,'Align stone belfry conduits from altar to spire'],
-   ['Chapel',10.2,-17.2,'Transcribe Choir Hymn',0,-1,3,'Repeat bell chord order and latch oak pew lock'],
-   ['Library',-22.4,-4.8,'Align Brass Astrolabe',6,-1,4,'Synchronize three celestial brass rings in rhythm'],
-   ['Parlor',-10.8,-5.4,'Connect Bell-Pull Wires',7,-1,5,'Route servant call conduits behind parlor wainscoting'],
-   ['Gallery',15.6,-8.8,'Sync Spectral Lantern',6,-1,6,'Tune three stained-glass prism bands to clear fog'],
-   ['Portrait Hall',15.6,5.2,'Patch Frame Hinges',7,-1,7,'Rotate gilded frame locks to silence creaking canvas'],
-   ['Attic Stairs',-11.2,8.4,'Dust Cobweb Rafters',5,-1,8,'Clear spectral silk clusters cleanly along stairwell'],
-   ['Secret Passage',-22.2,2.8,'Slide Bookcase Latch',6,-1,9,'Align three counterweight frequencies inside hidden wall'],
-   ['Basement',-15.4,23.8,'Deliver Coal Bucket',3,25,10,'Load enchanted embers here, deliver to Parlor'],
-   ['Crypt',7.2,16.8,'Seal Catacomb Niche',6,-1,11,'Match three echoing crypt chimes to seal tomb'],
-   ['Crypt',8.8,23.4,'Trace Bone Sigils',4,-1,11,'Match carved crest pairs and seal iron gate'],
-   ['Study & Manor',12.8,16.8,'Route Inked Cipher',7,-1,12,'Rotate brass desk gears into an unbroken seal'],
-   ['North Foyer',7.2,-9.2,'Polish Foyer Mirror',5,-1,100,'Clear ghostly handprints swiftly across foyer glass'],
-   ['West Hallway',-13.8,4.8,'Balance Sconce Flame',1,-1,101,'Dial gas sconce valves and hold steady candlelight'],
-   ['East Hallway',8.6,-4.2,'Wire Bellboard Relay',2,-1,102,'Patch butler bell wires and toggle hallway switches'],
-   ['South Gallery',4.2,8.8,'Deliver Wax Letter',3,18,103,'Stamp wax letter here, carry it to Study & Manor'],
-   ['South-East Hall',8.8,10.2,'Sync Manor Pendulum',6,-1,104,'Match corridor chime waves inside three target rings'],
-   ['West Foyer',-12.2,-12.2,'Reset Coat Rack Ward',0,-1,105,'Repeat guardian rune sequence near foyer door']
+   ["Dining Hall", -4.8, -17.8, "Align Haunted Candlesticks", 0, -1, 2, "Watch candle flicker order and light them back"],
+   ["Kitchen", -21.6, -18.2, "Brew Midnight Potion", 1, -1, 1, "Adjust cauldron dials to target runes and hold boil"],
+   ["Gallery", 21.8, -11.5, "Restore Painted Frames", 2, -1, 6, "Wire hidden sconces and light gallery switches"],
+   ["Library", -16.2, -3.6, "Deliver Dusty Grimoire", 3, 0, 4, "Seal the shipment and carry it to Dining Hall"],
+   ["Study & Manor", 14.5, 23.4, "Inspect Occult Ledger", 4, -1, 12, "Match inked sigils and record witness note"],
+   ["Basement", -21.5, 19.2, "Light Furnace Pilot", 5, -1, 10, "Purge ash embers quickly and ignite boiler"],
+   ["Secret Passage", -22.2, 2.8, "Slide Bookcase Latch", 6, -1, 9, "Align three counterweight frequencies inside hidden wall"],
+   ["Chapel", 12.8, -20.8, "Channel Bell Rope", 7, -1, 3, "Align stone belfry conduits from altar to spire"],
+   ["Library", -22.2, -12.5, "Sort Forbidden Tomes", 8, -1, 4, "Sort Forbidden Tomes in Library"],
+   ["Parlor", -12.2, -3.2, "Wind Grandfather Clock", 9, -1, 5, "Wind Grandfather Clock in Parlor"],
+   ["Crypt", 8.8, 23.4, "Trace Bone Sigils", 10, -1, 11, "Trace Bone Sigils in Crypt"],
+   ["Attic Stairs", -11.8, 13.5, "Pry Open Cedar Trunk", 11, -1, 8, "Pry Open Cedar Trunk in Attic Stairs"],
+   ["Portrait Hall", 21.6, 6.4, "Calm Moving Eyes", 12, -1, 7, "Calm Moving Eyes in Portrait Hall"],
+   ["Crypt", -0.8, 23.2, "Unlock Marble Tomb", 13, -1, 11, "Unlock Marble Tomb in Crypt"],
+   ["Attic Stairs", -11.2, 8.4, "Dust Cobweb Rafters", 14, -1, 8, "Dust Cobweb Rafters in Attic Stairs"]
   ]
  }),
 
@@ -493,46 +443,21 @@ const maps=[
   ],
   links:{0:[2,3,6,7],1:[2,5,9],2:[0,1,3],3:[0,2,4],4:[3,8,12],5:[1,6,9],6:[0,5,10],7:[0,8,11],8:[4,7,12],9:[1,5,10],10:[6,9,11],11:[7,10,12],12:[4,8,11]},
   spots:[
-   ['Chemical Lab',-24.2,-17.5,'Blend Volatile Reagents',1,-1,1,'Adjust beaker valves to target mix and stabilize'],
-   ['Chemical Lab',-16.8,-17.8,'Deliver Acid Ampoule',3,9,1,'Seal acid vial here, then deliver to Freezer Vault'],
-   ['Microscope Bay',-11.2,-17.6,'Focus Electron Lens',0,-1,2,'Match cellular pulse sequence and sharpen focus'],
-   ['Microscope Bay',-3.6,-17.6,'Inspect Slide Array',4,-1,2,'Pair stained tissue cells and log specimen ID'],
-   ['Computer Lab',1.8,-17.8,'Patch Kernel Matrix',2,-1,3,'Connect data ports and flip diagnostic relays'],
-   ['Computer Lab',10.4,-17.6,'Purge Corrupted Cache',5,-1,3,'Clear rogue packets before buffer overflow'],
-   ['Bio-Greenhouse',23.8,-17.6,'Balance Mist Nutrients',1,-1,4,'Set hydro mist gauges and hold irrigation valve'],
-   ['Bio-Greenhouse',15.8,-17.6,'Deliver Seed Pod',3,10,4,'Pack mutant seed pod here, carry to Specimen Chamber'],
-   ['Scanner Room',-17.2,-2.5,'Calibrate Bio-Scanner',0,-1,5,'Repeat wavelength sequence and verify scan lock'],
-   ['Centrifuge Bay',-9.5,-2.5,'Spin Tube Array',5,-1,6,'Tap imbalanced vials rapidly and engage brake'],
-   ['Medical Lab',10,-2.5,'Read Vital Telemetry',4,-1,7,'Match heart-wave pairs and log patient hash'],
-   ['Air Filter',17.5,-2.5,'Flush Bio-Vents',2,-1,8,'Route intake ducts and open HEPA bypass matrix'],
-   ['Freezer Vault',-24.2,17.5,'Cool Cryo Samples',1,-1,9,'Tune cryo thermostats and hold sub-zero seal'],
-   ['Specimen Chamber',-11.2,17.6,'Stabilize Pod Zero',0,-1,10,'Repeat containment chime and lock magnetic seal'],
-   ['Specimen Chamber',-3.0,17.6,'Log Mutated Strain',4,-1,10,'Decrypt DNA strand pairs and confirm sequence'],
-   ['Incubator Vault',3.2,17.6,'Warm Culture Trays',1,-1,11,'Adjust thermal heaters and hold steady temperature'],
-   ['Incubator Vault',11.0,17.6,'Deliver Serum Flask',3,7,11,'Synthesize serum here, carry it to Medical Lab'],
-   ['Generator Core',24.2,17.6,'Charge Plasma Coils',2,-1,12,'Wire phase conduits and balance reactor breakers'],
-   ['Generator Core',16.8,17.6,'Vent Arc Overload',5,-1,12,'Tap arc surges rapidly and discharge capacitor'],
-   ['Computer Lab',10.6,-12.4,'Verify Firewall Key',0,-1,3,'Enter encryption tone sequence to arm security door'],
-   ['Chemical Lab',-21.2,-12.2,'Route Glass Pipettes',7,-1,1,'Rotate condenser tubing into an unbroken reagent loop'],
-   ['Microscope Bay',-11.2,-12.2,'Sync Laser Interferometer',6,-1,2,'Align three laser wavelengths inside calibration bands'],
-   ['Computer Lab',2.6,-12.2,'Route Fiber Backplane',7,-1,3,'Rotate optical fiber switches between server racks'],
-   ['Bio-Greenhouse',21.2,-12.2,'Sync UV Canopy Pulse',6,-1,4,'Lock grow-light frequencies across three spectrum zones'],
-   ['Scanner Room',-19.2,3.0,'Align MRI Harmonics',6,-1,5,'Match magnetic resonance waves inside green bands'],
-   ['Centrifuge Bay',-11.4,3.0,'Route Vacuum Manifold',7,-1,6,'Connect centrifuge suction manifolds and seal chamber'],
-   ['Medical Lab',7.6,3.0,'Deliver Blood Vial',3,20,7,'Label plasma sample here, bring to Chemical Lab'],
-   ['Air Filter',15.6,3.0,'Sync Ion Scrubber',6,-1,8,'Tune electrostatic filter frequencies cleanly'],
-   ['Freezer Vault',-15.6,11.8,'Clear Frost Coils',5,-1,9,'Tap ice crystals swiftly before cryo lock freezes'],
-   ['Freezer Vault',-25.2,12.2,'Route Liquid Nitrogen',7,-1,9,'Rotate insulated cryo pipes into storage manifold'],
-   ['Specimen Chamber',-11.4,11.8,'Balance Bio Pressure',1,-1,10,'Tune containment pressure sliders and hold seal'],
-   ['Incubator Vault',2.2,11.8,'Sync Warmth Pulse',6,-1,11,'Match incubator thermal waves inside three bands'],
-   ['Incubator Vault',11.8,11.8,'Check Embryo Culture',4,-1,11,'Pair bio-sample dishes and enter growth log code'],
-   ['Generator Core',21.2,11.8,'Deliver Fusion Cell',3,26,12,'Charge core cell here, bring to Scanner Room'],
-   ['North Research Spine',.2,-7.6,'Scrub Overhead Sensors',5,-1,100,'Clear dust spores quickly along research spine'],
-   ['North Research Spine',-14.2,-7.6,'Wire Corridor Locks',2,-1,100,'Connect bulkhead security wires and balance relays'],
-   ['South Containment Spine',.2,7.4,'Seal Hatch Telemetry',0,-1,101,'Repeat containment code along south corridor'],
-   ['South Containment Spine',13.6,7.4,'Route Coolant Bypass',7,-1,101,'Rotate corridor coolant pipes toward Generator Core'],
-   ['West Airlock Hall',-24.2,5.6,'Test Airlock Seals',1,-1,102,'Calibrate outer pressure gauges and lock vestibule'],
-   ['East Reactor Hall',24.2,5.6,'Sync Radiation Monitor',6,-1,103,'Align dosimeter wavelengths across three bands']
+   ["Specimen Chamber", -11.2, 17.6, "Stabilize Pod Zero", 0, -1, 10, "Repeat containment chime and lock magnetic seal"],
+   ["Chemical Lab", -24.2, -17.5, "Blend Volatile Reagents", 1, -1, 1, "Adjust beaker valves to target mix and stabilize"],
+   ["Computer Lab", 1.8, -17.8, "Patch Kernel Matrix", 2, -1, 3, "Connect data ports and flip diagnostic relays"],
+   ["Bio-Greenhouse", 15.8, -17.6, "Deliver Seed Pod", 3, 13, 4, "Seal the shipment and carry it to Incubator Vault"],
+   ["Microscope Bay", -3.6, -17.6, "Inspect Slide Array", 4, -1, 2, "Pair stained tissue cells and log specimen ID"],
+   ["Generator Core", 16.8, 17.6, "Vent Arc Overload", 5, -1, 12, "Tap arc surges rapidly and discharge capacitor"],
+   ["Scanner Room", -19.2, 3.0, "Align MRI Harmonics", 6, -1, 5, "Match magnetic resonance waves inside green bands"],
+   ["Centrifuge Bay", -11.4, 3.0, "Route Vacuum Manifold", 7, -1, 6, "Connect centrifuge suction manifolds and seal chamber"],
+   ["Medical Lab", 10, -2.5, "Read Vital Telemetry", 8, -1, 7, "Read Vital Telemetry in Medical Lab"],
+   ["Centrifuge Bay", -9.5, -2.5, "Spin Tube Array", 9, -1, 6, "Spin Tube Array in Centrifuge Bay"],
+   ["Specimen Chamber", -3.0, 17.6, "Log Mutated Strain", 10, -1, 10, "Log Mutated Strain in Specimen Chamber"],
+   ["Freezer Vault", -24.2, 17.5, "Cool Cryo Samples", 11, -1, 9, "Cool Cryo Samples in Freezer Vault"],
+   ["Air Filter", 17.5, -2.5, "Flush Bio-Vents", 12, -1, 8, "Flush Bio-Vents in Air Filter"],
+   ["Incubator Vault", 3.2, 17.6, "Warm Culture Trays", 13, -1, 11, "Warm Culture Trays in Incubator Vault"],
+   ["Incubator Vault", 11.8, 11.8, "Check Embryo Culture", 14, -1, 11, "Check Embryo Culture in Incubator Vault"]
   ]
  }),
 
@@ -591,46 +516,21 @@ const maps=[
   ],
   links:{0:[1,6,7,11],1:[0,2,3],2:[1,4],3:[1,5],4:[2,6],5:[3,7],6:[0,4,8],7:[0,5,9],8:[6,10],9:[7,12],10:[8,11],11:[0,10,12],12:[9,11]},
   spots:[
-   ['Control Bridge',-27.5,-6.2,'Plot Ocean Heading',0,-1,1,'Repeat sonar beacon pattern and lock autopilot'],
-   ['Control Bridge',-27.5,6.2,'Deliver Captain Log',3,7,1,'Verify logbook here, then deliver to Dining Hall'],
-   ['Radar Deck',-20.8,-15.2,'Scan Horizon Sweep',5,-1,2,'Clear weather blips swiftly and reset radar dish'],
-   ['Radio Room',-20.8,15.2,'Transmit SOS Test',2,-1,3,'Wire radio jacks and set distress relay switches'],
-   ['VIP Cabins',-11.5,-15.6,'Check Boarding Passes',4,-1,4,'Match suite keycard pairs and enter cabin code'],
-   ['VIP Cabins',-6.2,-15.4,'Balance Cabin AC',1,-1,4,'Tune 4 deck climate dials and hold airflow valve'],
-   ['Lounge',-11.8,15.4,'Tune Grand Piano',0,-1,5,'Listen and replay melody keys for tonight’s show'],
-   ['Lounge',-6.2,15.4,'Mix Mocktail Tray',4,-1,5,'Match citrus garnish pairs and log order code'],
-   ['Swimming Pool',-1.2,-15.6,'Clean Pool Skimmer',5,-1,6,'Skim floating leaves quickly and flush pump filter'],
-   ['Swimming Pool',7.2,-15.4,'Deliver Towel Stack',3,4,6,'Collect warm towels here, bring to VIP Cabins'],
-   ['Dining Hall',-1.2,15.4,'Plate Captain Dessert',4,-1,7,'Match pastry orders and confirm table ticket'],
-   ['Dining Hall',7.2,15.4,'Set Chandelier Dimmer',2,-1,7,'Wire brass sconces and balance ballroom relays'],
-   ['Galley Kitchen',12.4,-15.6,'Check Pantry Fridge',1,-1,8,'Adjust 4 freezer thermostats and seal door'],
-   ['Galley Kitchen',18.8,-15.2,'Deliver Gourmet Dish',3,5,8,'Plate entrée here, then carry it to Lounge'],
-   ['Lifeboats',12.4,15.6,'Load Flare Packs',2,-1,9,'Connect safety beacons and verify launch matrix'],
-   ['Lifeboats',18.8,15.4,'Check Davit Winches',1,-1,9,'Calibrate pulley tension gauges and lock brake'],
-   ['Engine Room',27.2,-14.8,'Prime Steam Turbines',0,-1,10,'Repeat pressure sequence and engage drive shaft'],
-   ['Engine Room',27.2,-5.2,'Vent Boiler Steam',5,-1,10,'Tap red steam valves rapidly and flush manifold'],
-   ['Water Pump',27.4,3.0,'Drain Bilge Tank',1,-1,11,'Tune pump flow sliders and hold valve seal'],
-   ['Propeller Deck',27.2,14.8,'Clear Intake Grate',5,-1,12,'Clear kelp clogs quickly and restart stern prop'],
-   ['Control Bridge',-21.2,-3.2,'Sync Gyro Stabilizers',6,-1,1,'Align three ship roll gyro waves within safe arcs'],
-   ['Control Bridge',-21.2,3.2,'Route Helm Hydraulics',7,-1,1,'Rotate rudder hydraulic conduits from bridge to stern'],
-   ['Radar Deck',-16.2,-12.8,'Sync Doppler Sweep',6,-1,2,'Match three coastal radar pulse frequencies'],
-   ['Radio Room',-16.2,12.8,'Log Morse Dispatch',0,-1,3,'Repeat marine distress tone sequence into radio'],
-   ['VIP Cabins',-11.8,-7.8,'Route Suite Plumbing',7,-1,4,'Rotate hot water supply pipes across VIP deck'],
-   ['Lounge',-8.8,7.8,'Sync Stage Spotlights',6,-1,5,'Tune three dimmer waves for the ballroom show'],
-   ['Swimming Pool',3.2,-7.8,'Route Pool Circulation',7,-1,6,'Rotate deck filter conduits from skimmer to pump'],
-   ['Dining Hall',3.2,7.8,'Deliver Gala Menu',3,20,7,'Print dinner menu here, deliver to Control Bridge'],
-   ['Galley Kitchen',11.8,-7.6,'Route Dishwater Line',7,-1,8,'Connect copper galley steam lines cleanly'],
-   ['Galley Kitchen',17.8,-7.6,'Sync Oven Thermals',6,-1,8,'Lock convection oven waves across three bake zones'],
-   ['Lifeboats',11.8,7.2,'Inventory Rations',4,-1,9,'Pair emergency ration seals and confirm locker ID'],
-   ['Engine Room',22.4,-7.4,'Sync Piston Timing',6,-1,10,'Align three marine diesel cylinder timings'],
-   ['Engine Room',22.4,-14.8,'Route Fuel Manifold',7,-1,10,'Rotate bunker fuel valves to starboard turbine'],
-   ['Water Pump',22.4,-0.2,'Route Ballast Pipes',7,-1,11,'Rotate starboard ballast conduits and balance trim'],
-   ['Water Pump',22.4,6.2,'Wire Pump Relays',2,-1,11,'Patch bilge switch wires and toggle pump breakers'],
-   ['Propeller Deck',22.4,9.8,'Balance Shaft Bearing',1,-1,12,'Tune stern bearing oil gauges and hold seal'],
-   ['Propeller Deck',22.4,15.8,'Deliver Drive Bolt',3,31,12,'Inspect drive bolt here, carry to Engine Room'],
-   ['Fore Deck',-9.8,0.2,'Check Bow Mooring',0,-1,100,'Repeat deck winch whistle order and lock capstan'],
-   ['Aft Deck',10.6,0.2,'Wash Aft Promenade',5,-1,101,'Clear sea spray puddles swiftly along aft walkway'],
-   ['Aft Deck',16.8,0.2,'Align Sun Loungers',4,-1,101,'Pair umbrella tags and confirm promenade count']
+   ["Radio Room", -16.2, 12.8, "Log Morse Dispatch", 0, -1, 3, "Repeat marine distress tone sequence into radio"],
+   ["Galley Kitchen", 12.4, -15.6, "Check Pantry Fridge", 1, -1, 8, "Adjust 4 freezer thermostats and seal door"],
+   ["Water Pump", 22.4, 6.2, "Wire Pump Relays", 2, -1, 11, "Patch bilge switch wires and toggle pump breakers"],
+   ["Galley Kitchen", 18.8, -15.2, "Deliver Gourmet Dish", 3, 10, 8, "Seal the shipment and carry it to Dining Hall"],
+   ["VIP Cabins", -11.5, -15.6, "Check Boarding Passes", 4, -1, 4, "Match suite keycard pairs and enter cabin code"],
+   ["Propeller Deck", 27.2, 14.8, "Clear Intake Grate", 5, -1, 12, "Clear kelp clogs quickly and restart stern prop"],
+   ["Radar Deck", -16.2, -12.8, "Sync Doppler Sweep", 6, -1, 2, "Match three coastal radar pulse frequencies"],
+   ["Swimming Pool", 3.2, -7.8, "Route Pool Circulation", 7, -1, 6, "Rotate deck filter conduits from skimmer to pump"],
+   ["Lifeboats", 11.8, 7.2, "Inventory Rations", 8, -1, 9, "Inventory Rations in Lifeboats"],
+   ["Control Bridge", -27.5, -6.2, "Plot Ocean Heading", 9, -1, 1, "Plot Ocean Heading in Control Bridge"],
+   ["Dining Hall", -1.2, 15.4, "Plate Captain Dessert", 10, -1, 7, "Plate Captain Dessert in Dining Hall"],
+   ["Engine Room", 27.2, -14.8, "Prime Steam Turbines", 11, -1, 10, "Prime Steam Turbines in Engine Room"],
+   ["Lifeboats", 12.4, 15.6, "Load Flare Packs", 12, -1, 9, "Load Flare Packs in Lifeboats"],
+   ["Lounge", -11.8, 15.4, "Tune Grand Piano", 13, -1, 5, "Tune Grand Piano in Lounge"],
+   ["Lifeboats", 18.8, 15.4, "Check Davit Winches", 14, -1, 9, "Check Davit Winches in Lifeboats"]
   ]
  }),
 
@@ -685,46 +585,21 @@ const maps=[
   ],
   links:{0:[2,4,7,10],1:[0,2,10],2:[1,3,0],3:[2,4],4:[0,3,5],5:[4,6],6:[5,7],7:[0,6,8],8:[7,9],9:[8,10],10:[0,1,9]},
   spots:[
-   ['Control Centre',-22.2,-22.2,'Boot Factory Console',0,-1,1,'Repeat chime sequence to wake assembly robots'],
-   ['Control Centre',-11.8,-22.4,'Sync Master Clock',2,-1,1,'Wire gear relays and flip master clock switches'],
-   ['Paint Shop',-6.2,-22.4,'Mix Pastel Glazes',1,-1,2,'Calibrate 4 pigment sliders and hold vat blend'],
-   ['Paint Shop',5.4,-22.4,'Deliver Spray Nozzle',3,4,2,'Clean paint nozzle here, deliver to Workshop'],
-   ['Mold Press',11.6,-22.4,'Shape Plush Molds',5,-1,3,'Clear excess plastic flash swiftly and stamp mold'],
-   ['Mold Press',22.2,-22.2,'Warm Press Heaters',1,-1,3,'Dial press temperatures and hold lock pressure'],
-   ['Workshop',22.2,-12.5,'Tune Clockwork Bots',2,-1,4,'Patch servo ports and toggle bot calibration matrix'],
-   ['Workshop',22.2,-3.2,'Calibrate Spring Gears',0,-1,4,'Match wind-up sequence and test gear torque'],
-   ['Stuffing Bay',22.2,3.4,'Fill Cloud Plushies',5,-1,5,'Tap fluff pods quickly and puff stitch seam'],
-   ['Stuffing Bay',22.2,11.2,'Deliver Ribbon Box',3,7,5,'Pack satin ribbons here, bring to Packaging Room'],
-   ['Dispatch Dock',22.4,16.4,'Scan Parcel Barcodes',4,-1,6,'Match shipping label pairs and confirm route ID'],
-   ['Packaging Room',1.2,22.4,'Fold Gift Cartons',4,-1,7,'Match box pattern pairs and lock flap seal'],
-   ['Packaging Room',11.2,22.4,'Deliver Gift Tag',3,6,7,'Print gift tag here, carry it to Dispatch Dock'],
-   ['Storage Warehouse',-22.4,18.2,'Index Crate Shelves',2,-1,8,'Route inventory wires and balance shelf relays'],
-   ['Storage Warehouse',-14.2,22.4,'Organize Toy Bins',4,-1,8,'Pair mismatched toy icons and save stock log'],
-   ['Quality Lab',-22.2,6.4,'Test Bounce Springs',1,-1,9,'Tune compression testers and hold stress gauge'],
-   ['Quality Lab',-22.2,13.4,'Inspect Stitch Seams',5,-1,9,'Tap loose threads cleanly before inspection ends'],
-   ['Production Floor',-22.2,-12.5,'Assemble Toy Heads',0,-1,10,'Repeat assembly signal and snap plush head on'],
-   ['Production Floor',-22.2,-2.5,'Deliver Plush Core',3,5,10,'Stamp toy heart here, bring it to Stuffing Bay'],
-   ['North Conveyor Line',4.2,-11,'Sync North Belt Drive',1,-1,100,'Match conveyor motor speeds and engage clutch'],
-   ['Control Centre',-17.2,-17.8,'Sync Robot Telemetry',6,-1,1,'Align three automation signals across conveyor bays'],
-   ['Paint Shop',-2.8,-17.8,'Route Paint Tubes',7,-1,2,'Rotate pastel pigment pipes from vat to sprayers'],
-   ['Paint Shop',2.2,-17.8,'Match Enamel Sheen',6,-1,2,'Synchronize three drying lamp frequency bands'],
-   ['Mold Press',17.2,-17.8,'Route Steam Press Line',7,-1,3,'Connect cast-iron steam conduits to mold cavity'],
-   ['Workshop',17.4,-5.4,'Sync Music Box Reed',6,-1,4,'Match three music-box chime bands cleanly'],
-   ['Workshop',17.4,-13.6,'Oil Winding Gears',5,-1,4,'Tap squeaky brass gears swiftly to lubricate axle'],
-   ['Stuffing Bay',17.4,1.6,'Route Fluff Chutes',7,-1,5,'Rotate overhead cotton blower chutes to hoppers'],
-   ['Stuffing Bay',17.4,9.4,'Check Voice Boxes',0,-1,5,'Repeat squeaker chime order before sealing plush'],
-   ['Dispatch Dock',19.2,23.2,'Deliver Toy Manifest',3,20,6,'Seal manifest clipboard here, deliver to Control Centre'],
-   ['Dispatch Dock',15.6,15.6,'Route Loading Ramp',7,-1,6,'Align hydraulic dock lift pipes into locked flow'],
-   ['Packaging Room',8.2,17.4,'Sync Shrink Tunnel',6,-1,7,'Lock three heat-shrink belt waves inside green zone'],
-   ['Storage Warehouse',-6.4,17.4,'Pair Plush Stock',4,-1,8,'Match boxed plushie tags and log shelf inventory'],
-   ['Storage Warehouse',-4.2,22.8,'Wire Forklift Charger',2,-1,8,'Connect charger leads and toggle warehouse breakers'],
-   ['Quality Lab',-17.8,5.2,'Sync Squeaker Pitch',6,-1,9,'Align acoustic test waves inside three toy pitch bands'],
-   ['Quality Lab',-17.8,12.2,'Stress-Test Button Eyes',1,-1,9,'Dial pull-gauge sliders and hold safety check'],
-   ['Production Floor',-17.8,-8.8,'Route Sewing Power',7,-1,10,'Rotate floor conduit elbows to stitcher station'],
-   ['Production Floor',-17.8,1.2,'Clear Jammed Gears',5,-1,10,'Tap snagged ribbon scraps rapidly off main spool'],
-   ['North Conveyor Line',-8.8,-7.8,'Align Diverter Gate',0,-1,100,'Repeat gate switch order along north assembly belt'],
-   ['East Conveyor Line',7.6,4.2,'Sync East Belt Rollers',6,-1,101,'Lock three roller speed waves along east line'],
-   ['South Conveyor Line',-5.2,7.6,'Route South Pneumatic',7,-1,102,'Rotate air-tube junctions along south conveyor belt']
+   ["Control Centre", -22.2, -22.2, "Boot Factory Console", 0, -1, 1, "Repeat chime sequence to wake assembly robots"],
+   ["Paint Shop", -6.2, -22.4, "Mix Pastel Glazes", 1, -1, 2, "Calibrate 4 pigment sliders and hold vat blend"],
+   ["Storage Warehouse", -4.2, 22.8, "Wire Forklift Charger", 2, -1, 8, "Connect charger leads and toggle warehouse breakers"],
+   ["Stuffing Bay", 22.2, 11.2, "Deliver Ribbon Box", 3, 13, 5, "Seal the shipment and carry it to Packaging Room"],
+   ["Storage Warehouse", -6.4, 17.4, "Pair Plush Stock", 4, -1, 8, "Match boxed plushie tags and log shelf inventory"],
+   ["Production Floor", -17.8, 1.2, "Clear Jammed Gears", 5, -1, 10, "Tap snagged ribbon scraps rapidly off main spool"],
+   ["Workshop", 17.4, -5.4, "Sync Music Box Reed", 6, -1, 4, "Match three music-box chime bands cleanly"],
+   ["Mold Press", 17.2, -17.8, "Route Steam Press Line", 7, -1, 3, "Connect cast-iron steam conduits to mold cavity"],
+   ["Storage Warehouse", -22.4, 18.2, "Index Crate Shelves", 8, -1, 8, "Index Crate Shelves in Storage Warehouse"],
+   ["Workshop", 22.2, -3.2, "Calibrate Spring Gears", 9, -1, 4, "Calibrate Spring Gears in Workshop"],
+   ["Quality Lab", -22.2, 13.4, "Inspect Stitch Seams", 10, -1, 9, "Inspect Stitch Seams in Quality Lab"],
+   ["Stuffing Bay", 22.2, 3.4, "Fill Cloud Plushies", 11, -1, 5, "Fill Cloud Plushies in Stuffing Bay"],
+   ["Dispatch Dock", 22.4, 16.4, "Scan Parcel Barcodes", 12, -1, 6, "Scan Parcel Barcodes in Dispatch Dock"],
+   ["Packaging Room", 1.2, 22.4, "Fold Gift Cartons", 13, -1, 7, "Fold Gift Cartons in Packaging Room"],
+   ["Quality Lab", -22.2, 6.4, "Test Bounce Springs", 14, -1, 9, "Test Bounce Springs in Quality Lab"]
   ]
  })
 ]
@@ -768,27 +643,31 @@ function clearMove(m,a,b){
  return false
 }
 function dealMissions(m,uids,randFn){
- const total=maps[m][4].length
- const deck=Array.from({length:total},(_,i)=>i)
+ const deck=maps[m][4].map((_,i)=>i)
  for(let i=deck.length-1;i>0;i--){
   const j=randFn(i+1)
   ;[deck[i],deck[j]]=[deck[j],deck[i]]
  }
- const assigned={},used=new Set()
- uids.forEach((uid,idx)=>{
-  const slice=[]
-  for(let k=0;k<MISSIONS_PER_PLAYER;k++){
-   const mid=deck[idx*MISSIONS_PER_PLAYER+k]
-   if(Number.isInteger(mid)&&!used.has(mid)){used.add(mid);slice.push(mid)}
-  }
-  assigned[uid]=slice
- })
- return assigned
+ return Object.fromEntries(uids.map((uid,i)=>[uid,deck.slice(i).concat(deck.slice(0,i))]))
 }
 function buildChallenge(m,i,stage=0,randFn=n=>Math.floor(Math.random()*n)){
  const spot=maps[m]?.[4]?.[i]
  if(!spot)return null
  const kind=spot[4]
+ if(kind>=8){
+  const n=[6,4,9,1,6,4,5][kind-8]
+  let seq=Array.from({length:n},()=>randFn(4))
+  if(kind===8||kind===14){
+   seq=seq.map((_,j)=>j)
+   for(let j=n-1;j>0;j--){
+    const k=randFn(j+1)
+    ;[seq[j],seq[k]]=[seq[k],seq[j]]
+   }
+  }
+  if(kind===10||kind===12){seq=seq.map(x=>x%2);seq[0]=1;seq[1]=0}
+  if(kind===11)seq=[7+randFn(9)]
+  return {i,kind,m,stage:0,seq,minMs:2200}
+ }
  if(kind===3){
   const seq=Array.from({length:4},()=>randFn(4))
   return {i,kind,m,stage:stage===1?1:0,seq,minMs:1600}
@@ -835,7 +714,7 @@ function verifyChallengeAnswer(challenge,answer){
  if(challenge.kind===0)return answer.locksDone===true
  if(challenge.kind===1)return answer.held===true
  if(challenge.kind===2)return answer.relayDone===true
- if(challenge.kind===3)return true
+ if(challenge.kind===3||challenge.kind>=8)return true
  if(challenge.kind===4)return answer.pairsDone===true
  if(challenge.kind===6)return answer.syncDone===true
  if(challenge.kind===7)return answer.pathDone===true
@@ -1210,18 +1089,20 @@ function game(r,u,b){
    check(zoneAt(s.map,p)===targetZone&&dist(p,{x:targetPos[1],z:targetPos[2]})<3.4,'Move closer to your mission objective')
    const ch=buildChallenge(s.map,i,step,randomInt)
    a.challenge={...ch,t,round:s.round}
-   return ch
+   return {...ch,sequence:ch.seq}
   }
-  const c=a.challenge;a.challenge=null
+  const c=a.challenge
   check(c&&c.i===i&&c.round===s.round&&t-c.t>=(c.minMs||1600)&&t-c.t<120000,'Complete all mission steps carefully')
   if(op==='stage'){
    check(isDelivery&&c.stage===0&&verifyChallengeAnswer(c,b.answer),'Retry the pickup step')
+   a.challenge=null
    a.carrying=i
    return secret(r,u)
   }
   if(isDelivery)check(c.stage===1&&a.carrying===i&&zoneAt(s.map,p)===maps[s.map][4][spot[5]][6],'Deliver the item to the destination first')
   else check(zoneAt(s.map,p)===spot[6],'Stay near the mission station')
   check(verifyChallengeAnswer(c,b.answer),'Verify the calibration and try again')
+  a.challenge=null
   a.done.push(i)
   if(a.carrying===i)a.carrying=null
   if(crew(a)){s.playerDone[u]=a.done.length;victory(r)}

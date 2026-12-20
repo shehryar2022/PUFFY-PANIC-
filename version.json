@@ -1,10 +1,10 @@
 {
-  "currentVersion": "1.7.0",
-  "latestVersion": "1.7.0",
-  "minSupportedVersion": "1.7.0",
+  "currentVersion": "1.8.0",
+  "latestVersion": "1.8.0",
+  "minSupportedVersion": "1.8.0",
   "mandatory": true,
-  "title": "Puffy Panic — Social Dashboard & Server Browser",
+  "title": "Puffy Panic — Mission Trails",
   "description": "Install the latest Puffy Panic build before joining a room.",
-  "releaseNotes": "Post-login dashboard, Create Room host controls, live Public Server browser, passkey-protected Private rooms, expanded Stats & Global Rank, and hardened anti-cheat.",
+  "releaseNotes": "15 distinct missions per map, new low-poly scenery, delivery and match finish fixes.",
   "updateUrl": "/"
 }

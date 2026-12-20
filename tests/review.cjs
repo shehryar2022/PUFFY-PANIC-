@@ -37,7 +37,7 @@ test('release metadata, server syntax, and frontend module parse',()=>{
  assert(!html.includes('openRooms('),'Legacy room lock removed')
 })
 
-test('database.rules.json enforces 10-player capacity, 40 tasks, and all 8 roles',()=>{
+test('database.rules.json enforces 10-player capacity, 15 personal tasks, and all 8 roles',()=>{
  const pubRule=rules.ppPublic.$roomId['.validate']
  assert(pubRule.includes('<= 10'), 'ppPublic count allows up to 10 players')
  assert(!pubRule.includes('<= 5'), 'Legacy 5-player cap removed from ppPublic rule')
@@ -51,7 +51,7 @@ test('database.rules.json enforces 10-player capacity, 40 tasks, and all 8 roles
  }
  assert(rules.ppLive.$id.secrets.$uid.missions.$i['.validate'].includes('< 40'))
  assert(rules.ppLive.$id.secrets.$uid.done.$i['.validate'].includes('< 40'))
- assert(rules.ppProfiles.$uid.history.$matchId['.validate'].includes("child('tasks').val() <= 40"))
+ assert(rules.ppProfiles.$uid.history.$matchId['.validate'].includes("child('tasks').val() <= 15"))
 })
 
 test('rank projection includes indexed scores and no private fields',()=>{
@@ -66,6 +66,7 @@ test('rank projection includes indexed scores and no private fields',()=>{
 test('one finished match grants a single award after retry, concurrent callbacks, and Jester solo win only on ejection',async()=>{
  for(const [role,winner,jesterEjected,xp,won,tasks] of [
   ['Citizen','Crew','',65,true,1],
+  ['Citizen','Crew','',135,true,15],
   ['Jester','Crew','',20,false,0],
   ['Jester','Jester','abc',60,true,0],
   ['Imposter','Imposter','',60,true,0],
@@ -74,7 +75,7 @@ test('one finished match grants a single award after retry, concurrent callbacks
   let writes=0
   const raw={xp:90,level:1,wins:0,losses:0,totalMatches:0,tasksCompleted:0,imposterWins:0,goodTeamWins:0}
   const c={room:'id',user:{uid:'abc'},rt:{},ref:(_,path)=>path,$:()=>null,serverTimestamp:()=>1,
-   savedMatchIds:new Set(),MISSIONS_PER_PLAYER:4,publishRank:async()=>{},
+   savedMatchIds:new Set(),MISSIONS_PER_PLAYER:15,publishRank:async()=>{},
    rtdbDiag:(_a,_b,e)=>{throw e},get:async()=>({val:()=>raw}),
    update:async(path,changes)=>{
     assert.equal(path,'ppProfiles/abc')
@@ -83,12 +84,13 @@ test('one finished match grants a single award after retry, concurrent callbacks
    }}
   vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('async function recordResult','async function commitMeeting'),c)
   const st={winner,jesterEjected,map:0,roles:{abc:role},doneKeys:{abc_0:true}}
+  if(tasks===15)for(let i=0;i<15;i++)st.doneKeys['abc_'+i]=true
   await Promise.all([c.recordResult('id',st),c.recordResult('id',st)])
   c.savedMatchIds.clear()
   await c.recordResult('id',st)
   assert.equal(writes,1)
   assert.equal(raw.xp,90+xp)
-  assert.equal(raw.level,2)
+  assert.equal(raw.level,1+Math.floor((90+xp)/100))
   assert.equal(raw.totalMatches,1)
   assert.equal(raw.wins,+won)
   assert.equal(raw.tasksCompleted,tasks)
@@ -116,7 +118,7 @@ test('dynamic Imposter distribution and balanced random role dealing across 3-10
  }
 })
 
-test('Firebase-direct start deals 4 unique missions up to 10 players (40 spots), dynamic Imposters, allies, and 10s reveal lock',async()=>{
+test('Firebase-direct start deals 15 unique missions up to 10 players (15 spots), dynamic Imposters, allies, and 10s reveal lock',async()=>{
  const maps=deckContext().maps
  for(const n of [2,3,4,5,6,7,8,9,10,11]){
   const players=Object.fromEntries(Array.from({length:n},(_,i)=>['p'+i,{ready:true,connected:true}]))
@@ -144,10 +146,11 @@ test('Firebase-direct start deals 4 unique missions up to 10 players (40 spots),
   const seen=new Set()
   for(const uid of Object.keys(players)){
    const ms=writes[0]['secrets/'+uid].missions
-   assert.equal(ms.length,4)
+   assert.equal(ms.length,15)
+   seen.clear()
    for(const id of ms){assert(!seen.has(id),'Duplicate mission '+id);seen.add(id)}
   }
-  assert.equal(seen.size,n*4)
+  assert.equal(seen.size,15)
   // Reveal lock blocks active gameplay actions during first 10 seconds
   c.s={phase:'play',round:1,map:0,revealUntil:11000,host:'p0',players:{p0:{x:0,z:0,dead:false}}}
   c.clock=()=>5000
@@ -158,7 +161,7 @@ test('Firebase-direct start deals 4 unique missions up to 10 players (40 spots),
  }
 })
 
-test('all 5 maps have distinct sizes, 40 unique mission spots each (200 total), kind 0..7 coverage, 10 portal seats, and BFS reachability',()=>{
+test('all 5 maps have distinct sizes, 15 unique mission spots each (75 total), kind 0..14 coverage, 10 portal seats, and BFS reachability',()=>{
  const c=deckContext()
  const srv={}
  vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps;this.portalTrip=portalTrip',srv)
@@ -171,7 +174,9 @@ test('all 5 maps have distinct sizes, 40 unique mission spots each (200 total), 
  for(const [vx1,vz1,vx2,vz2] of ship.voids)assert.equal(c.solid(3,(vx1+vx2)/2,(vz1+vz2)/2),true)
  const seenKinds=new Set()
  for(const [m,[name,,w,h,spots,walls,meta]] of c.maps.entries()){
-  assert.equal(spots.length,40,name+' should define 40 unique mission spots')
+  assert.equal(new Set(spots.map(sp=>sp[3])).size,15)
+  assert.equal(new Set(spots.map(sp=>sp[4])).size,15)
+  assert.equal(spots.length,15,name+' should define 15 unique mission spots')
   const plain=v=>JSON.parse(JSON.stringify(v))
   assert.deepEqual(plain(spots),plain(srv.maps[m][4]),name+' mission spots match between client and server')
   assert.deepEqual(plain(walls),plain(srv.maps[m][5]),name+' walls match between client and server')
@@ -181,14 +186,14 @@ test('all 5 maps have distinct sizes, 40 unique mission spots each (200 total), 
    if(Math.abs(x)>w||Math.abs(z)>h||visited.has(x+','+z)||c.solid(m,x,z))continue
    visited.add(x+','+z)
    queue.push([x+.5,z],[x-.5,z],[x,z+.5],[x,z-.5])
-   const i=spots.findIndex(([,a,b])=>Math.hypot(x-a,z-b)<3.0)
-   if(i>=0)available.add(i)
+   const zone=c.zoneAt(m,{x,z})
+   spots.forEach((sp,i)=>{if(zone===sp[6]&&Math.hypot(x-sp[1],z-sp[2])<3)available.add(i)})
   }
   spots.forEach(([label,x,z,title,kind,destIdx],i)=>{
    seenKinds.add(kind)
    assert(available.has(i),name+' inaccessible: '+label+' ('+title+')')
    assert(walls.every(([a,b,u,v])=>Math.abs(x-a)>=u/2+0.6||Math.abs(z-b)>=v/2+0.6),name+' wall overlap: '+label)
-   if(kind===3)assert(Number.isInteger(destIdx)&&destIdx>=0&&destIdx<40&&destIdx!==i,name+' delivery target valid: '+label)
+   if(kind===3)assert(Number.isInteger(destIdx)&&destIdx>=0&&destIdx<15&&destIdx!==i,name+' delivery target valid: '+label)
   })
   // Check 10 portal seats at each pad
   for(const pad of meta.pads){
@@ -200,7 +205,7 @@ test('all 5 maps have distinct sizes, 40 unique mission spots each (200 total), 
    }
   }
  }
- assert.deepEqual([...seenKinds].sort((a,b)=>a-b),[0,1,2,3,4,5,6,7],'All 8 mini-game kinds appear across maps')
+ assert.deepEqual([...seenKinds].sort((a,b)=>a-b),Array.from({length:15},(_,i)=>i),'All 15 mini-game kinds appear across maps')
 })
 
 test('kind 6 wave sync and kind 7 pipe flow mini-games verify strictly in both engines',()=>{
@@ -297,7 +302,9 @@ test('all role abilities (Detective, Bodyguard, Hacker, Imposter anti-team-kill)
    else if(k==='live/dark')s.dark=v
   }
  }
+ let checkedKill=0
  const c={rt:{},room:'id',user:{uid:'i1'},s,updateBlocked:false,clock:()=>50000,
+  rtdbVictory:async(_,st)=>{assert(st.players.cit.dead);checkedKill++;return false},
   maps:deckContext().maps,zoneAt:()=>0,ref:(_,path)=>path,clearLine:()=>true,inSight:()=>true,dist:(p,q)=>Math.hypot(p.x-q.x,p.z-q.z),
   rtdbEventsSeen:new Set(),rtdbEventsCache:new Map(),rtdbRoster:st=>Object.keys(st.players),rtdbAlive:st=>Object.keys(players).filter(k=>!st.players[k].dead),
   get:async path=>{
@@ -333,6 +340,7 @@ test('all role abilities (Detective, Bodyguard, Hacker, Imposter anti-team-kill)
  c.clock=()=>90000
  await Promise.all([send('realKill','kill','i1','cit'),send('realKill','kill','i1','cit')])
  assert.equal(players.cit.dead,true)
+ assert.equal(checkedKill,1)
  await send('rep','report','det','cit')
  const repW=writes.at(-1)
  assert.equal(repW['live/phase'],'meeting')
@@ -385,13 +393,19 @@ test('both engines handle 2-stage delivery, isolated mission lists, and strict n
   await action('p1','stage',{i:delIdx,answer:{seq:seq0}})
   assert.equal(a.p1.carrying,delIdx)
   assert.equal(s.progress,0)
+  players.p1={x:spots[otherIdx][1],z:spots[otherIdx][2],dead:false}
+  const signal=await action('p1','begin',{i:otherIdx})
+  assert.equal(signal.sequence.length,5)
+  time+=2600
+  await action('p1','task',{i:otherIdx,answer:{seq:signal.sequence,locksDone:true}})
+  assert.equal(a.p1.carrying,delIdx)
   players.p1={x:destSpot[1],z:destSpot[2],dead:false}
   const stg1=await action('p1','begin',{i:delIdx})
   const seq1=stg1.sequence||stg1.seq
   assert.equal(stg1.stage,1)
   time+=2600
   await action('p1','task',{i:delIdx,answer:{seq:seq1}})
-  assert.equal(s.progress,1)
+  assert.equal(s.progress,2)
   assert.deepEqual(a.p2.done,[])
   s.phase='meeting';s.meetPhase='voting';s.until=time+20000
   await assert.rejects(action('p1','vote',{target:'skip'}),/other living|Invalid vote/)
@@ -632,7 +646,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.7.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.8.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -776,7 +790,7 @@ test('v1.7.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom
 
  // 3. RecordResult persists kills, deaths, and playTimeMs
  const raw={xp:0,level:1,wins:0,losses:0,totalMatches:0,tasksCompleted:0,imposterWins:0,goodTeamWins:0,totalKills:2,totalDeaths:1,totalPlayTimeMs:10000}
- const rCtx={room:'m9',user:{uid:'imp1'},rt:{},ref:(_,p)=>p,$:()=>null,serverTimestamp:()=>50000,savedMatchIds:new Set(),MISSIONS_PER_PLAYER:4,publishRank:async()=>{},rtdbDiag:(_a,_b,e)=>{throw e},
+ const rCtx={room:'m9',user:{uid:'imp1'},rt:{},ref:(_,p)=>p,$:()=>null,serverTimestamp:()=>50000,savedMatchIds:new Set(),MISSIONS_PER_PLAYER:15,publishRank:async()=>{},rtdbDiag:(_a,_b,e)=>{throw e},
   get:async()=>({val:()=>raw}),
   update:async(_p,ch)=>{Object.assign(raw,ch,{history:{m9:ch['history/m9']}})}}
  vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('async function recordResult','async function commitMeeting'),rCtx)
@@ -815,7 +829,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.7.0')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.8.0')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -940,7 +954,7 @@ test('graceful v1.6 RTDB rules fallback prevents PERMISSION_DENIED on login, roo
   }
   const ctx={
    auth:{currentUser:{uid,isAnonymous:provider==='anonymous'}},user:{uid},profile:{_synced:true,displayName},
-   connState:'online',room:'',s:null,me:null,rt:{},rtdbLastClean:0,savedMatchIds:new Set(),MISSIONS_PER_PLAYER:4,
+   connState:'online',room:'',s:null,me:null,rt:{},rtdbLastClean:0,savedMatchIds:new Set(),MISSIONS_PER_PLAYER:15,
    $:()=>null,publishRank:async()=>{},serverCfg:null,db:null,maps:deckContext().maps,
    basic:{species:0,color:0,pattern:0,eyes:0,face:0,hat:0,glasses:0,accessory:0,outfit:0},
    closet:{species:[0],color:[0],pattern:[0],eyes:[0],face:[0],hat:[0],glasses:[0],accessory:[0],outfit:[0]},
@@ -985,3 +999,52 @@ test('graceful v1.6 RTDB rules fallback prevents PERMISSION_DENIED on login, roo
 })
 
 
+
+test('all 75 challenges are solvable, including conduits, and reject an incorrect answer',()=>{
+ const client=deckContext(),server={}
+ vm.runInNewContext(section('function pipePorts','const pipeSvg'),client)
+ vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms=')+';this.maps=maps',server)
+ for(const engine of [client,server])for(let map=0;map<5;map++){
+  for(let i=0;i<15;i++)for(const rand of [()=>0,n=>n-1]){
+   const ch=engine.buildChallenge(map,i,0,rand)
+   assert.equal(ch.kind,i)
+   const answer={seq:ch.seq,locksDone:true,held:true,relayDone:true,pairsDone:true,purged:true,syncDone:true,pathDone:true}
+   if(i===7)assert(client.pipeFlow(ch.layout,ch.layout.map(tile=>tile[1])).solved)
+   if(i===8||i===14)assert.equal(new Set(ch.seq).size,ch.seq.length)
+   assert(engine.verifyChallengeAnswer(ch,answer))
+   assert(!engine.verifyChallengeAnswer(ch,{...answer,seq:[]}))
+  }
+ }
+})
+
+test('last kill by a guest ends a private game on the dead host without waiting for another event',async()=>{
+ const live={host:'h',phase:'play',round:1,progress:0,total:15,map:0,players:{
+  h:{dead:true},i:{dead:false,x:0,z:0},c:{dead:false,x:1,z:0}}}
+ const db={live,secrets:{h:{role:'Doctor'},i:{role:'Imposter',next:0},c:{role:'Citizen',missions:[0]}}}
+ const errors=[]
+ const ctx={user:{uid:'h'},room:'id',s:live,updateBlocked:false,clock:()=>70000,serverTimestamp:()=>70000,
+  rt:{},ref:(_,p)=>p,toast:()=>{},inSight:()=>true,rtdbEventsCache:new Map(),rtdbEventsSeen:new Set(),rtdbFinishingRooms:new Set(),
+  rtdbDiag:(op,path,e)=>errors.push(e.message),
+  get:async p=>{
+   const data=p.split('/').slice(2).reduce((o,k)=>o?.[k],db)
+   return {exists:()=>!!data,val:()=>structuredClone(data)}
+  },
+  update:async(_,patch)=>{
+   for(const [path,v] of Object.entries(patch)){
+    const parts=path.split('/'),last=parts.pop()
+    parts.reduce((o,k)=>o[k]??={},db)[last]=v
+   }
+  },
+  runTransaction:async(p,fn)=>{
+   const value=fn(structuredClone(live))
+   if(value)Object.assign(live,value)
+   return {committed:!!value,snapshot:{val:()=>value}}
+  }}
+ vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('const rtdbRoster=','function firebaseAuthErrorMessage')+section('async function rtdbFinishMatch','async function recordResult')+section('const eventExpired','async function rtdbHousekeep'),ctx)
+ await ctx.processRtdbEvent('id','ev',{op:'kill',u:'i',target:'c',ts:70000,round:1})
+ assert.deepEqual(errors,[])
+ assert.equal(live.winner,'Imposter')
+ assert.equal(live.phase,'end')
+ assert.equal(live.matchKills.i,1)
+ assert.equal(live.matchDeaths.c,1)
+})
