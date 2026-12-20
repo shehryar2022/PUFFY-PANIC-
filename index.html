@@ -318,7 +318,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
 .pipeGrid button.pipeTile.flow svg{opacity:1}
 #pipeState{text-align:center;color:#226758}
-/* v1.9.1 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.9.2 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -448,6 +448,75 @@ body.mobile .rankLine strong{grid-column:4}
 .benchBar{grid-template-columns:1fr 1fr 1.5fr}
 #echo{min-height:17px;font-size:13px;color:var(--ink)}
 @media(max-height:540px){.benchHead{display:none}.bench{gap:6px}#reading{padding:6px}.benchBar button,#controls button{min-height:35px}}
+/* Dashboard and room selection */
+.dashShell{background:radial-gradient(ellipse at 94% 2%,#d5fff5,transparent 51%),linear-gradient(145deg,#c4cbff,#f5e4fe 73%,#ffddeb)}
+.dashShell .dashSide,.dashShell .glassCard,.dashShell .dashTop,.dashShell .dashMobileNav{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 4px 0 #8e7bc028,0 12px 26px #4221850a}
+.dashMain{min-height:0;min-width:0;scroll-padding:14px}
+.dashMain>*{flex-shrink:0}
+.dashTop{padding:10px 18px}
+.dashTop h2{font-size:clamp(21px,2.4vw,30px)}
+.dashShell .navBtn:not(.active){background:transparent;border-color:transparent;box-shadow:none}
+.dashShell .navBtn:hover{background:#ffffffb8;color:#573ea7}
+.heroCta{position:relative;overflow:hidden;isolation:isolate;align-items:flex-start;justify-content:center;min-height:178px;gap:10px;padding:clamp(15px,2vw,26px)}
+.heroCta .flight{position:absolute;z-index:-1;right:0;top:4%;height:92%;width:43%;pointer-events:none;transition:transform .28s ease}
+.heroCta .heroCtaTitle{font-size:clamp(21px,2.1vw,34px);line-height:1.08;max-width:62%}
+.heroCta .heroCtaSub{font:800 13px/1.3 N,system-ui;max-width:57%;opacity:1}
+.heroCta .tagNote{padding:6px 10px;background:#ffffffab;color:#4c3273}
+.heroCta.serversCta{background:linear-gradient(125deg,#5631b5,#815aea 56%,#b58df7)}
+.heroCta.createCta{background:linear-gradient(130deg,#fff399,#ffc44c)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.heroCta:hover .flight{transform:translateY(-5px) rotate(5deg)}}
+.dashShell .quickLinksGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.quickLinksGrid button{justify-content:center;text-align:center;font-size:14px;padding:12px 6px;min-height:54px}
+.quickLinksGrid button:first-child{color:#1c5f62;background:#aaf5e1}
+.dashShell .kpiGrid{grid-template-columns:1fr 1fr;gap:9px}
+.dashShell .kpiTile{padding:10px 14px}
+.dashShell .profileHero{flex-wrap:nowrap}
+.dashShell .profileHero .grow{min-width:0}
+.dashShell .profileHero h2{max-width:82%;font-size:clamp(18px,2.1vw,28px)}
+.dashShell .profileHero .avaPortrait{width:clamp(64px,7vw,92px);height:auto;aspect-ratio:1}
+.dashShell .tagNote{white-space:normal}
+.dashShell .mapGrid,#book{grid-template-columns:repeat(auto-fit,minmax(min(100%,214px),1fr))}
+button.worldChoice{display:flex;gap:11px;padding:8px 11px;text-align:left;min-height:83px;white-space:normal;font-size:15px}
+.worldChoice small{display:block;font:700 11px/1.4 N,system-ui;margin-top:4px;color:inherit}
+button.worldChoice .plan{background:#272151;border-radius:13px;width:72px;height:64px;padding:4px;flex:none}
+button.worldChoice.selected{background:#6544bf;color:white;box-shadow:0 4px #442996}
+button.worldChoice:focus-visible,.dashShell button:focus-visible{outline:3px solid #204894;outline-offset:2px}
+.lobbyPanel .roster{max-height:32dvh;overflow-y:auto;touch-action:pan-y;gap:9px}
+.lobbyPanel .roster .row{min-width:0}
+.lobbyPanel .roster .name{max-width:min(27vw,145px)}
+.lobbyPanel .readyRow{position:sticky;bottom:0;z-index:1;padding:6px 0 10px;background:#faf8ff}
+.lobbyPanel .lobbyCode{display:flex;flex-wrap:wrap;justify-content:center}
+.lobbyPanel #code{font-size:clamp(19px,4vw,28px);letter-spacing:2px}
+.lobbyPanel .lobbyCode button{padding:7px 10px;min-height:40px}
+@media(max-width:1100px){.dashHeroGrid{grid-template-columns:1fr 1fr}.heroCta .heroCtaSub{font-size:12px}.dashShell .quickLinksGrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:920px){
+ .dashShell{padding:10px 8px calc(78px + env(safe-area-inset-bottom));grid-template-rows:minmax(0,1fr)}
+ .dashTop{padding:8px 12px;gap:5px;flex-wrap:nowrap}.dashTop>.row:first-child .pill{display:none}
+ .dashTop .round{min-width:36px;min-height:36px;width:36px;height:36px}
+ .dashTop .row{gap:6px}
+ .dashMain{gap:13px}.dashShell .ctaGrid{grid-template-columns:repeat(2,1fr);gap:12px}
+ .heroCta{min-height:134px}.dashShell .glassCard{padding:14px}
+ .dashShell .visRow{grid-template-columns:1fr 1fr}.visCard{padding:12px}
+ .dashMobileNav{background:#fffcff}
+}
+@media(max-width:700px){
+ .dashHeroGrid,.dashShell .ctaGrid{grid-template-columns:1fr}
+ .heroCta{min-height:118px;padding:14px 17px;gap:5px;border-radius:22px}
+ .heroCta .flight{width:36%}.heroCta .tagNote{font-size:10px;padding:3px 8px}
+ .heroCta .heroCtaTitle,.heroCta .heroCtaSub{max-width:65%}
+ .dashShell .kpiTile b{font-size:20px}.dashShell .grid2{grid-template-columns:minmax(0,1fr)}
+ .dashShell .visCard{min-height:88px;font-size:13px}.dashShell .visCard small{font-size:11px}
+ .dashShell .visCard svg{display:none}.dashShell .dashMain h2{font-size:20px}
+ .quickLinksGrid button{font-size:13px;min-height:44px;padding:8px 4px}
+ .dashShell .glassCard{min-width:0}.dashShell .profileHero{gap:10px}
+}
+@media(max-height:490px) and (max-width:920px){
+ .dashShell{padding:6px 6px 6px 82px}
+ .dashShell .dashMobileNav{top:6px;left:6px;bottom:6px;right:auto;width:72px;grid-template-columns:1fr;padding:4px}
+ .dashShell .mNavBtn{min-height:32px;padding:2px}
+ .heroCta{min-height:112px;padding:12px;gap:5px}
+ .dashShell .dashMain{gap:11px}
+}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -1580,7 +1649,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.9.1'
+const APP_VERSION='1.9.2'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -1991,7 +2060,7 @@ const paths={
  edit:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',full:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',flag:'M5 21V4h13l-2.5 4.5L18 13H5'
 }
 function icon(k){return k&&paths[k]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>':''}
-function btn(id,label,k='',cl='',attr=''){return '<button data-do="'+esc(id)+'" class="'+cl+'" '+attr+'>'+icon(k)+label+'</button>'}
+function btn(id,label,k='',cl='',attr=''){return '<button type="button" data-do="'+esc(id)+'" class="'+cl+'" '+attr+'>'+icon(k)+label+'</button>'}
 const circle=(id,k,title)=>btn(id,'',k,'round','aria-label="'+title+'" title="'+title+'"')
 const dot=c=>'<i class="dot" style="background:'+c+'"></i>'
 const person=p=>dot(colors[p.look.color])+'<span class="name">'+esc(p.name)+'</span>'
@@ -2643,6 +2712,7 @@ let avatarRt=null,avatarCam=null,avatarScene=null,avatarPx=null,avatarTmpCol=nul
 function renderPuffAvatar(look,dead=false){
  const key=JSON.stringify(look||{})+'|'+(dead?1:0)
  if(avatarCache.has(key))return avatarCache.get(key)
+ if(avatarCache.size>=80)avatarCache.delete(avatarCache.keys().next().value)
  try{
   const sz=128
   if(!avatarRt){
@@ -2655,19 +2725,20 @@ function renderPuffAvatar(look,dead=false){
    avatarScene.add(ah,ad)
   }
   const holder=group(avatarScene)
-  const model=puff(holder,look,true)
+  try{
+  const model=puff(holder,look,!opt.low)
   model.position.set(0,-.08,0)
-  if(dead){model.userData.head.scale.setScalar(.78);model.traverse(o=>{if(o.isMesh&&o.material)o.material.transparent=false})}
+  if(dead)model.userData.head.scale.setScalar(.78)
   avatarTmpCol??=new T.Color()
   const prevRt=R.getRenderTarget(),prevClear=R.getClearColor(avatarTmpCol),prevAlpha=R.getClearAlpha()
+  try{
   R.setRenderTarget(avatarRt)
   R.setClearColor(0xf0e9ff,1)
   R.clear()
   R.render(avatarScene,avatarCam)
   avatarPx??=new Uint8Array(sz*sz*4)
   R.readRenderTargetPixels(avatarRt,0,0,sz,sz,avatarPx)
-  R.setRenderTarget(prevRt);R.setClearColor(prevClear,prevAlpha)
-  wipe(holder);avatarScene.remove(holder)
+  }finally{R.setRenderTarget(prevRt);R.setClearColor(prevClear,prevAlpha)}
   const c2=document.createElement('canvas');c2.width=sz;c2.height=sz
   const cx=c2.getContext('2d'),img=cx.createImageData(sz,sz)
   for(let y=0;y<sz;y++){
@@ -2678,6 +2749,7 @@ function renderPuffAvatar(look,dead=false){
   const url=c2.toDataURL('image/png')
   avatarCache.set(key,url)
   return url
+  }finally{wipe(holder);avatarScene.remove(holder)}
  }catch{
   const c2=document.createElement('canvas');c2.width=64;c2.height=64
   const cx=c2.getContext('2d');cx.fillStyle=colors[look?.color||0]||'#bfa2ff';cx.fillRect(0,0,64,64)
@@ -2821,6 +2893,7 @@ function stepVfx(t){
  }
 }
 function resetWorld(){
+ rankObserver?.disconnect()
  deckDark=false;lastResCue='';lastMeetView='';ejectKey='';playSyncKey='';endVfxAt=0;clearVfx()
  decor.visible=true
  if(avatarAuras){avatarAuras.parent?.remove(avatarAuras);avatarAuras.userData.shM.dispose();avatarAuras.userData.gdM.dispose();avatarAuras=null}
@@ -3669,6 +3742,33 @@ function dashboardMobileNav(){
  const items=[['overview','Home','star'],['create','Create','plus'],['servers','Servers','people'],['private','Private','shield'],['ranks','Ranks','trophy']]
  return '<nav class="dashMobileNav" aria-label="Mobile navigation">'+items.map(([id,label,ic])=>'<button class="mNavBtn'+(dashView===id?' active':'')+'" data-do="dash:'+id+'">'+icon(ic)+'<span>'+label+'</span></button>').join('')+'</nav>'
 }
+// Lightweight illustrations keep the menu independent of the WebGL render loop.
+function flightArt(crew){
+ const star=(x,y,r)=>'<path transform="translate('+x+' '+y+') scale('+r+')" d="M0-8Q1-1 7 0Q1 1 0 8Q-1 1-7 0Q-1-1 0-8" fill="#fff9cf"/>'
+ const face=(x,y,tone,ears,tilt)=>'<g transform="translate('+x+' '+y+') rotate('+tilt+')" stroke="#392652" stroke-width="3" stroke-linejoin="round">'+
+  '<g fill="'+tone+'">'+(ears?'<rect x="-23" y="-43" width="15" height="34" rx="8"/><rect x="8" y="-43" width="15" height="34" rx="8"/>':'<circle cx="-19" cy="-16" r="11"/><circle cx="19" cy="-16" r="11"/>')+
+  '<rect x="-30" y="-22" width="60" height="48" rx="22"/></g><path d="M-23 14Q-4 26 26 8Q21 27 0 25Q-17 25-23 14" fill="#67396f" opacity=".18" stroke="none"/>'+
+  '<path d="M-11-3v5m22-5v5" stroke-linecap="round" stroke-width="5"/><path d="M-5 5q5 8 10 0" fill="none"/><g fill="#ff789e" stroke="none"><ellipse cx="-19" cy="6" rx="5" ry="3"/><ellipse cx="19" cy="6" rx="5" ry="3"/></g></g>'
+ return '<svg class="flight" aria-hidden="true" viewBox="0 0 200 160">'+
+  '<circle cx="111" cy="84" r="72" fill="#fff" opacity=".17"/><ellipse cx="112" cy="87" rx="100" ry="34" transform="rotate(-27 112 87)" fill="none" stroke="#fff" stroke-width="2" opacity=".54"/>'+
+  star(42,34,1.2)+star(181,49,.85)+star(146,138,1.2)+star(26,100,.6)+star(174,107,.5)+
+  (crew?'<g transform="rotate(-7 108 83)"><path d="M64 87Q95-13 156 81" fill="#a6efff" stroke="#e8ffff" stroke-width="5"/>'+face(78,71,'#ffbc66',false,-10)+face(130,64,'#fff1ee',true,10)+
+   '<g stroke="#372459" stroke-width="4"><path d="M42 94Q101 174 171 94" fill="#5942b9"/><rect x="30" y="84" width="150" height="26" rx="14" fill="#77e9e0"/></g><path d="M41 92H167" stroke="white" stroke-width="4" stroke-linecap="round"/>'+
+   [54,88,122,156].map(x=>'<circle cx="'+x+'" cy="100" r="5" fill="#fff4ac" stroke="#51386a" stroke-width="2"/>').join('')+'</g>':
+   '<g transform="rotate(31 106 80)" stroke="#462957" stroke-width="4" stroke-linejoin="round"><path fill="#ff743f" d="M84 106Q75 128 106 156Q132 129 128 108"/><path d="M95 111Q91 124 106 140Q120 124 117 111" fill="#fff59c" stroke="none"/><path d="M73 64Q34 75 46 129L80 105M140 64Q175 73 166 129L134 105" fill="#f06c88"/><path d="M79 112Q48 55 106 5Q164 55 133 112Z" fill="#f9f6ff"/><path d="M80 36Q91 15 106 5Q124 19 132 36Z" fill="#fe688c"/><circle cx="106" cy="71" r="26" fill="#70ecff"/><g transform="translate(106 73) scale(.67)">'+face(0,0,'#fff5dd',false,0)+'</g><rect x="78" y="105" width="56" height="12" rx="6" fill="#9085ff"/></g>')+'</svg>'
+}
+const floorPlans=new Map()
+function mapCard(i,selected,edit){
+ const [name,,w,h,spots,walls,meta]=maps[i]
+ if(!floorPlans.has(i)){
+  const tint=['#80d9ff','#ffacdb','#70f1d4','#ffcd73','#d2acff'][i]
+  const rooms=meta.zones.map(z=>'<rect x="'+z.x1+'" y="'+z.z1+'" width="'+(z.x2-z.x1)+'" height="'+(z.z2-z.z1)+'" fill="'+tint+'" opacity="'+(z.number?.32:.14)+'"/>').join('')
+  const lines=walls.map(([x,z,a,b])=>'<rect x="'+(x-a/2)+'" y="'+(z-b/2)+'" width="'+a+'" height="'+b+'"/>').join('')
+  const dots=meta.pads.map(p=>'<circle cx="'+p.x+'" cy="'+p.z+'" r="'+(p.number?.98:2.2)+'" fill="'+(p.number?tint:'#fff')+'"/>').join('')
+  floorPlans.set(i,'<svg class="plan" aria-hidden="true" viewBox="-32 -28 64 56">'+rooms+'<g fill="#edeaff">'+lines+'</g>'+dots+'</svg>')
+ }
+ return '<button type="button" data-do="'+(edit?'map:':'crMap:')+i+'" class="map worldChoice'+(selected?' selected':'')+'" aria-pressed="'+selected+'">'+floorPlans.get(i)+'<span>'+esc(name)+'<small>'+spots.length+' missions · '+(meta.pads.length-1)+' rooms</small></span></button>'
+}
 function renderDashOverview(){
  const p=profile||makeSessionProfile(user||{uid:'guest',isAnonymous:true})
  const ava=renderPuffAvatar(p.equippedItems)
@@ -3679,18 +3779,17 @@ function renderDashOverview(){
  const playStr=formatDuration(p.totalPlayTimeMs||0)
  const ach=Array.isArray(p.achievements)?p.achievements:[]
  return '<div class="ctaGrid">'+
-   '<button class="heroCta createCta" data-do="dash:create"><div class="between" style="width:100%">'+icon('plus')+'<span class="tagNote">Host · 3–10 Players</span></div><div><span class="heroCtaTitle">CREATE ROOM</span><span class="heroCtaSub">Configure public or private rules, map, player limit, and optional passkey.</span></div></button>'+
-   '<button class="heroCta serversCta" data-do="dash:servers"><div class="between" style="width:100%">'+icon('people')+'<span class="tagNote">Live Browser</span></div><div><span class="heroCtaTitle">PUBLIC SERVERS</span><span class="heroCtaSub">Browse active lobbies, filter by map or open seats, and jump straight in.</span></div></button>'+
+  '<button class="heroCta createCta" data-do="dash:create">'+flightArt(false)+'<span class="tagNote">3–10 PLAYERS</span><span class="heroCtaTitle">Create Room</span><span class="heroCtaSub">Pick a map and invite your crew.</span></button>'+
+  '<button class="heroCta serversCta" data-do="dash:servers">'+flightArt(true)+'<span class="tagNote">MULTIPLAYER</span><span class="heroCtaTitle">Public Servers</span><span class="heroCtaSub">Find a room with open seats.</span></button></div>'+
+  '<div class="quickLinksGrid">'+
+   btn('dash:private','Join by code','shield','quickTileBtn')+
+   btn('closet','Closet','shirt','quickTileBtn')+
+   btn('dash:stats','Statistics','trophy','quickTileBtn')+
+   btn('dash:ranks','Global rank','star','quickTileBtn')+
   '</div>'+
   '<div class="dashHeroGrid">'+
-   '<section class="glassCard col"><div class="between"><h3>Fluffy Profile</h3><span class="tagNote">'+esc(p.accountType||(user?.isAnonymous?'Guest':'Google'))+'</span></div><div class="profileHero"><img class="avaPortrait" src="'+ava+'" alt="'+esc(p.displayName)+'"><div class="col grow" style="gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap"><h2 class="name">'+esc(p.displayName)+'</h2><button class="editName" data-do="rename" aria-label="Edit player name">'+icon('edit')+'</button></div><small>Level <b>'+esc(p.level)+'</b> · '+Number(p.xp||0).toLocaleString()+' XP total ('+xpInLv+'/100 to next)</small><div class="xpTrack"><div style="width:'+xpInLv+'%"></div></div></div></div><div class="row wrap" style="gap:8px">'+btn('closet','Open Closet','shirt','primary')+'<span class="tagNote mint">'+unlockedCnt+' cosmetics unlocked</span><span class="tagNote">'+(ach.length?ach.length+' badges':'Play to earn badges')+'</span></div></section>'+
-   '<section class="glassCard col"><div class="between"><h3>Season Snapshot</h3><button data-do="dash:stats" style="padding:7px 12px;min-height:34px;font-size:13px">Full Stats</button></div><div class="kpiGrid"><div class="kpiTile"><small>Matches</small><b>'+Number(p.totalMatches||0)+'</b></div><div class="kpiTile"><small>Win Rate</small><b>'+winRate+'%</b></div><div class="kpiTile"><small>Kills</small><b>'+kills+'</b></div><div class="kpiTile"><small>Playtime</small><b>'+esc(playStr)+'</b></div></div></section>'+
-  '</div>'+
-  '<div class="quickLinksGrid">'+
-   btn('dash:private','Join Private Server · Enter 6-char code','shield','quickTileBtn')+
-   btn('closet','Fluff Closet · Customize look','shirt','quickTileBtn')+
-   btn('dash:stats','Statistics · Kills, history & breakdown','trophy','quickTileBtn')+
-   btn('dash:ranks','Global Rank · Top players','star','quickTileBtn')+
+   '<section class="glassCard col"><div class="between"><h3>My profile</h3><span class="tagNote">'+esc(p.accountType||(user?.isAnonymous?'Guest':'Google'))+'</span></div><div class="profileHero"><img class="avaPortrait" src="'+ava+'" alt="'+esc(p.displayName)+'"><div class="col grow" style="gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap"><h2 class="name">'+esc(p.displayName)+'</h2><button class="editName" data-do="rename" aria-label="Edit player name">'+icon('edit')+'</button></div><small>Level <b>'+esc(p.level)+'</b> · '+Number(p.xp||0).toLocaleString()+' XP total ('+xpInLv+'/100 to next)</small><div class="xpTrack"><div style="width:'+xpInLv+'%"></div></div></div></div><div class="row wrap" style="gap:8px">'+btn('closet','Open Closet','shirt','primary')+'<span class="tagNote mint">'+unlockedCnt+' cosmetics unlocked</span><span class="tagNote">'+(ach.length?ach.length+' badges':'Play to earn badges')+'</span></div></section>'+
+   '<section class="glassCard col"><div class="between"><h3>Match stats</h3><button data-do="dash:stats" style="padding:7px 12px;min-height:34px;font-size:13px">Full Stats</button></div><div class="kpiGrid"><div class="kpiTile"><small>Matches</small><b>'+Number(p.totalMatches||0)+'</b></div><div class="kpiTile"><small>Win Rate</small><b>'+winRate+'%</b></div><div class="kpiTile"><small>Kills</small><b>'+kills+'</b></div><div class="kpiTile"><small>Playtime</small><b>'+esc(playStr)+'</b></div></div></section>'+
   '</div>'
 }
 function renderDashCreate(){
@@ -3710,7 +3809,7 @@ function renderDashCreate(){
     '<div class="kv"><b>Max Players &amp; Imposters</b><div class="between wrap" style="gap:8px"><div class="stepper"><button type="button" data-do="crMax:-1" '+(f.maxPlayers<=3?'disabled':'')+'>−</button><b id="crMaxVal">'+f.maxPlayers+' Max</b><button type="button" data-do="crMax:1" '+(f.maxPlayers>=10?'disabled':'')+'>+</button></div><span class="tagNote" id="crImpTag">'+esc(imp)+' (3–5:1 · 6–7:2 · 8–10:3)</span></div></div>'+
    '</div>'+
    '<div class="kv"><b>Select Map ('+maps[f.map][4].length+' unique missions)</b><div class="mapGrid">'+
-    maps.map(([name,,,,spots],i)=>btn('crMap:'+i,'<div>'+esc(name)+'<div style="font-size:12px;opacity:.82">'+spots.length+' missions</div></div>',['star','ghost','flask','ship','factory'][i],'map '+(f.map===i?'selected':''))).join('')+
+    maps.map((_,i)=>mapCard(i,f.map===i,false)).join('')+
    '</div></div>'+
    '<div class="grid2">'+
     '<div class="kv"><b>Optional Chaos Role</b>'+btn('crJester','Jester (rare 4+ players) · '+(f.jester?'Enabled':'Off'),'jester',f.jester?'selected':'')+'</div>'+
@@ -3909,12 +4008,32 @@ function renderDashRanks(){
   '<div id="myRank" class="tile" aria-live="polite">'+esc(ownTxt)+'</div>'+
   '<div id="rankList">'+(r.loading&&!r.rows.length?'<div class="tile" style="text-align:center">Loading leaderboard…</div>':r.error?'<div class="tile" style="text-align:center"><p class="nameErr">'+esc(r.error)+'</p></div>':shownRows.length?shownRows.map(([id,row])=>{
    const globalRank=r.rows.findIndex(([rid])=>rid===id)+1
-   const ava=renderPuffAvatar({species:row.species||0,color:row.color||0})
+   const ava=avatarCache.get(JSON.stringify({species:row.species||0,color:row.color||0})+'|0')||'/small.png'
    const wr=row.totalMatches?Math.round((Number(row.wins)||0)*100/row.totalMatches):0
-   return '<div class="rankLine '+(id===user?.uid?'mine':'')+'"><b>#'+globalRank+'</b><img class="meetAva" style="width:36px;height:36px;border-radius:11px" alt="" src="'+ava+'"><span class="name">'+esc(row.displayName)+'</span><small>Lv '+esc(row.level)+' · '+wr+'% W</small><strong>'+Number(row[r.cat]||0).toLocaleString()+'</strong></div>'
+   return '<div class="rankLine '+(id===user?.uid?'mine':'')+'"><b>#'+globalRank+'</b><img class="meetAva" style="width:36px;height:36px;border-radius:11px" data-rank="'+globalRank+'" alt="" src="'+ava+'"><span class="name">'+esc(row.displayName)+'</span><small>Lv '+esc(row.level)+' · '+wr+'% W</small><strong>'+Number(row[r.cat]||0).toLocaleString()+'</strong></div>'
   }).join(''):'<div class="tile" style="text-align:center">No matching ranked players found.</div>')+'</div>'+
   (filtered.length>r.shown?'<button id="moreRanks" class="primary" data-do="rankMore">Show more</button>':'')+
   '<small>Rankings update automatically after finished matches (Spark-free mode queries the top 100 per category).</small></section>'
+}
+let rankObserver
+function fillRankAvatars(main){
+ rankObserver?.disconnect()
+ const queue=[]
+ let scheduled=false
+ const next=()=>{
+  if(!main.isConnected||!queue.length){scheduled=false;return}
+  const el=queue.shift(),row=rankState.rows[Number(el.dataset.rank)-1]?.[1]
+  if(row&&el.isConnected)el.src=renderPuffAvatar({species:row.species||0,color:row.color||0})
+  requestAnimationFrame(next)
+ }
+ const images=main.querySelectorAll('img[data-rank][src="/small.png"]')
+ if(!window.IntersectionObserver){queue.push(...images);requestAnimationFrame(next);return}
+ rankObserver=new IntersectionObserver(entries=>{
+  if(!main.isConnected)return
+  for(const entry of entries)if(entry.isIntersecting){rankObserver.unobserve(entry.target);queue.push(entry.target)}
+  if(queue.length&&!scheduled){scheduled=true;requestAnimationFrame(next)}
+ },{root:main,rootMargin:'90px'})
+ images.forEach(el=>rankObserver.observe(el))
 }
 async function loadDashRanks(){
  if(!user)return
@@ -4037,12 +4156,18 @@ function bindDashboardHandlers(){
  }
 }
 function renderCurrentDashView(){
+ rankObserver?.disconnect()
  if(screen!=='home')return
- const viewTitles={overview:'Dashboard',create:'Create Room',servers:'Public Servers',private:'Join Private Server',stats:'Statistics',ranks:'Global Rank'}
+ const viewTitles={overview:'Dashboard',create:'Create Room',servers:'Public Servers',private:'Join by code',stats:'Statistics',ranks:'Global Rank'}
+ const prior=document.querySelector('.dashMain')
+ const scroll=prior?.dataset.view===dashView?prior.scrollTop:0
  const bodyHtml=dashView==='create'?renderDashCreate():dashView==='servers'?renderDashServers():dashView==='private'?renderDashPrivate():dashView==='stats'?renderDashStats():dashView==='ranks'?renderDashRanks():renderDashOverview()
- ui.innerHTML='<div class="dashShell">'+dashboardSidebar()+'<main class="dashMain"><header class="dashTop"><div class="row wrap" style="gap:10px"><h2>'+esc(viewTitles[dashView]||'Dashboard')+'</h2>'+badge()+'</div><div class="row">'+circle('help','help','How to play')+circle('sound',opt.sound?'sound':'mute','Sound')+circle('settings','gear','Settings')+'</div></header><div id="connBar" hidden></div>'+bodyHtml+'</main>'+dashboardMobileNav()+'</div>'
+ ui.innerHTML='<div class="dashShell">'+dashboardSidebar()+'<main class="dashMain" data-view="'+esc(dashView)+'"><header class="dashTop"><div class="row wrap" style="gap:10px"><h2>'+esc(viewTitles[dashView]||'Dashboard')+'</h2>'+badge()+'</div><div class="row">'+circle('help','help','How to play')+circle('sound',opt.sound?'sound':'mute','Sound')+circle('settings','gear','Settings')+'</div></header><div id="connBar" hidden></div>'+bodyHtml+'</main>'+dashboardMobileNav()+'</div>'
  renderConnBar()
  bindDashboardHandlers()
+ const main=ui.querySelector('.dashMain')
+ main.scrollTop=scroll
+ if(dashView==='ranks')fillRankAvatars(main)
 }
 function openDashView(view){
  if(dashView!==view&&view!=='servers')stopPublicSub()
@@ -4132,7 +4257,7 @@ function info(){
 }
 function selectMap(){
  const edit=!!room
- dialog('maps','Choose a map','<div id="book">'+maps.map(([name,c,,,spots],i)=>btn('map:'+i,'<div>'+name+'<div style="font-size:12px">'+spots.length+' missions</div></div>',['star','ghost','flask','ship','factory'][i],'map '+(s?.map===i?'selected':''))).join('')+'</div><p class="small">'+(edit?'Changing the map clears all ready checks.':'Choose a world to open a private room.')+'</p>',true)
+ dialog('maps','Choose a map','<div id="book">'+maps.map((_,i)=>mapCard(i,s?.map===i,true)).join('')+'</div><p class="small">'+(edit?'Changing the map clears all ready checks.':'Choose a world to open a private room.')+'</p>',true)
 }
 function closetUI(){
  let k=tab
@@ -4169,13 +4294,13 @@ function lobby(){
  if(screen!=='lobby'){stopPublicSub();screen='lobby';titleScene()}
  const imp=imposterCount(Math.max(MIN_PLAYERS,us.length))
  const visBadge='<span class="tagNote">'+(s.public?'Public':'Private')+'</span>'+(s.passProtected?'<span class="tagNote warn">Passkey</span>':'')
- ui.innerHTML='<div class="top">'+circle('confirmLeave','back','Leave room')+circle('settings','gear','Settings')+'</div><div class="card col side"><div class="between wrap"><div class="col" style="gap:4px"><h2 class="name" style="max-width:240px">'+esc(s.roomName||(s.public?'Public Room':'Private Room'))+'</h2><div class="row wrap" style="gap:6px">'+visBadge+'</div></div><b>'+us.length+' / '+cap+'</b></div>'+
+ ui.innerHTML='<div class="top">'+circle('confirmLeave','back','Leave room')+circle('settings','gear','Settings')+'</div><div class="card col side lobbyPanel"><div class="between wrap"><div class="col" style="gap:4px"><h2 class="name" style="max-width:240px">'+esc(s.roomName||(s.public?'Public Room':'Private Room'))+'</h2><div class="row wrap" style="gap:6px">'+visBadge+'</div></div><b>'+us.length+' / '+cap+'</b></div>'+
  '<p class="small">'+(us.length<MIN_PLAYERS?'Need '+(MIN_PLAYERS-us.length)+' more player(s) to start · ':'')+imp+' Imposter'+(imp>1?'s':'')+' at '+us.length+' players</p>'+
- '<div class="row"><small id="netPing">'+pingLabel()+'</small><div id="code" class="grow">'+s.code+'</div>'+circle('copy','copy','Copy code')+btn('invite','Invite')+'</div>'+
- '<div class="tile col">'+us.map(v=>{let p=s.players[v];return '<div class="between"><div class="row">'+person(p)+(v===s.host?icon('star'):'')+'</div><div class="row" style="gap:6px"><small>'+(!p.connected?'Offline':p.ready?'Ready ✓':v===u?'You':online[v]?'Waiting':'Connecting')+'</small>'+(host&&v!==u?btn('kick:'+v,'Kick','','rose kickBtn'):'')+'</div></div>'}).join('')+'</div>'+
+ '<div class="row lobbyCode"><small id="netPing">'+pingLabel()+'</small><div id="code" class="grow">'+s.code+'</div>'+circle('copy','copy','Copy code')+btn('invite','Invite')+'</div>'+
+ '<div class="tile col roster">'+us.map(v=>{let p=s.players[v];return '<div class="between"><div class="row">'+person(p)+(v===s.host?icon('star'):'')+'</div><div class="row" style="gap:6px"><small>'+(!p.connected?'Offline':p.ready?'Ready ✓':v===u?'You':online[v]?'Waiting':'Connecting')+'</small>'+(host&&v!==u?btn('kick:'+v,'Kick','','rose kickBtn'):'')+'</div></div>'}).join('')+'</div>'+
  '<div class="between"><h3>'+maps[s.map][0]+'</h3>'+(host?btn('create','Change'):'')+'</div>'+
  (host?'<div class="between"><b>Max Players</b><div class="stepper"><button data-do="maxdn" '+(cap<=Math.max(MIN_PLAYERS,us.length)?'disabled':'')+'>−</button><b>'+cap+'</b><button data-do="maxup" '+(cap>=MAX_PLAYERS?'disabled':'')+'>+</button></div></div>'+btn('jester','Jester (rare 4+) · '+(s.jester?'On':'Off'),'jester'):s.jester?'<small>Optional Jester enabled (4+ players)</small>':'')+
- '<div class="row">'+btn('ready',s.players[u].ready?'Unready':'Ready','check','grow '+(s.players[u].ready?'':'primary'))+(host?btn('start','Start','play','grow gold',ready?'':'disabled'):'')+'</div>'+
+ '<div class="row readyRow">'+btn('ready',s.players[u].ready?'Unready':'Ready','check','grow '+(s.players[u].ready?'':'primary'))+(host?btn('start','Start','play','grow gold',ready?'':'disabled'):'')+'</div>'+
  (host?btn('confirmCloseRoom','Close Room','back','rose'):'')+
  '<small>★ Host starts when 3–'+cap+' players are ready (3–5: 1 Imp · 6–7: 2 Imp · 8–10: 3 Imp).</small></div>'
 }
@@ -5065,8 +5190,9 @@ function camera(dt){
 // Firebase orders writes and applies them to local listeners immediately.
 // Keep room for in-flight acknowledgements without building an offline backlog.
 const moveWrites=new Set()
-let moveSerial=0,movePause=0,openingTask=false,pingAt=0,pingMs=null
+let roomOffline=false,moveSerial=0,movePause=0,openingTask=false,pingAt=0,pingMs=null
 function pingLabel(){
+ if(typeof roomOffline!=='undefined'&&roomOffline)return 'Offline'
  return pingMs===null||performance.now()-pingAt>12500?'— ms':pingMs+' ms'
 }
 function recordRTT(start){
@@ -5152,7 +5278,7 @@ function motion(dt,t){
  const pos=avatar.position,m=s.map,cr=cleared(s),nowC=clock()
  let dx=0,dz=0
  const revealing=Boolean(s.revealUntil&&nowC<s.revealUntil)
- if(!modal&&!openingTask&&nowC>=movePause&&!warping&&!revealing&&!$('roleStage')){
+ if(!roomOffline&&!modal&&!openingTask&&nowC>=movePause&&!warping&&!revealing&&!$('roleStage')){
   const h=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
   const v=stick.z+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
   const k=Math.max(1,Math.hypot(h,v)),cy=Math.cos(yaw),sy=Math.sin(yaw)
@@ -5179,7 +5305,7 @@ function motion(dt,t){
  if(revealing)pendingStop=false
  const moveGap=rtdbDirect?100:90
  const movedDelta=dist(pos,lastSent)>.025||Math.abs(Math.atan2(Math.sin(avatar.rotation.y-(lastSent.yaw||0)),Math.cos(avatar.rotation.y-(lastSent.yaw||0))))>.035
- if(!revealing&&!warping&&!openingTask&&nowC>=movePause&&moveWrites.size<(rtdbDirect?12:1)&&((pendingStop&&t-lastWrite>60)||(t-lastWrite>moveGap&&movedDelta))){
+ if(!roomOffline&&!revealing&&!warping&&!openingTask&&nowC>=movePause&&moveWrites.size<(rtdbDirect?12:1)&&((pendingStop&&t-lastWrite>60)||(t-lastWrite>moveGap&&movedDelta))){
   sendMove(pos,walk,t)
  }
  const posLerp=1-Math.exp(-dt*28),yawLerp=1-Math.exp(-dt*22),headCut=opt.preset==='low'?14:20
@@ -5363,6 +5489,7 @@ async function api(op,fields={}){
  if(updateBlocked)throw Error('Update required to continue playing.')
  if(!user)throw Error('Sign in first')
  if(rtdbDirect){
+  if(roomOffline&&room&&!['leave','self'].includes(op))throw Error('Reconnecting · Try again when online')
   if(!rt)throw Error('Multiplayer service is temporarily unavailable. Check your connection and tap Retry.')
   return rtdbApi(op,fields)
  }
@@ -5381,12 +5508,50 @@ function cancelRtdbDisconnects(){
 }
 function detach(){
  closeRoleReveal();cancelRtdbDisconnects();stopPublicSub()
- stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};remoteBuf.clear();resetMovement();pingMs=null;pingAt=0;rtdbEventsSeen.clear();rtdbEventsCache.clear();rtdbRoomChat=[];localChallenge=null;releaseKeys();close();$('labels').hidden=false
+ stopRoom.forEach(fn=>fn());stopRoom=[];room='';s=null;me=null;round=0;seenRole=false;online={};remoteBuf.clear();rtdbVictory.assignmentCache=null;roomOffline=false;resetMovement();pingMs=null;pingAt=0;rtdbEventsSeen.clear();rtdbEventsCache.clear();rtdbRoomChat=[];localChallenge=null;releaseKeys();close();$('labels').hidden=false
+}
+// A room has one host clock. Snapshots that only move players must not reschedule it.
+function roomDeadline(st,uid){
+ if(!st||st.host!==uid)return 0
+ if(st.phase==='meeting')return Number(st.until)||0
+ if(st.phase==='play'&&st.playResumedAt)return st.playResumedAt+(st.matchRemaining??MATCH_DURATION_MS)
+ return 0
+}
+function hostTimer(id,uid){
+ let token='',timer=null,closed=false
+ const current=()=>!closed&&room===id&&user?.uid===uid&&s?.host===uid
+ const arm=()=>{
+  const at=current()?roomDeadline(s,uid):0
+  const key=at?[s.round,s.phase,s.meetPhase,at].join('|'):''
+  if(token===key)return
+  clearTimeout(timer);token=key
+  if(!at)return
+  const fire=async()=>{
+   if(!current()||key!==token)return
+   try{
+    if(clock()<at||updateBlocked||roomOffline)return
+    if(s.phase==='meeting')await advanceRtdbMeetingPhase(id)
+    else{
+     const st=s
+     if(await rtdbVictory(id,st))return
+     if(current()&&token===key&&s.phase==='play'&&s.progress===st.progress)
+      await rtdbFinishMatch(id,s,'Imposter','Time ran out')
+    }
+   }catch(e){rtdbDiag('update','ppLive/'+id+'/live',e,'roomDeadline')}
+   finally{
+    if(current()&&key===token)timer=setTimeout(fire,Math.max(1000,at-clock()))
+   }
+  }
+  timer=setTimeout(fire,Math.max(0,at-clock()+20))
+ }
+ return {arm,stop(){closed=true;clearTimeout(timer)}}
 }
 function watch(id){
  savedMatchIds.clear();detach();room=id;const path='ppLive/'+id,uid=user.uid
  const presence=ref(rt,path+'/online/'+uid)
  let leaving=false,lastGoalCheck=''
+ const deadlines=hostTimer(id,uid)
+ stopRoom.push(deadlines.stop)
  const expired=(reason='Room closed. Return to dashboard.')=>{
   if(room!==id)return
   if(rtdbDirect&&rt){
@@ -5397,26 +5562,32 @@ function watch(id){
  }
  stopRoom.push(onValue(ref(rt,path+'/live'),snap=>{
   if(updateBlocked||room!==id)return
-  const prevPhase=s?.phase,prevRound=s?.round
+  const previous=s,prevPhase=s?.phase,prevRound=s?.round
   s=snap.val()
   if(!s)return expired(prevPhase==='lobby'?'Room closed by host.':'Room closed. Return to dashboard.')
   if(!s.players?.[uid])return expired(s.phase==='lobby'?'Removed from room by host.':'Room closed. Return to dashboard.')
-  if(rtdbDirect&&rtdbRoomChat.length)s.chat=rtdbRoomChat
+  if(rtdbDirect){
+   deadlines.arm()
+   if(rtdbRoomChat.length)s.chat=rtdbRoomChat
+  }
   if(s.phase!=='play')closeRoleReveal()
+  let refresh=prevPhase!=='play'||prevRound!==s.round||screen!=='play'||!playSyncKey
   if(s.phase==='play'&&(prevPhase!=='play'||prevRound!==s.round))remoteBuf.clear()
+  if(!refresh&&s.phase==='play')refresh=Object.keys(previous.players).length!==Object.keys(s.players).length
   if(s.phase==='play'){
    const rxNow=performance.now()
    for(const v in s.players){
+    const q=s.players[v],old=previous?.players?.[v]
+    if(!refresh&&(!old||q.dead!==old.dead||q.name!==old.name||!!s.bodies?.[v]!==!!previous.bodies?.[v]))refresh=true
     if(v===uid)continue
-    const q=s.players[v]
     let b=remoteBuf.get(v);if(!b){b=[];remoteBuf.set(v,b)}
     queueRemote(b,q,rxNow)
    }
   }
-  if(s.host!==uid)lastGoalCheck=''
+  if(s.host!==uid){lastGoalCheck='';rtdbVictory.assignmentCache=null}
   if(s.phase==='lobby')lobby()
   else if(s.phase==='play'){
-   play().catch(e=>toast(e.message))
+   if(refresh)play().catch(e=>toast(e.message))
    if(rtdbDirect&&s.host===uid){
     // Movement snapshots do not need another role lookup.
     const check=[s.round,s.progress,rtdbAlive(s).join(',')].join('|')
@@ -5476,6 +5647,16 @@ function watch(id){
   },e=>{if(!leaving)rtdbDiag('onValue',path+'/live/voted',e,'watch')}))
  }
  stopRoom.push(onValue(ref(rt,'.info/connected'),async snap=>{
+  if(leaving||room!==id)return
+  if(rtdbDirect){
+   const offline=!snap.val()
+   if(offline!==roomOffline){
+    roomOffline=offline;pingMs=null;releaseKeys();remoteBuf.clear()
+    if($('netPing'))$('netPing').textContent=pingLabel()
+    if(offline&&s)toast('Connection lost · Reconnecting…')
+    else if(s)toast('Back online')
+   }
+  }
   if(snap.val()&&!leaving&&room===id){
    try{
     cancelRtdbDisconnects()
@@ -5499,7 +5680,7 @@ function watch(id){
  }))
  let pinging=false
  const keepAlive=async()=>{
-  if(pinging||updateBlocked||leaving||room!==id)return
+  if(pinging||roomOffline||updateBlocked||leaving||room!==id)return
   pinging=true
   try{
    const freshWrite=rtdbDirect&&screen==='play'&&(clock()-lastRtdbWriteAt<4000)&&s?.players?.[uid]?.connected!==false
@@ -6323,9 +6504,23 @@ async function rtdbVictory(id,st){
  if(!st||!['play','meeting'].includes(st.phase))return false
  if(st.jesterEjected){return rtdbFinishMatch(id,st,'Jester',(st.players[st.jesterEjected]?.name||'Jester')+' tricked everyone!')}
  const alive=rtdbAlive(st)
+ // Roles and assigned mission IDs are immutable for a match. Never cache progress,
+ // cooldowns, votes, presence or other changing secret fields here.
+ const cacheKey=JSON.stringify([id,st.started,st.host])
+ if(rtdbVictory.assignmentCache?.key!==cacheKey)
+  rtdbVictory.assignmentCache={key:cacheKey,byPlayer:new Map()}
+ const {byPlayer}=rtdbVictory.assignmentCache
  const secs={}
  await Promise.all(alive.map(async v=>{
-  try{const sec=await get(ref(rt,'ppLive/'+id+'/secrets/'+v));if(sec.exists())secs[v]=sec.val()}catch(e){rtdbDiag('get','ppLive/'+id+'/secrets/'+v,e,'rtdbVictory')}
+  const path='ppLive/'+id+'/secrets/'+v
+  if(!byPlayer.has(v))byPlayer.set(v,(async()=>{
+   const snap=await get(ref(rt,path))
+   if(!snap.exists())return null
+   const {role,missions}=snap.val()
+   return {role,missions}
+  })())
+  try{secs[v]=await byPlayer.get(v)}catch(e){rtdbDiag('get',path,e,'rtdbVictory')}
+  if(!secs[v]?.role||!Array.isArray(secs[v].missions)||!secs[v].missions.length)byPlayer.delete(v)
  }))
  if(alive.some(v=>!secs[v]?.role)){
   logErr('warning','multiplayer','Skipped victory check because one or more player roles could not be read',{url:'ppLive/'+id+'/secrets',component:'rtdbVictory'})
@@ -6344,7 +6539,7 @@ async function rtdbVictory(id,st){
   for(const mid of mList)if(!st.doneKeys?.[v+'_'+mid])remaining++
  }
  if(crew.length&&remaining===0){return rtdbFinishMatch(id,st,'Crew','All missions complete')}
- const total=st.progress+remaining
+ const total=(st.progress||0)+remaining
  if(total!==st.total)await update(ref(rt,'ppLive/'+id+'/live'),{total})
  return false
 }

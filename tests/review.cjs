@@ -654,7 +654,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.9.1 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.9.2 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -837,7 +837,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.1')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.9.2')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1248,4 +1248,67 @@ test('pipe rotations are checked by both engines and every generated board has a
    assert(c.pipeFlow(ch.layout,board).solved)
   }
  }
+})
+
+test('concurrent victory checks reuse assignments, read live progress and reset next match',async()=>{
+ const s={phase:'play',host:'h',started:1,round:1,total:2,progress:0,players:{h:{dead:false},c:{dead:false}},doneKeys:{}}
+ let reads=0,winner
+ const c={s,user:{uid:'h'},room:'r',rt:{},ref:(_,p)=>p,get:async p=>{
+  reads++
+  return {exists:()=>true,val:()=>({role:p.endsWith('/h')?'Imposter':'Citizen',missions:[0,1]})}
+ },update:async()=>{},rtdbFinishMatch:async(_id,st,w)=>winner=w}
+ vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('const rtdbRoster=','function firebaseAuthErrorMessage')+section('async function rtdbVictory','async function recordResult'),c)
+ await Promise.all([c.rtdbVictory('r',s),c.rtdbVictory('r',s)])
+ assert.equal(reads,2)
+ s.doneKeys.c_0=true;s.progress=1
+ await c.rtdbVictory('r',s)
+ assert.equal(winner,undefined)
+ s.doneKeys.c_1=true;s.progress=2
+ await c.rtdbVictory('r',s)
+ assert.equal(winner,'Crew')
+ assert.equal(reads,2)
+ s.started++
+ await c.rtdbVictory('r',s)
+ assert.equal(reads,4)
+})
+
+test('one host timer follows active deadlines, disconnects and changes of host',async()=>{
+ let now=1000,n=0,meetings=0,ends=0
+ const timers=new Map()
+ const s={host:'h',round:1,phase:'meeting',meetPhase:'discussion',until:3000}
+ const c={clock:()=>now,room:'r',user:{uid:'h'},s,updateBlocked:false,roomOffline:false,MATCH_DURATION_MS:600000,
+  setTimeout:(fn,ms)=>{timers.set(++n,{fn,ms});return n},clearTimeout:id=>timers.delete(id),
+  advanceRtdbMeetingPhase:async()=>{meetings++;s.meetPhase='voting';s.until=5000;timer.arm()},
+  rtdbVictory:async()=>false,rtdbFinishMatch:async()=>{ends++}}
+ vm.runInNewContext(section('function roomDeadline','function watch(id)'),c)
+ const timer=c.hostTimer('r','h')
+ for(let i=0;i<100;i++)timer.arm()
+ assert.equal(n,1)
+ assert.equal(timers.get(1).ms,2020)
+ now=3020
+ await timers.get(1).fn()
+ assert.equal(meetings,1)
+ assert.equal(timers.size,1)
+ const stale=timers.get(n)
+ Object.assign(s,{phase:'play',playResumedAt:6000})
+ timer.arm()
+ assert.equal(timers.get(n).ms,603000)
+ now=606020
+ await stale.fn()
+ assert.equal(meetings,1)
+ c.roomOffline=true
+ await timers.get(n).fn()
+ assert.equal(ends,0)
+ c.roomOffline=false
+ await timers.get(n).fn()
+ assert.equal(ends,1)
+ const last=timers.get(n)
+ s.host='c';timer.arm()
+ await last.fn()
+ assert.equal(ends,1)
+ s.host='h';timer.arm()
+ const pending=timers.get(n)
+ timer.stop()
+ await pending.fn()
+ assert.equal(ends,1)
 })

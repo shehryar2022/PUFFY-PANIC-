@@ -1,3 +1,11 @@
+# Puffy Panic 1.9.2
+
+The host reuses each player's role and assigned missions during victory checks. Live progress, eliminations and final results still come from current room data. A host timer follows the current meeting or match deadline. The regular housekeeping check remains as a fallback. Lost connections clear movement input and stale ping readings.
+
+The dashboard adds a join shortcut, illustrated actions and floor plans drawn from the map geometry. Mobile controls adapt to orientation. Leaderboard avatars render as rows approach the viewport. Avatar rendering restores the scene target and keeps shared materials intact.
+
+Local verification passed all 30 build tests, including concurrent victory checks and host timer changes. Three guest browsers on the local server agreed on movement. A separate browser harness with simulated database calls exercised 15 missions on each of five maps. These checks do not measure production Firebase latency or physical mobile performance.
+
 # Puffy Panic 1.9.1
 
 Movement writes can overlap in Firebase mode, with a bounded queue and stale reply protection. Remote players use a short interpolation buffer. The game flushes pending movement before opening a task or taking a portal. The lobby and the match clock show each client's last server acknowledgement time in milliseconds. An expired sample shows a dash.
