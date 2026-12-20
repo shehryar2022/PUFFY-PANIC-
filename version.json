@@ -1,10 +1,10 @@
 {
-  "currentVersion": "1.10.1",
-  "latestVersion": "1.10.1",
-  "minSupportedVersion": "1.10.1",
+  "currentVersion": "1.10.2",
+  "latestVersion": "1.10.2",
+  "minSupportedVersion": "1.10.2",
   "mandatory": true,
   "title": "Puffy Panic — Snowy Base",
   "description": "Install the latest Puffy Panic build before joining a room.",
-  "releaseNotes": "Play Snowy Base until 31 December, win Winter Points and unlock four heroes. Jump while moving on touch screens, see other players jump and follow them through open doors.",
+  "releaseNotes": "Meet the redesigned Winter plush heroes with new faces, outfits and animations. Your unlocks and equipped items carry over.",
   "updateUrl": "/"
 }

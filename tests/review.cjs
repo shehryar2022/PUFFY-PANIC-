@@ -680,7 +680,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.10.1 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.10.2 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -863,7 +863,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.10.1')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.10.2')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})

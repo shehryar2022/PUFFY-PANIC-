@@ -1,3 +1,11 @@
+# Puffy Panic 1.10.2
+
+![Goku, Doraemon, Spider-Man and Hulk in the Winter collection](winter-heroes.png)
+
+The four Winter heroes use their own plush models on the existing animation rig. The same models appear in the shop, lobby, match and voting scenes. The hood pattern is drawn locally once and shared. The preview above is a render of the game models. It is not downloaded during gameplay.
+
+Winter item IDs, prices, ownership and equipped slots are unchanged. The Firebase emulator test purchased and equipped all ten items, rendered the transmitted outfits in a second browser and checked persistence after reload.
+
 # Puffy Panic 1.10.1
 
 Jump now uses a second touch while the joystick is held. A timestamp on an ordinary move drives the remote jump arc. Planar collision and movement limits stay in effect. Remote players remain visible across open doorways with a clear sightline. Locked gates, walls, tall props and blackouts still restrict vision.
