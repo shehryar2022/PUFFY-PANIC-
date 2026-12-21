@@ -1,3 +1,11 @@
+# Puffy Panic 1.14.0
+
+![Mahatma Gandhi in his default look, with a walking stick and pocket watch, and with a lotus and camera](plush-wardrobe.png)
+
+Choose a friend in Closet, then use Accessories for a hand prop and a charm. The separate Tools tab controls Bonk. New friends start empty-handed. Returning to a character restores your selection, including previously selected tools. A candy cane uses the hand prop slot. Each regular species also has its own saved look.
+
+The profile saves the outgoing look and the new selection in one database update. Multiplayer shares only the current selection. Publish the matching Realtime Database rules before the client.
+
 # Puffy Panic 1.13.0
 
 ![Cricket bats, a broom and a hockey stick on the plush rig](bonk-club.png)

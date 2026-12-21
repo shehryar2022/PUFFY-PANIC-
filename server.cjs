@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.13.0',latestVersion:'1.13.0',minSupportedVersion:'1.13.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.14.0',latestVersion:'1.14.0',minSupportedVersion:'1.14.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -183,11 +183,38 @@ const plushCollection=[
  ['dholu','DJ Dholu','hero'],['lassi','Lassi Llama','hero'],['mirchi','Mirchi Mian','hero'],
  ['dora','Doraemon','hero'],['spider','Spider-Man','hero'],['hulk','Hulk','hero'],['goku','Goku','hero'],
  ['parka','Polar Parka','coat'],['frost','Aurora Suit','coat'],['santa','Santa Hat','extra'],['crown','Glacier Crown','extra'],['scarf','Ice Scarf','extra'],['cane','Candy Cane','extra'],
- ['bat','Cricket Bat','tool'],['hockey','Hockey Stick','tool'],['broom','Broom','tool']
+ ['bat','Cricket Bat','tool'],['hockey','Hockey Stick','tool'],['broom','Broom','tool'],
+ ['gandhi','Mahatma Gandhi','hero'],
+ ['stick','Walking Stick','prop'],['watch','Pocket Watch','charm'],['mic','Microphone','prop'],
+ ['lotus','Lotus','prop'],['tea','Chai Cup','prop'],['beads','Tasbeeh','prop'],
+ ['bag','Briefcase','prop'],['cub','Lion Cub','prop'],['ball','Cricket Ball','prop'],
+ ['camera','Camera','charm'],['chain','Gold Chain','charm']
 ]
+function closetKey(look){
+ return look.hero||'species'+look.species
+}
+// The active look stays in equippedItems. Only the outgoing character needs a snapshot.
+function changeFriend(profile,hero,species=profile.equippedItems.species){
+ const current=profile.equippedItems,key=hero||'species'+species
+ if(closetKey(current)===key)return {...current}
+ const saved=profile.loadouts?.[key]
+ const next={...current,species,hat:0,accessory:0,glasses:0,outfit:0}
+ for(const k of ['hero','extra','tool','prop','charm','coat'])delete next[k]
+ if(saved){
+  for(const k of ['hat','accessory','glasses','outfit','eyes','face','pattern','color'])next[k]=saved[k]??next[k]
+  Object.assign(next,collectionLook(saved,profile.winterOwned))
+ }
+ if(hero)next.hero=hero;else delete next.hero
+ return next
+}
+function gearUpdate(prev,look){
+ const patch={equippedItems:look}
+ if(prev&&closetKey(prev)!==closetKey(look))patch['loadouts/'+closetKey(prev)]=prev
+ return patch
+}
 function collectionLook(look,owned){
  const out={}
- for(const [id,,slot] of plushCollection)if(look?.[slot]===id&&(slot==='hero'||slot==='tool'||owned?.[id]===true))out[slot]=id
+ for(const [id,,slot] of plushCollection)if(look?.[slot]===id&&(slot==='hero'||slot==='prop'||slot==='charm'||slot==='tool'||owned?.[id]===true))out[slot]=id
  return out
 }
 const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
@@ -1222,7 +1249,7 @@ async function login(user){
 }
 function unlocks(level){return Object.fromEntries(Object.entries(closet).map(([k,v])=>[k,v.map((_,i)=>i).filter(i=>need(k,i)<=level)]))}
 function outfit(o,p){
- check(o&&typeof o==='object'&&Object.keys(o).every(k=>Object.hasOwn(closet,k)||['hero','coat','extra','tool'].includes(k)))
+ check(o&&typeof o==='object'&&Object.keys(o).every(k=>Object.hasOwn(closet,k)||['hero','coat','extra','tool','prop','charm'].includes(k)))
  for(let k in closet)check(Number.isInteger(o[k])&&p.cosmetics[k].includes(o[k]),'Item locked')
  return {...Object.fromEntries(Object.keys(closet).map(k=>[k,o[k]])),...collectionLook(o,p.winterOwned)}
 }
@@ -1643,7 +1670,10 @@ async function api(user,b){
  if(op==='save'){
   check(!r,'Leave the room first');check(t-(session.save||0)>650,'Slow down');session.save=t
   const look=outfit(b.look,p)
-  await profiles.doc(u).update({equippedItems:look});p.equippedItems=look;return
+  const key=closetKey(p.equippedItems)
+  const patch={equippedItems:look}
+  if(key!==closetKey(look))patch.loadouts={...p.loadouts,[key]:p.equippedItems}
+  await profiles.doc(u).update(patch);Object.assign(p,patch);return
  }
  if(op==='rename'){
   check(t-(session.rename||0)>650,'Slow down');session.rename=t

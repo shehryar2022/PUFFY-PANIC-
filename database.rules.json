@@ -122,7 +122,7 @@
           },
           ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()",
           "hero": {
-            ".validate": "newData.isString() && newData.val().matches(/^(goku|dora|spider|hulk|sheru|chai|chiku|dholu|lassi|mirchi|imran|nawaz|modi|sherubhai)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(goku|dora|spider|hulk|sheru|chai|chiku|dholu|lassi|mirchi|imran|nawaz|modi|sherubhai|gandhi)$/)"
           },
           "coat": {
             ".validate": "newData.isString() && newData.val().matches(/^(parka|frost)$/) && newData.parent().parent().child('winterOwned').child(newData.val()).val() === true"
@@ -132,6 +132,12 @@
           },
           "tool": {
             ".validate": "newData.isString() && newData.val().matches(/^(bat|hockey|broom)$/)"
+          },
+          "prop": {
+            ".validate": "newData.isString() && newData.val().matches(/^(stick|mic|lotus|tea|beads|bag|cub|ball)$/)"
+          },
+          "charm": {
+            ".validate": "newData.isString() && newData.val().matches(/^(watch|camera|chain)$/)"
           }
         },
         "achievements": {
@@ -160,6 +166,60 @@
         },
         "winterOwned": {
           ".write": false
+        },
+        "loadouts": {
+          "$look": {
+            ".validate": "$look.matches(/^(species[0-5]|imran|nawaz|modi|sherubhai|sheru|chai|chiku|dholu|lassi|mirchi|goku|dora|spider|hulk|gandhi)$/) && newData.hasChildren(['species','color','pattern','eyes','face','hat','glasses','accessory','outfit'])",
+            "species": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
+            },
+            "color": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+            },
+            "pattern": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+            },
+            "eyes": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+            },
+            "face": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+            },
+            "hat": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && (newData.val() < 3 || newData.parent().parent().parent().child('level').val() >= newData.val() - 1)"
+            },
+            "glasses": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3 && (newData.val() < 3 || newData.parent().parent().parent().child('level').val() >= newData.val() - 1)"
+            },
+            "accessory": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && (newData.val() < 3 || newData.parent().parent().parent().child('level').val() >= newData.val() - 1)"
+            },
+            "outfit": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && (newData.val() < 3 || newData.parent().parent().parent().child('level').val() >= newData.val() - 1)"
+            },
+            "$other": {
+              ".validate": false
+            },
+            ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()",
+            "hero": {
+              ".validate": "newData.isString() && newData.val().matches(/^(goku|dora|spider|hulk|sheru|chai|chiku|dholu|lassi|mirchi|imran|nawaz|modi|sherubhai|gandhi)$/)"
+            },
+            "coat": {
+              ".validate": "newData.isString() && newData.val().matches(/^(parka|frost)$/) && newData.parent().parent().parent().child('winterOwned').child(newData.val()).val() === true"
+            },
+            "extra": {
+              ".validate": "newData.isString() && newData.val().matches(/^(santa|crown|scarf|cane)$/) && newData.parent().parent().parent().child('winterOwned').child(newData.val()).val() === true"
+            },
+            "tool": {
+              ".validate": "newData.isString() && newData.val().matches(/^(bat|hockey|broom)$/)"
+            },
+            "prop": {
+              ".validate": "newData.isString() && newData.val().matches(/^(stick|mic|lotus|tea|beads|bag|cub|ball)$/)"
+            },
+            "charm": {
+              ".validate": "newData.isString() && newData.val().matches(/^(watch|camera|chain)$/)"
+            }
+          }
         }
       }
     },

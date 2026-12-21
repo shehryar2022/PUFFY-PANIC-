@@ -318,7 +318,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
 .pipeGrid button.pipeTile.flow svg{opacity:1}
 #pipeState{text-align:center;color:#226758}
-/* v1.13.0 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.14.0 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -530,7 +530,7 @@ button.worldChoice:focus-visible,.dashShell button:focus-visible{outline:3px sol
 .bench5 #controls button{border-radius:18px;background:linear-gradient(white,#d2f3ff);border:2px solid white}
 .bench5 #controls button:disabled{opacity:.6}
 @media(max-height:540px){.bench5 .benchHead{display:flex;font-size:13px}.bench5 .benchHead svg{height:40px;width:40px}.bench5{padding:4px}}
-.toyTabs{gap:4px!important;flex-wrap:nowrap!important}.toyTabs button{padding:7px 5px;font-size:14px;min-height:38px;flex:1}
+.toyTabs{gap:4px!important;flex-wrap:nowrap!important}.toyTabs button{white-space:nowrap;padding:7px 3px;font-size:clamp(11px,3.2vw,13px);min-height:38px;flex:1}
 .palItem img{border-radius:50%;background:radial-gradient(circle at 50% 40%,#fffbef,#b5d8ff);box-shadow:0 2px 0 #7294cd}
 .palItem [data-do=lionStyle]{font-size:12px;min-height:24px;color:#413675;background:#ffe79a;box-shadow:none}
 #actions button[data-do^="bonk:"]{background:linear-gradient(#95ffe7,#32dbc7);color:#17315d;box-shadow:0 4px #17889c}
@@ -775,11 +775,38 @@ const plushCollection=[
  ['dholu','DJ Dholu','hero'],['lassi','Lassi Llama','hero'],['mirchi','Mirchi Mian','hero'],
  ['dora','Doraemon','hero'],['spider','Spider-Man','hero'],['hulk','Hulk','hero'],['goku','Goku','hero'],
  ['parka','Polar Parka','coat'],['frost','Aurora Suit','coat'],['santa','Santa Hat','extra'],['crown','Glacier Crown','extra'],['scarf','Ice Scarf','extra'],['cane','Candy Cane','extra'],
- ['bat','Cricket Bat','tool'],['hockey','Hockey Stick','tool'],['broom','Broom','tool']
+ ['bat','Cricket Bat','tool'],['hockey','Hockey Stick','tool'],['broom','Broom','tool'],
+ ['gandhi','Mahatma Gandhi','hero'],
+ ['stick','Walking Stick','prop'],['watch','Pocket Watch','charm'],['mic','Microphone','prop'],
+ ['lotus','Lotus','prop'],['tea','Chai Cup','prop'],['beads','Tasbeeh','prop'],
+ ['bag','Briefcase','prop'],['cub','Lion Cub','prop'],['ball','Cricket Ball','prop'],
+ ['camera','Camera','charm'],['chain','Gold Chain','charm']
 ]
+function closetKey(look){
+ return look.hero||'species'+look.species
+}
+// The active look stays in equippedItems. Only the outgoing character needs a snapshot.
+function changeFriend(profile,hero,species=profile.equippedItems.species){
+ const current=profile.equippedItems,key=hero||'species'+species
+ if(closetKey(current)===key)return {...current}
+ const saved=profile.loadouts?.[key]
+ const next={...current,species,hat:0,accessory:0,glasses:0,outfit:0}
+ for(const k of ['hero','extra','tool','prop','charm','coat'])delete next[k]
+ if(saved){
+  for(const k of ['hat','accessory','glasses','outfit','eyes','face','pattern','color'])next[k]=saved[k]??next[k]
+  Object.assign(next,collectionLook(saved,profile.winterOwned))
+ }
+ if(hero)next.hero=hero;else delete next.hero
+ return next
+}
+function gearUpdate(prev,look){
+ const patch={equippedItems:look}
+ if(prev&&closetKey(prev)!==closetKey(look))patch['loadouts/'+closetKey(prev)]=prev
+ return patch
+}
 function collectionLook(look,owned){
  const out={}
- for(const [id,,slot] of plushCollection)if(look?.[slot]===id&&(slot==='hero'||slot==='tool'||owned?.[id]===true))out[slot]=id
+ for(const [id,,slot] of plushCollection)if(look?.[slot]===id&&(slot==='hero'||slot==='prop'||slot==='charm'||slot==='tool'||owned?.[id]===true))out[slot]=id
  return out
 }
 const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
@@ -1825,7 +1852,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.13.0'
+const APP_VERSION='1.14.0'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -2485,6 +2512,7 @@ const customHoodColors=['#ff6e9c','#58a6ff','#4cb983','#ffd05b','#9a74eb','#3531
 
 function puff(parent,o,detail=true){
  const look={...basic,...(o||{})}
+ if(look.hero==='gandhi')return gandhiPuff(parent,look)
  if(Object.hasOwn(portraitStyles,look.hero))return portraitPuff(parent,look)
  if(Object.hasOwn(palColors,look.hero))return palPuff(parent,look)
  if(['goku','dora','spider','hulk'].includes(look.hero))return winterPuff(parent,look)
@@ -2829,6 +2857,143 @@ function webFabric(){
 // These six mascots share the movement skeleton. Their ears, paws and props
 // follow the same joints in the closet, game, meetings and results.
 // Plush portraits use the standard movement rig, so held objects move with the hands.
+// Round spectacles, embroidered smile and folded cotton wrap from the supplied plush.
+function gandhiPuff(parent,look){
+ const root=group(parent),g=group(root),hips=group(g),torso=group(g,0,.24,0),head=group(g,0,.91,0)
+ const legL=group(hips,-.25,.34,.02),legR=group(hips,.25,.34,.02),feet=[legL,legR]
+ const armL=group(torso,.506,.50,.09),armR=group(torso,-.506,.50,.09)
+ const earL=group(head),earR=group(head),tail=group(hips)
+ const eyeL=group(head),eyeR=group(head),lidL=group(head),lidR=group(head)
+ const skin='#efbb97',rose='#df8d70',white='#fff6dd',fold='#e7d6b9',wire='#91786a',dark='#3a201d'
+ const cloth=look.coat?(look.coat==='parka'?'#2156bf':'#30c7d9'):white
+ const dot=(p,c,x,y,z,w,h=w,d=w,r=0)=>{const o=mesh(p,smallGeo,c,x,y,z,w,h,d);o.rotation.z=r;return o}
+ shadow(root,0,0,.87)
+ pMesh(torso,plushGeo.torso,cloth,'knit',0,0,0,.565,.75,.53)
+ pMesh(head,plushGeo.head,skin,'fur',0,.43,0,.759,.764,.732)
+ for(const [k,arm,leg,ear,eye,lid] of [[-1,armR,legL,earL,eyeL,lidL],[1,armL,legR,earR,eyeR,lidR]]){
+  pMesh(arm,plushGeo.arm,cloth,'knit',0,-.34,0,.175,.428,.184)
+  dot(arm,cloth,0,-.257,.02,.183,.069,.186)
+  dot(arm,skin,0,-.402,.061,.143,.163,.149)
+  dot(arm,skin,-k*.094,-.372,.155,.062,.08,.065)
+  dot(leg,white,0,-.124,.075,.212,.183,.23)
+  dot(leg,skin,0,-.219,.169,.185,.125,.214)
+  for(let j=-1;j<=1;j++)dot(leg,skin,j*.076,-.197,.354-.021*Math.abs(j),.049,.052,.048)
+  ear.position.set(k*.757,.344,.04)
+  dot(ear,skin,0,0,0,.17,.223,.126,-k*.29)
+  dot(ear,rose,k*.022,.015,.096,.094,.141,.042,-k*.3)
+  dot(ear,skin,-k*.042,-.064,.113,.062,.086,.031)
+  eye.position.set(k*.309,.393,.688);lid.position.copy(eye.position);lid.visible=false
+  dot(eye,'#fff1d5',0,0,0,.129,.134,.065)
+  pMesh(eye,ballGeo,dark,'eye',0,0,.019,.117,.121,.083)
+  dot(eye,'#1e1416',0,.006,.065,.088,.091,.044)
+  dot(eye,'!#fffffc',-.033,.051,.105,.027)
+  dot(eye,'!#eebfa4',.043,-.041,.103,.011)
+  dot(lid,dark,0,0,.04,.093,.016,.022)
+  dot(head,'#ed9985',k*.451,.212,.614,.107,.059,.048)
+  dot(head,'#795444',k*.329,.66,.633,.12,.031,.035,-k*.21)
+  const rim=ring(head,wire,k*.31,.397,.805,.206)
+  rim.scale.z=.115
+  const temple=box(head,wire,k*.632,.438,.462,.024,.024,.728)
+  temple.rotation.y=-k*.326;temple.rotation.x=.113
+  dot(head,'#d2b78a',k*.522,.401,.811,.029,.021,.021)
+  if(!look.coat){
+   pMesh(torso,ballGeo,white,'knit',k*.224,.436,.406,.37,.134,.149).rotation.z=k*.55
+  }
+ }
+ mesh(head,smileArc,wire,0,.401,.804,.11,.038,.122)
+ dot(head,'#ffbf98',0,.274,.748,.133,.094,.105)
+ dot(head,'#572523',0,.136,.705,.172,.081,.047)
+ dot(head,'#fa9396',0,.103,.741,.09,.035,.016)
+ for(const k of [-1,1])dot(head,'#572523',k*.15,.168,.727,.057,.015,.022,k*.57)
+ for(let j=0;j<2;j++){
+  const crease=mesh(head,smileArc,'#dba584',0,.818+j*.061,.631-j*.041,.178-j*.029,.023,.044)
+  crease.rotation.z=Math.PI
+ }
+ if(!look.coat){
+  for(let i=0;i<3;i++){
+   const wrap=pMesh(torso,ballGeo,i===1?fold:white,'knit',0,.266+.069*i,.47+i*.02,.608,.115,.109)
+   wrap.rotation.z=.328
+  }
+  pMesh(torso,ballGeo,white,'knit',-.415,.165,.207,.148,.326,.175).rotation.z=-.24
+ }
+ return finishPuff(look,{root,g,hips,torso,head,armL,armR,legL,legR,earL,earR,tail,eyeL,eyeR,lidL,lidR,feet,seed:17})
+}
+
+// Decorative props never grant an action. The other hand is reserved for a Bonk tool.
+function dressProp(parent,id){
+ const p=group(parent),brown='#864724',metal='#d69b3a',dark='#362634',milk='#fff7db'
+ p.name='closet-'+id
+ const oval=(c,x,y,z,w,h=w,d=w,r=0)=>{const m=mesh(p,smallGeo,c,x,y,z,w,h,d);m.rotation.z=r;return m}
+ const bar=(c,x,y,z,w,h,d,r=0)=>{const m=mesh(p,opt.low?cube:soft,c,x,y,z,w,h,d);m.rotation.z=r;return m}
+ switch(id){
+  case 'stick':
+   cyl(p,brown,0,-.039,0,.037,.924)
+   oval(brown,0,-.494,0,.038,.054,.038)
+   oval(brown,0,.408,0,.161,.061,.062)
+   for(const k of [-1,1])oval(brown,k*.116,.406,0,.052,.061,.063)
+   cyl(p,metal,0,.319,0,.041,.048)
+   break
+  case 'mic':
+   cyl(p,dark,0,0,0,.051,.49);oval('#878791',0,.288,0,.12,.143,.12)
+   cyl(p,'#c0bfc5',0,.285,0,.122,.031);cyl(p,metal,0,.104,0,.054,.045)
+   break
+  case 'lotus':
+   cyl(p,'#56963d',0,.034,0,.022,.39)
+   oval('#669643',0,.187,0,.199,.05,.102)
+   for(let j=-2;j<=2;j++)oval(j%2?'#ff88a3':'#ffbfd1',j*.063,.278-.018*Math.abs(j),.02*Math.abs(j),.057,.132,.054,-.39*j)
+   break
+  case 'tea':
+   cyl(p,milk,0,.039,0,.151,.223);cyl(p,brown,0,.153,0,.128,.013)
+   ring(p,milk,.15,.025,0,.078);ring(p,'#35b3a9',0,.002,0,.15,true)
+   break
+  case 'beads':
+   for(let j=0;j<16;j++)oval(j%4?brown:metal,.115*Math.sin(j*tau/16),-.11+.184*Math.cos(j*tau/16),.043,.033)
+   oval('#b22b2e',0,-.347,.043,.032,.071,.03)
+   break
+  case 'bag':
+   ring(p,brown,0,-.043,0,.089)
+   bar('#703a26',0,-.226,0,.462,.283,.167)
+   bar(metal,0,-.226,.089,.212,.095,.018)
+   for(const k of [-1,1])bar(metal,k*.177,-.226,.085,.022,.271,.016)
+   break
+  case 'cub':
+   oval('#ac5928',0,.062,0,.196,.201,.102)
+   oval('#ffc660',0,.066,.058,.143,.137,.079)
+   for(const k of [-1,1]){
+    oval(dark,k*.056,.096,.131,.021)
+    oval('#ffc966',k*.109,.193,.017,.048)
+    oval('#ffc966',k*.086,-.111,0,.062)
+   }
+   oval(brown,0,.043,.139,.034,.021,.013)
+   break
+  case 'ball':
+   oval('#df2947',0,0,.033,.158);ring(p,milk,0,0,.033,.15,true)
+   break
+  case 'watch':
+   oval(metal,0,0,0,.143,.143,.052)
+   oval(milk,0,0,.039,.117,.117,.02)
+   ring(p,metal,0,.152,0,.035)
+   for(let j=0;j<12;j++)oval(brown,.095*Math.sin(j*tau/12),.095*Math.cos(j*tau/12),.058,.008)
+   bar(dark,.032,.027,.066,.093,.013,.01,.72)
+   bar(dark,-.023,.018,.066,.062,.014,.01,-.63)
+   for(let j=0;j<8;j++)oval(metal,.14+j*.029,.011*(j-2)**2-.097,-j*.021,.02)
+   break
+  case 'camera':
+   for(const k of [-1,1])bar(brown,k*.151,.192,-.044,.027,.407,.027,-k*.34)
+   bar(dark,0,0,0,.35,.215,.126)
+   bar('#b5afaa',0,.081,.069,.342,.046,.014)
+   ring(p,'#d3c6ad',0,-.009,.078,.084)
+   oval('#25364c',0,-.009,.08,.077,.077,.022)
+   break
+  case 'chain':
+   for(let j=-5;j<=5;j++)oval(metal,j*.072,j*j*.009,-j*j*.004,.044)
+   oval('#ffdc79',0,-.068,.01,.069)
+   break
+ }
+ batch(p,opt.low)
+ return p
+}
+
 const portraitStyles={
  imran:['#f2b894','#154d3b','#342728','#193e33'],
  nawaz:['#f6bf9b','#f7deba','#694539','#4d302a'],
@@ -2913,20 +3078,6 @@ function portraitPuff(parent,look){
   }
   for(let j=-2;j<=2;j++)oval(head,j%2?'#b15825':'#d08138',j*.127,1.048,.392,.12,.236,.123,-j*.379)
   oval(head,hair,0,.438,-.414,.799,.771,.399)
-  if(!coat)for(let j=-5;j<=5;j++)oval(torso,brass,j*.072,.329+j*j*.009,.556-j*j*.004,.044)
-  if(!look.tool){
-  const mic=group(armR,0,-.377,.19);mic.rotation.z=-.11
-  cyl(mic,ink,0,0,0,.053,.49);oval(mic,'#88848a',0,.292,0,.119,.148,.119)
-  cyl(mic,'#c0bfc5',0,.285,0,.122,.031)
-
-  }
-  if(extra!=='cane'){
-   const bag=group(armL,0,-.568,.151);bag.rotation.z=-.46
-   ring(bag,coffee,0,.104,0,.083)
-   bar(bag,coffee,0,-.041,0,.419,.268,.156)
-   bar(bag,brass,0,-.038,.082,.235,.088,.019)
-   for(let k of [-1,1])bar(bag,brass,k*.164,-.039,.08,.019,.26,.012)
-  }
  }else{
   oval(head,hair,0,ns?.617:.77,-.321,.707,ns?.453:.43,.412)
   if(!ns){
@@ -2939,50 +3090,12 @@ function portraitPuff(parent,look){
   oval(head,hair,0,.017,.434,.544,.229,.266)
   for(let j=-2;j<=2;j++)oval(head,hair,j*.152,-.024+.018*j*j,.613-.025*j*j,.162,.152,.102)
   bar(head,'#c09577',0,.445,.761,.145,.018,.023)
-  if(!coat){
-   for(const k of [-1,1])bar(torso,coffee,k*.151,.441,.591,.027,.407,.027,-k*.34)
-   bar(torso,ink,0,.248,.6,.35,.215,.126)
-   bar(torso,'#b5afaa',0,.327,.669,.342,.046,.014)
-   ring(torso,'#d3c6ad',0,.239,.678,.084)
-   oval(torso,'#25364c',0,.239,.68,.077,.077,.022)
-  }
-  if(!look.tool){
-  const lotus=group(armR,0,-.311,.176);lotus.rotation.z=.27
-  cyl(lotus,'#56963d',0,.034,0,.022,.39)
-  oval(lotus,'#669643',0,.187,0,.199,.05,.102)
-  for(let j=-2;j<=2;j++)oval(lotus,j%2?'#ff88a3':'#ffbfd1',j*.063,.278-.018*Math.abs(j),.02*Math.abs(j),.057,.132,.054,-.39*j)
-  }
-
  }
- if(ik||ns){
-  const hand=ik?armR:armL
-  if(!look.tool&&(ik||extra!=='cane')){
-   const bat=group(hand,0,-.411,.213);bat.rotation.z=ik?.78:-.75
-   cyl(bat,ik?ink:'#3d5379',0,.043,0,.038,.345)
-   bar(bat,'#edbb79',0,.493,0,.172,.593,.084)
-   bar(bat,'#ba4933',0,.304,.043,.058,.212,.008,.19)
-  }
-  if(ik){
-   if(!coat&&extra!=='scarf'){
+ if(ik&&!coat&&extra!=='scarf'){
     oval(torso,'#097347',0,.533,0,.6,.143,.609)
     oval(torso,'#c51c31',0,.47,0,.594,.092,.638,.147)
     for(let j=0;j<2;j++)bar(torso,j?'#046b46':'#bb1428',.231+j*.109,.253,.533,.114,.475,.076,-.062)
    }
-   if(extra!=='cane')for(let j=0;j<14;j++)oval(armL,coffee,.106*Math.sin(j*tau/14),-.511+.158*Math.cos(j*tau/14),.195,.032)
-  }else{
-  if(!look.tool){
-   const cub=group(armR,0,-.345,.24)
-   oval(cub,'#ac5928',0,.066,0,.187,.191,.092)
-   oval(cub,'#ffc660',0,.066,.058,.141,.137,.073)
-   for(const k of [-1,1]){
-    oval(cub,ink,k*.056,.096,.13,.018)
-    oval(cub,'#ffc966',k*.109,.193,.017,.048)
-   }
-   oval(cub,coffee,0,.043,.135,.034,.021,.013)
-  }
-
-  }
- }
  if(!coat&&!pm)for(let j=0;j<3;j++)oval(torso,lion?brass:ns?'#ddb484':'#3c7458',0,.131+j*.117,.54,.024)
  batch(earL,opt.low);batch(earR,opt.low)
  return finishPuff(look,{root,g,hips,torso,head,armL,armR,legL,legR,earL,earR,tail,eyeL,eyeR,lidL,lidR,feet,seed})
@@ -3080,13 +3193,6 @@ function palPuff(parent,look){
    blob(head,night,k*.35,.213,.75,.081,.051,.041,k*.68)
   }
   blob(head,shade,0,.309,.782,.089,.063,.055)
-  if(!look.tool){
-  const cup=group(armR,0,-.37,.23)
-  cyl(cup,ivory,0,0,0,.147,.215);cyl(cup,'#af5731',0,.111,0,.123,.016)
-  ring(cup,ivory,-.151,0,0,.081)
-  ring(cup,trim,0,-.03,0,.147,true)
-
-  }
  }else if(bird){
   blob(head,trim,0,.245,.75,.225,.106,.168)
   blob(head,'#dc612a',0,.18,.734,.153,.065,.117)
@@ -3095,14 +3201,6 @@ function palPuff(parent,look){
    blob(head,jacket,.102,.826,.527,.674,.091,.449,-.095)
    blob(head,ivory,0,1.026,.576,.072,.079,.032)
   }
-  if(!look.tool){
-  const bat=group(armR,-.07,-.3,.176);bat.rotation.z=.69
-  cyl(bat,shade,0,.052,0,.05,.363)
-  box(bat,'#ffc478',0,.454,0,.19,.6,.091,true)
-  box(bat,'#ef3748',0,.41,.05,.171,.065,.025)
-
-  }
-  if(extra!=='cane')blob(armL,'#ef3748',0,-.386,.21,.148)
  }else if(dj){
   if(!cap)pMesh(head,plushGeo.headBand,night,'fabric',0,.405,-.056,.833,.768,.669)
   for(let j=0;j<5;j++)blob(head,skin,.013*j*j,.322-.09*j,.732+.029*j,.126-j*.006,.14,.126)
@@ -3307,6 +3405,16 @@ function fitToy(arm,id,hero){
 }
 function finishPuff(look,{root,g,hips,torso,head,armL,armR,legL,legR,earL,earR,tail,eyeL,eyeR,lidL,lidR,feet,seed}){
  const {hero,extra}=look
+ if(look.prop&&extra!=='cane'){
+  const item=dressProp(hero?armL:armR,look.prop)
+  item.position.set(hero?0:.044,hero?-.405:-.333,look.hero==='hulk'?.291:.198)
+  item.rotation.z=hero?-.46:.46
+  if(look.prop==='stick'){item.position.y+=.06;item.position.z-=.043;item.scale.setScalar(.77)}
+ }
+ if(look.charm){
+  const trinket=dressProp(torso,look.charm)
+  trinket.position.set(look.charm==='watch'?.175:0,look.charm==='chain'?.314:.223,hero?.673:.614)
+ }
  if(Object.hasOwn(toyNames,look.tool))fitToy(hero?armR:armL,look.tool,hero)
  if(!hero&&['santa','crown'].includes(extra)){earL.clear();earR.clear()}
  const hat=hero?group(head,0,hero==='sherubhai'?.282:hero==='goku'||hero==='hulk'||['imran','modi'].includes(hero)?.183:hero==='nawaz'?.032:.064,0):head
@@ -3453,11 +3561,16 @@ function renderPuffAvatar(look,dead=false){
   }
   const holder=group(avatarScene)
   try{
-  const model=look?.toyPreview?buildToy(holder,look.toyPreview):puff(holder,look,!opt.low)
+  const model=look?.propPreview?dressProp(holder,look.propPreview):look?.toyPreview?buildToy(holder,look.toyPreview):puff(holder,look,!opt.low)
   model.position.set(0,-.08,0)
-  if(look?.toyPreview){
+  if(look?.propPreview){
+   const id=look.propPreview
+   model.scale.setScalar(id==='stick'?1.49:id==='chain'?1.81:id==='mic'?1.94:2.72)
+   model.position.set(id==='watch'?-.26:0,1.07+(['bag','beads'].includes(id)?.41:['lotus','camera','mic'].includes(id)?-.26:0),0)
+   if(id==='stick'||id==='mic')model.rotation.z=-.48
+  }else if(look?.toyPreview){
    model.rotation.z=-.6;model.position.set(-.29,.66,0);model.scale.setScalar(1.23)
-  }else if(look?.hero||look?.extra||look?.coat||look?.tool){
+  }else if(look?.hero||look?.extra||look?.coat||look?.tool||look?.charm||look?.prop){
    model.scale.setScalar(look?.hero?.645:.68)
    model.position.y=.22
   }
@@ -4539,31 +4652,44 @@ function flightArt(crew){
 }
 const floorPlans=new Map()
 let lionStyle=3
-function collectionCards(toys=false){
- return '<div class="palGrid">'+plushCollection.map(([id,name,slot],i)=>{
-  if((slot==='tool')!==toys||((i===3||i===4)&&i!==lionStyle))return ''
-  if(slot!=='hero'&&!toys&&!profile.winterOwned?.[id])return ''
+function collectionCards(k){
+ const toys=k==='tools'
+ const items=plushCollection.map(([id,name,slot],i)=>{
+  if((slot==='tool'?'tools':slot==='hero'?'friends':'gear')!==k||((i===3||i===4)&&i!==lionStyle))return ''
+  if((slot==='coat'||slot==='extra')&&!profile.winterOwned?.[id])return ''
   const active=profile.equippedItems?.[slot]===id
-  const look=toys?{toyPreview:id}:{...basic,species:3,[slot]:id}
+  const look=toys?{toyPreview:id}:slot==='prop'||slot==='charm'?{propPreview:id}:{...basic,species:3,[slot]:id}
   const label=active?'Unequip':'Equip'
   return '<div class="palItem '+(active?'selected':'')+'"><img alt="" src="'+renderPuffAvatar(look)+'"><b>'+name+'</b>'+((i===3||i===4)?btn('lionStyle',i===3?'Boss style':'Bhai style','','ghost'):'')+'<button class="primary" data-do="wear:'+i+'" aria-label="'+label+' '+name+'">'+label+'</button></div>'
- }).join('')+'</div>'
+ })
+ const first=plushCollection.findIndex(([id])=>id==='gandhi')
+ if(k==='friends'&&first>=0)items.unshift(...items.splice(first,1))
+ return '<div class="palGrid">'+items.join('')+'</div>'
 }
 let wearBusy=false
 async function wearPal(i){
  if(wearBusy||!profile||room||screen!=='closet'||!plushCollection[i])return
  const [id,name,slot]=plushCollection[i],owner=user.uid
- if(slot!=='hero'&&slot!=='tool'&&!profile.winterOwned?.[id])return
+ if((slot==='coat'||slot==='extra')&&!profile.winterOwned?.[id])return
  const scroll=document.querySelector('.palGrid')?.scrollTop||0
- const look={...profile.equippedItems}
- if(look[slot]===id)delete look[slot];else look[slot]=id
+ const prev=profile.equippedItems
+ const look=slot==='hero'?changeFriend(profile,prev.hero===id?null:id):{...prev}
+ if(slot!=='hero'){
+  if(look[slot]===id)delete look[slot]
+  else{
+   if(slot==='prop'&&look.extra==='cane')delete look.extra
+   if(id==='cane')delete look.prop
+   look[slot]=id
+  }
+ }
  wearBusy=true
  try{
   await api('save',{look})
   if(user?.uid!==owner)return
+  if(slot==='hero')profile.loadouts={...profile.loadouts,[closetKey(prev)]:prev}
   profile.equippedItems=look
   if(screen!=='closet')return
-  if(look[slot])draft[slot]=id;else delete draft[slot]
+  draft={...look}
   refreshClosetModel();closetUI()
   const grid=document.querySelector('.palGrid');if(grid)grid.scrollTop=scroll
   toast(name+(look[slot]?' equipped':' removed'))
@@ -5080,9 +5206,9 @@ function closetUI(){
  }
  const k=tab
  const tools='<div class="top">'+circle('home','back','Back')+badge()+'</div><div class="bottom" style="justify-content:center;'+(phone()?'bottom:55%;right:max(3vw,env(safe-area-inset-right))':'right:53%')+'">'+circle('minus','minus','Zoom out')+'<span class="pill">Drag to rotate</span>'+circle('plus','plus','Zoom in')+'</div>'
- if(k==='friends'||k==='tools'){
+ if(k==='friends'||k==='tools'||k==='gear'){
   const toys=k==='tools'
-  ui.innerHTML=tools+'<div class="card side col palPane"><div class="between toyTabs">'+btn('tab:friends','Friends','',toys?'':'primary')+btn('tab:tools','Tools','',toys?'primary':'')+btn('tab:species','Regular')+'</div><small>'+(toys?'Tap Bonk or press B near a player · 8s cooldown':'13 friends · Equip to save your look')+'</small>'+collectionCards(toys)+'</div>'
+  ui.innerHTML=tools+'<div class="card side col palPane"><div class="between toyTabs">'+btn('tab:friends','Friends','',k==='friends'?'primary':'')+btn('tab:gear','Accessories','',k==='gear'?'primary':'')+btn('tab:tools','Tools','',toys?'primary':'')+btn('tab:species','Regular')+'</div><small>'+(toys?'Bonk · Tap or press B near a player · 8s cooldown':k==='gear'?'One hand prop + one charm · Saved per character':'14 friends · Each keeps their own look')+'</small>'+collectionCards(k)+'</div>'
   return
  }
  ui.innerHTML=tools+'<div class="card side col"><div class="between"><h2>Fluff closet</h2>'+btn('tab:friends','Friends','','primary')+'</div><div class="wrap">'+Object.keys(closet).map(key=>btn('tab:'+key,key[0].toUpperCase()+key.slice(1),'',k===key?'selected':'','style="padding:8px 12px;min-height:36px;font-size:14px"')).join('')+'</div><div class="tile wrap">'+closet[k].map((item,i)=>{
@@ -6822,11 +6948,29 @@ async function act(id){
   case 'home':return openDashView('overview')
   case 'lionStyle':lionStyle=lionStyle===3?4:3;return closetUI()
   case 'closet':stopPublicSub();lionStyle=profile.equippedItems.hero==='sheru'?4:3;tab='friends';draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
-  case 'tab':tab=x;return closetUI()
+  case 'tab':
+   if(wearBusy)return
+   if(['friends','gear','tools'].includes(x)&&!['friends','gear','tools'].includes(tab)){
+    draft={...profile.equippedItems};refreshClosetModel()
+   }
+   tab=x;return closetUI()
   case 'reset':case 'item':
-   if(op==='reset')draft={...basic,color:6};else{draft[tab]=i;if(tab==='species')delete draft.hero}
+   if(op==='reset')draft={...basic,color:6,species:draft.species}
+   else if(tab==='species')draft=changeFriend(profile,null,i)
+   else draft[tab]=i
    refreshClosetModel();return closetUI()
-  case 'save':if(wearBusy)return;await api('save',{look:draft});profile.equippedItems=draft;openDashView('overview');return toast('Look saved')
+  case 'save':{
+   if(wearBusy)return
+   const prev=profile.equippedItems,look={...draft},owner=user.uid
+   wearBusy=true
+   try{
+    await api('save',{look})
+    if(owner!==user?.uid)return
+    if(closetKey(prev)!==closetKey(look))profile.loadouts={...profile.loadouts,[closetKey(prev)]:prev}
+    profile.equippedItems=look;openDashView('overview');toast('Look saved')
+   }finally{wearBusy=false}
+   return
+  }
   case 'focus':return recenter()
   case 'plus':case 'minus':return magnify(op==='plus'?-.8:.8)
   case 'create':if(room)return selectMap();return openDashView('create')
@@ -7344,7 +7488,7 @@ async function rtdbSha256(txt){
  throw Error('Secure hashing unavailable')
 }
 const rtdbSafeLook=look=>{
- const out=look?.hero||look?.coat||look?.extra||look?.tool?collectionLook(look,profile?.winterOwned):{}
+ const out=look?.hero||look?.coat||look?.extra||look?.prop||look?.charm||look?.tool?collectionLook(look,profile?.winterOwned):{}
  for(const k of Object.keys(closet))out[k]=Number.isInteger(look?.[k])?Math.max(0,Math.min(closet[k].length-1,look[k])):0
  return out
 }
@@ -8123,7 +8267,7 @@ async function rtdbApi(op,f={}){
    if(!Number.isInteger(f.look?.[k])||need(k,look[k])>(profile?.level||1))throw Error('Item locked')
   }
   if(profile?._synced===false)await rtdbApi('login')
-  try{await update(ref(rt,'ppProfiles/'+uid),{equippedItems:look})}catch(e){throw Error(rtdbDiag('update','ppProfiles/'+uid,e,'save'))}
+  try{await update(ref(rt,'ppProfiles/'+uid),gearUpdate(profile.equippedItems,look))}catch(e){throw Error(rtdbDiag('update','ppProfiles/'+uid,e,'save'))}
   if(rankProfile)publishRank(uid,{...rankProfile,equippedItems:look}).catch(e=>rtdbDiag('set','ppRanks',e,'save'))
   return {time:Date.now()}
  }

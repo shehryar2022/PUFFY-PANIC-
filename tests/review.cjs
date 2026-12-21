@@ -680,7 +680,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.13.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.14.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -863,7 +863,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.13.0')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.14.0')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1444,7 +1444,7 @@ test('free character styles on every account, existing extras only, no event sho
  for(const src of [app,server])assert(!/eventOpen\(|winterPurchase\(|winterReward\(|op==='winterBuy'/.test(src))
  for(const c of [deckContext(),srv]){
   for(const [m,min] of [15,18,17,22,20,25].entries())assert.equal(c.mapDuration(m),min*60000)
-  for(const hero of ['imran','nawaz','modi','sherubhai','sheru','chai','chiku','dholu','lassi','mirchi','goku','dora','spider','hulk']){
+  for(const hero of ['gandhi','imran','nawaz','modi','sherubhai','sheru','chai','chiku','dholu','lassi','mirchi','goku','dora','spider','hulk']){
    assert.equal(c.collectionLook({hero}).hero,hero)
    assert(profile.equippedItems.hero['.validate'].includes(hero))
   }
@@ -1569,5 +1569,27 @@ test('Bonk tools, recovery and wall stops on all six maps in both game engines',
    assert(!c.slideBonk(map,pos,hit,200,0))
    assert(pos.x>.25&&!c.solid(map,pos.x,pos.z,.57,0))
   }
+ }
+})
+
+test('Switching friends restores individual gear without implicit props or lost legacy tools',()=>{
+ const srv={}
+ vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms='),srv)
+ for(const c of [deckContext(),srv]){
+  const p={equippedItems:{hero:'imran',species:3,tool:'bat',prop:'tea',charm:'camera'},loadouts:{}}
+  const save=next=>{
+   p.loadouts[c.closetKey(p.equippedItems)]=p.equippedItems
+   p.equippedItems=next
+  }
+  const g=c.changeFriend(p,'gandhi')
+  assert(!g.tool&&!g.prop&&!g.charm)
+  save({...g,prop:'stick',charm:'watch'})
+  const old=c.changeFriend(p,'imran')
+  assert(old.tool==='bat'&&old.prop==='tea'&&old.charm==='camera')
+  save(old)
+  const restored=c.changeFriend(p,'gandhi')
+  assert(restored.prop==='stick'&&restored.charm==='watch'&&!restored.tool)
+  assert(!c.changeFriend(p,null,2).tool)
+  assert(!c.collectionLook({prop:'unknown',charm:'other'}).prop)
  }
 })
