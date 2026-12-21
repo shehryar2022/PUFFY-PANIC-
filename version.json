@@ -1,10 +1,10 @@
 {
-  "currentVersion": "1.12.0",
-  "latestVersion": "1.12.0",
-  "minSupportedVersion": "1.12.0",
+  "currentVersion": "1.13.0",
+  "latestVersion": "1.13.0",
+  "minSupportedVersion": "1.13.0",
   "mandatory": true,
-  "title": "Puffy Panic — Fluff Friends",
+  "title": "Puffy Panic — Bonk Club",
   "description": "Install the latest Puffy Panic build before joining a room.",
-  "releaseNotes": "Four new free plush characters in Closet → Friends. All previous looks are still available.",
+  "releaseNotes": "Equip a bat, hockey stick or broom in Closet → Tools. Tap Bonk or press B near a friend. Sheru now has two styles on one card.",
   "updateUrl": "/"
 }

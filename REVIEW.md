@@ -1,3 +1,11 @@
+# Puffy Panic 1.13.0
+
+![Cricket bats, a broom and a hockey stick on the plush rig](bonk-club.png)
+
+Choose a free tool in Closet → Tools. Tap Bonk or press B near another player. The host checks distance, sight, phase and cooldown. A short slide stops at walls. No damage, points or role abilities are involved. Each swing has an eight-second cooldown, and targets have four seconds of protection. Open tasks stay in place.
+
+Friends shows one Sheru card with a style switch. Existing profiles keep both costume IDs. Publish the matching Database rules with this version to allow the tool slot and bonk event.
+
 # Puffy Panic 1.12.0
 
 ![Imran Khan, Nawaz Sharif, Narendra Modi and Sheru Bhai](plush-four.png)

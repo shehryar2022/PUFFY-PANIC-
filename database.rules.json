@@ -129,6 +129,9 @@
           },
           "extra": {
             ".validate": "newData.isString() && newData.val().matches(/^(santa|crown|scarf|cane)$/) && newData.parent().parent().child('winterOwned').child(newData.val()).val() === true"
+          },
+          "tool": {
+            ".validate": "newData.isString() && newData.val().matches(/^(bat|hockey|broom)$/)"
           }
         },
         "achievements": {
@@ -387,7 +390,7 @@
           ".read": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider",
           "$evId": {
             ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && data.parent().parent().child('access').child(auth.uid).val() === auth.token.firebase.sign_in_provider && ((!data.exists() && newData.exists() && data.parent().parent().child('live/phase').val() === 'play' && data.parent().parent().child('live/players').child(auth.uid).child('dead').val() === false) || (data.exists() && !newData.exists() && data.parent().parent().child('live/host').val() === auth.uid))",
-            ".validate": "!newData.exists() || (newData.hasChildren(['u','op','round','ts']) && newData.child('u').val() === auth.uid && newData.child('op').isString() && newData.child('op').val().matches(/^(kill|protect|revive|inspect|guard|hack|report|alarm|dark)$/) && newData.child('round').isNumber() && newData.child('ts').isNumber())"
+            ".validate": "!newData.exists() || (newData.hasChildren(['u','op','round','ts']) && newData.child('u').val() === auth.uid && newData.child('op').isString() && newData.child('op').val().matches(/^(kill|protect|revive|inspect|guard|hack|report|alarm|dark|bonk)$/) && newData.child('round').isNumber() && newData.child('ts').isNumber())"
           }
         },
         "secrets": {

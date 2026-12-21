@@ -680,7 +680,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.12.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.13.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -863,7 +863,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.12.0')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.13.0')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1436,7 +1436,7 @@ test('outer-room movement, portals and bodies round trip through bounded Firebas
  }
 })
 
-test('ten free characters on every account, existing extras only, no event shop or expiry',()=>{
+test('free character styles on every account, existing extras only, no event shop or expiry',()=>{
  const srv={}
  vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms='),srv)
  const profile=rules.ppProfiles.$uid
@@ -1542,4 +1542,32 @@ test('Snowy Base has exclusive objectives, distinct artwork and reversible puzzl
   assert(c.workshop(k,h).won)
  }
  assert.equal(scenes.size,15)
+})
+
+test('Bonk tools, recovery and wall stops on all six maps in both game engines',()=>{
+ const srv={}
+ vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms='),srv)
+ for(const c of [deckContext(),srv]){
+  assert(!c.collectionLook({tool:'other'}).tool)
+  for(let map=0;map<6;map++)for(const tool of ['hockey','bat','broom']){
+   assert.equal(c.collectionLook({tool}).tool,tool)
+   const a={x:0,z:0,look:{tool}},b={x:1,z:0},st={map,phase:'play',round:1,players:{a,b,c:a}}
+   const hit=c.planBonk(st,'a','b',20000)
+   assert(hit);assert.equal(hit.dx,1)
+   assert(!c.planBonk(st,'a','a',20000))
+   st.bonks={a:hit}
+   assert(!c.planBonk(st,'a','b',27999))
+   assert(!c.planBonk(st,'c','b',23999))
+   assert(c.planBonk(st,'c','b',24000))
+   assert(c.planBonk(st,'a','b',28000))
+   for(const key of ['a','b']){
+    st.players[key].dead=true;assert(!c.planBonk(st,'a','b',30000));st.players[key].dead=false
+   }
+   st.phase='meeting';assert(!c.planBonk(st,'a','b',30000));st.phase='play'
+   b.x=4;assert(!c.planBonk(st,'a','b',30000))
+   const pos={x:0,z:0}
+   assert(!c.slideBonk(map,pos,hit,200,0))
+   assert(pos.x>.25&&!c.solid(map,pos.x,pos.z,.57,0))
+  }
+ }
 })

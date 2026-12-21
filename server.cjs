@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.12.0',latestVersion:'1.12.0',minSupportedVersion:'1.12.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.13.0',latestVersion:'1.13.0',minSupportedVersion:'1.13.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -147,16 +147,47 @@ const worker=fs.existsSync(__dirname+'/sw.js')?fs.readFileSync(__dirname+'/sw.js
 const MATCH_DURATION_MS=900000,REVEAL_MS=10000
 const MATCH_MINUTES=[15,18,17,22,20,25]
 function mapDuration(m){return (MATCH_MINUTES[m]||15)*60000}
+const toyNames={bat:'Cricket Bat',hockey:'Hockey Stick',broom:'Broom'}
+const SWING_DELAY=8000,RECOVERY=4000
+// The host selects impulse strength and direction. No client supplies a position.
+function planBonk(st,by,target,at){
+ const ps=st.players
+ if(st.phase!=='play'||!ps||typeof target!=='string'||by===target||!Object.hasOwn(ps,by)||!Object.hasOwn(ps,target))return null
+ const a=ps[by],b=ps[target],tool=a?.look?.tool
+ if(!a||!b||a.dead||b.dead||a.connected===false||b.connected===false||!Object.hasOwn(toyNames,tool))return null
+ if(at<(st.revealUntil||0)||at<(st.playResumedAt||0)||at<(b.warpAt||0)+700)return null
+ if(st.playResumedAt&&at>=st.playResumedAt+(st.matchRemaining??MATCH_DURATION_MS))return null
+ const prev=st.bonks?.[by]
+ if(prev?.round===st.round&&at-prev.at<SWING_DELAY)return null
+ for(const h of Object.values(st.bonks||{})){
+  if(h.round===st.round&&((h.target===target&&at-h.at<RECOVERY)||(h.target===by&&at-h.at<750)))return null
+ }
+ if(!inSight(st.map,a,b,2.85))return null
+ const d=Math.hypot(b.x-a.x,b.z-a.z)
+ const dx=d>.01?(b.x-a.x)/d:Math.sin(a.yaw||0),dz=d>.01?(b.z-a.z)/d:Math.cos(a.yaw||0)
+ return {round:st.round,target,at,tool,dx,dz}
+}
+// Use the same radius and locked doors as walking. Stop before a corner.
+function slideBonk(m,pos,h,amount,progress){
+ const count=Math.ceil(amount/.08)
+ for(let j=0;j<count;j++){
+  const x=pos.x+h.dx*amount/count,z=pos.z+h.dz*amount/count
+  if(solid(m,x,z,.57,progress)||!accessible(m,{x,z},progress))return false
+  pos.x=x;pos.z=z
+ }
+ return true
+}
 const plushCollection=[
  ['imran','Imran Khan','hero'],['nawaz','Nawaz Sharif','hero'],['modi','Narendra Modi','hero'],['sherubhai','Sheru Bhai','hero'],
  ['sheru','Sheru Boss','hero'],['chai','Chai Chacha','hero'],['chiku','Captain Chiku','hero'],
  ['dholu','DJ Dholu','hero'],['lassi','Lassi Llama','hero'],['mirchi','Mirchi Mian','hero'],
  ['dora','Doraemon','hero'],['spider','Spider-Man','hero'],['hulk','Hulk','hero'],['goku','Goku','hero'],
- ['parka','Polar Parka','coat'],['frost','Aurora Suit','coat'],['santa','Santa Hat','extra'],['crown','Glacier Crown','extra'],['scarf','Ice Scarf','extra'],['cane','Candy Cane','extra']
+ ['parka','Polar Parka','coat'],['frost','Aurora Suit','coat'],['santa','Santa Hat','extra'],['crown','Glacier Crown','extra'],['scarf','Ice Scarf','extra'],['cane','Candy Cane','extra'],
+ ['bat','Cricket Bat','tool'],['hockey','Hockey Stick','tool'],['broom','Broom','tool']
 ]
 function collectionLook(look,owned){
  const out={}
- for(const [id,,slot] of plushCollection)if(look?.[slot]===id&&(slot==='hero'||owned?.[id]===true))out[slot]=id
+ for(const [id,,slot] of plushCollection)if(look?.[slot]===id&&(slot==='hero'||slot==='tool'||owned?.[id]===true))out[slot]=id
  return out
 }
 const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
@@ -1191,7 +1222,7 @@ async function login(user){
 }
 function unlocks(level){return Object.fromEntries(Object.entries(closet).map(([k,v])=>[k,v.map((_,i)=>i).filter(i=>need(k,i)<=level)]))}
 function outfit(o,p){
- check(o&&typeof o==='object'&&Object.keys(o).every(k=>Object.hasOwn(closet,k)||['hero','coat','extra'].includes(k)))
+ check(o&&typeof o==='object'&&Object.keys(o).every(k=>Object.hasOwn(closet,k)||['hero','coat','extra','tool'].includes(k)))
  for(let k in closet)check(Number.isInteger(o[k])&&p.cosmetics[k].includes(o[k]),'Item locked')
  return {...Object.fromEntries(Object.keys(closet).map(k=>[k,o[k]])),...collectionLook(o,p.winterOwned)}
 }
@@ -1472,6 +1503,13 @@ function game(r,u,b){
  if(s.revealUntil&&t<s.revealUntil){
   if(op==='move')return {correct:{x:p.x,z:p.z,yaw:p.yaw}}
   check(false,'Role reveal in progress')
+ }
+ if(op==='bonk'){
+  const hit=planBonk(s,u,target,t)
+  check(hit,'Move closer or wait for cooldown')
+  s.bonks={...s.bonks,[u]:hit}
+  publish(r)
+  return {queued:true}
  }
  if(op==='portal'){
   const trip=portalTrip(s.map,p,b.to,t,roster(r).sort().indexOf(u),cleared(s))
