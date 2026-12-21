@@ -318,7 +318,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
 .pipeGrid button.pipeTile.flow svg{opacity:1}
 #pipeState{text-align:center;color:#226758}
-/* v1.11.0 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.11.1 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -1789,7 +1789,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.11.0'
+const APP_VERSION='1.11.1'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -4813,6 +4813,10 @@ function refreshClosetModel(){
    wipe(actors);preview=puff(actors,draft,!opt.low);preview.position.y=-1.56;preview.scale.setScalar(1.15);preview.userData.jumpV=3.8;preview.userData.grounded=false;cast=[preview];syncShadows()
 }
 function closetUI(){
+ if(profile?._synced===false){
+  ui.innerHTML='<div class="top">'+circle('home','back','Back')+'</div><div class="card side col" role="status"><h2>Fluff Friends</h2><p>Waiting for your saved look. Check your connection if this takes a while.</p>'+btn('home','Back to dashboard')+'</div>'
+  return
+ }
  const k=tab
  const tools='<div class="top">'+circle('home','back','Back')+badge()+'</div><div class="bottom" style="justify-content:center;'+(phone()?'bottom:55%;right:max(3vw,env(safe-area-inset-right))':'right:53%')+'">'+circle('minus','minus','Zoom out')+'<span class="pill">Drag to rotate</span>'+circle('plus','plus','Zoom in')+'</div>'
  if(k==='friends'){
@@ -6718,7 +6722,7 @@ async function signed(u){
   }
   const waitTimer=setTimeout(()=>{if(user===u&&generation===signInGeneration&&!profile)openFallbackLobby('Signed in · Syncing profile in background…')},2200)
   try{
-   const result=await Promise.race([api('login'),new Promise((_,rej)=>setTimeout(()=>rej(Error('Database sync timed out')),6000))])
+   const result=await api('login') // The fallback lobby already handles slow loads. Keep late saves connected.
    clearTimeout(waitTimer)
    if(user!==u||generation!==signInGeneration)return
    stopProfile=onValue(ref(rt,'ppProfiles/'+u.uid),snap=>{
@@ -6733,8 +6737,13 @@ async function signed(u){
     if(wasFirst&&!room){
      if(result?.room)watch(result.room)
      else{
-      title('home')
       const code=new URLSearchParams(location.search).get('join')
+      if(screen==='closet'&&!code&&profile.nameSet!==false){
+       draft={...profile.equippedItems}
+       refreshClosetModel()
+       return closetUI()
+      }
+      title('home')
       if(code){history.replaceState({},'','/');joinDialog(code)}
       else if(profile.nameSet===false)nameDialog(true)
      }
@@ -6767,8 +6776,13 @@ async function signed(u){
    if(wasFirst&&!room){
     if(result.room)watch(result.room)
     else{
-     title('home')
      const code=new URLSearchParams(location.search).get('join')
+     if(screen==='closet'&&!code&&profile.nameSet!==false){
+      draft={...profile.equippedItems}
+      refreshClosetModel()
+      return closetUI()
+     }
+     title('home')
      if(code){history.replaceState({},'','/');joinDialog(code)}
      else if(profile.nameSet===false)nameDialog(true)
     }

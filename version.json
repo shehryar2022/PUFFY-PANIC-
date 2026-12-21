@@ -1,7 +1,7 @@
 {
-  "currentVersion": "1.11.0",
-  "latestVersion": "1.11.0",
-  "minSupportedVersion": "1.11.0",
+  "currentVersion": "1.11.1",
+  "latestVersion": "1.11.1",
+  "minSupportedVersion": "1.11.1",
   "mandatory": true,
   "title": "Puffy Panic — Fluff Friends",
   "description": "Install the latest Puffy Panic build before joining a room.",
