@@ -680,7 +680,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.10.3 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.11.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -863,7 +863,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.10.3')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.11.0')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1077,7 +1077,7 @@ test('each unlocked wing is reachable and offers enough tasks for the next doors
 })
 
 const solutions={"15":[0,3],"16":[0,0,1,2,2],"17":[1,0,2,1],"18":[0,1],"19":[0,1,4,5],"20":[0,0,0,2,1],"21":[0,1,0,2,0],"22":[1,2,0,0],"23":[0,0],"24":[0,0,0,0,1],"25":[1,2,5,4,3,6,7,8],"26":[0,1,0,1,0,1],"27":[0,1,1],"28":[0,1,4],"29":[0,1,2],"30":[0,0],"31":[0,2,1,2,0,2],"32":[0,1,3,5],"33":[0,1,0,1,1,1],"34":[0,0,1,1],"35":[0,0,0,1],"36":[0,0,0],"37":[0,2,3,0,2],"38":[2,4],"39":[3,5],"40":[1,4],"41":[1,0,0],"42":[0,0,0,1,0],"43":[0,0,1,2],"44":[0,0,1,0],"45":[1,1,1,2,1,0,1],"46":[0,1,2,1],"47":[0,2,0],"48":[0,1,2,3],"49":[0,1,0,1],"50":[0,0,2,0,1,2],"51":[0,2,1,2,1,2],"52":[0,0,1,0,1,0,1,1],"53":[1,2,1,2,1,2],"54":[2,2,1,2,2],"55":[0,1,2,1,0],"56":[0,1,0,1,1],"57":[0,1,0,2],"58":[0,2,4],"59":[0,1,2,2],"60":[1,0,1,0,1,0,1],"61":[0,1,2,2],"62":[0,0,1],"63":[0,1,2,1,3],"64":[0,0,1],"65":[0,1,2,3],"66":[0,1,0,1],"67":[0,1,2,3],"68":[0,1,0,0,1,1,1],"69":[0,0,1],"70":[0,1,0,1,0,1],"71":[0,0,1,1],"72":[1,1,0,1,0,0],"73":[0,0,1,2],"74":[0,0,0,1,0,0,1]}
-Object.assign(solutions,{"75": [0, 1, 2], "76": [2, 3, 0, 1], "77": [1, 3, 0, 2], "78": [0, 2], "79": [0, 0, 1], "80": [0, 0, 1, 2], "81": [0, 0, 0, 0, 1, 1, 1, 2], "82": [0, 1, 1, 1, 1], "83": [0, 0, 1, 2, 2, 2], "84": [0, 0, 0, 1, 1, 1, 0, 0, 0], "85": [1, 2, 0, 2, 1], "86": [0, 1, 1, 0, 1], "87": [1, 0, 1, 0], "88": [0, 3, 2, 5, 1, 4], "89": [0, 0, 0, 1]})
+Object.assign(solutions,{"75": [0, 0, 0, 1, 1, 2], "76": [2, 3, 0, 1], "77": [1, 3, 0, 2], "78": [0, 2], "79": [0, 0, 1], "80": [1, 0, 2], "81": [0, 0, 0, 0, 1, 1, 1, 2], "82": [0, 1, 1, 1, 1], "83": [0, 0, 1, 2, 2, 2], "84": [0, 1, 2], "85": [1, 2, 0, 2, 1], "86": [0, 1, 1, 0, 1], "87": [1, 0, 1, 0, 2], "88": [0, 3, 2, 5, 1, 4], "89": [0, 0, 0, 1, 2]})
 test('all 90 challenges are solvable, including conduits, and reject an incorrect answer',()=>{
  const client=deckContext(),server={}
 
@@ -1436,29 +1436,20 @@ test('outer-room movement, portals and bodies round trip through bounded Firebas
  }
 })
 
-test('Snowy Base winner points, purchase limits, PKT cutoff and permanent ownership',()=>{
+test('ten free characters on every account, existing extras only, no event shop or expiry',()=>{
  const srv={}
  vm.runInNewContext(srvSlice('const MATCH_DURATION_MS=','const rooms='),srv)
+ const profile=rules.ppProfiles.$uid
+ for(const key of ['winterPoints','winterBuy','winterOwned'])assert.equal(profile[key]['.write'],false)
+ for(const src of [app,server])assert(!/eventOpen\(|winterPurchase\(|winterReward\(|op==='winterBuy'/.test(src))
  for(const c of [deckContext(),srv]){
-  const end=Date.parse('2027-01-01T00:00:00+05:00')
   for(const [m,min] of [15,18,17,22,20,25].entries())assert.equal(c.mapDuration(m),min*60000)
-  for(const [winner,n] of [['Crew',2],['Imposter',5],['Jester',0]]){
-   assert.equal(c.winterReward(5,true,winner,end-1),n)
-   assert.equal(c.winterReward(5,true,winner,end),0)
-   assert.equal(c.winterReward(5,false,winner,end-1),0)
-   assert.equal(c.winterReward(4,true,winner,end-1),0)
+  for(const hero of ['sheru','chai','chiku','dholu','lassi','mirchi','goku','dora','spider','hulk']){
+   assert.equal(c.collectionLook({hero}).hero,hero)
+   assert(profile.equippedItems.hero['.validate'].includes(hero))
   }
-  for(const [id,price] of [['dora',30],['spider',50],['hulk',75],['goku',100]]){
-   const p={winterPoints:price},a=c.winterPurchase(p,id,end-1)
-   assert.equal(a.winterPoints,0)
-   assert.equal(c.winterPurchase({winterPoints:price+1},id,end-1).winterPoints,1)
-   assert.throws(()=>c.winterPurchase(p,id,end))
-   for(const balance of [0,price-1,null,undefined,String(price),price+.5])
-    assert.throws(()=>c.winterPurchase({winterPoints:balance},id,end-1))
-   assert.throws(()=>c.winterPurchase({...a,winterPoints:price},id,end-1))
-   assert.deepEqual({...c.winterLook({hero:id,extra:'santa'},a.winterOwned)},{hero:id})
-   assert(rules.ppProfiles.$uid.winterPoints['.validate'].includes("'"+id+"' ? "+price+" :"))
-  }
+  assert.deepEqual({...c.collectionLook({hero:'test',extra:'cane',coat:'parka'})},{})
+  assert.deepEqual({...c.collectionLook({hero:'chai',coat:'parka',extra:'cane'},{parka:true,cane:true})},{hero:'chai',coat:'parka',extra:'cane'})
  }
 })
 test('remote playback under 318 and 531 ms RTT, burst delivery, stale positions and portal resets',()=>{
@@ -1504,4 +1495,51 @@ test('jump has one arc per timestamp, lands while hidden and ignores stale and p
  assert(!u.grounded)
  c.tickJump(u,{dead:true},false,6750,.016)
  assert(u.grounded&&u.jumpY===0)
+})
+
+test('all maps preserve historical points on wins, losses and retries',async()=>{
+ for(let map=0;map<6;map++)for(const [role,winner,points] of [
+  ['Citizen','Crew',2],['Imposter','Imposter',5],['Imposter','Crew',0],['Doctor','Imposter',0],['Jester','Jester',0]
+ ]){
+  const raw={winterPoints:31,xp:0,level:1,totalMatches:0,wins:0,losses:0,imposterWins:0,goodTeamWins:0,tasksCompleted:0}
+  const reward={},c=deckContext()
+  let saves=0
+  Object.assign(c,{room:'qa',user:{uid:'p'},rt:{},ref:(_,p)=>p,$:()=>reward,serverTimestamp:()=>1,
+   savedMatchIds:new Set(),publishRank:async()=>{},get:async()=>({val:()=>raw}),btn:()=>'',rtdbDiag:(_,p,e)=>{throw e},
+   update:async(path,changes)=>{
+    saves++
+    assert.equal(Object.hasOwn(changes,'winterPoints'),false)
+    Object.assign(raw,changes,{history:{qa:changes['history/qa']}})
+   }})
+  vm.runInNewContext(section('const rtdbCrew=','const rtdbClean=')+section('async function recordResult','async function commitMeeting'),c)
+  const st={map,roles:{p:role},winner,jesterEjected:'p',started:1798000000000,ended:1798000040000}
+  await c.recordResult('qa',st)
+  c.savedMatchIds.clear()
+  await c.recordResult('qa',st)
+  assert.equal(saves,1)
+  assert.equal(raw.winterPoints,31)
+  assert.equal(reward.innerHTML.includes('Winter pts'),false)
+ }
+})
+
+test('Snowy Base has exclusive objectives, distinct artwork and reversible puzzle state',()=>{
+ const c=deckContext()
+ vm.runInNewContext(section('function snowScene','function workbench'),c)
+ const names=c.maps.flatMap(m=>m[4].map(sp=>sp[3]))
+ const goals=new Set(Array.from({length:60},(_,i)=>c.workshop(15+i,[]).goal))
+ const scenes=new Set()
+ for(let k=75;k<90;k++){
+  const spot=c.maps[5][4][k-75]
+  assert.equal(names.filter(n=>n===spot[3]).length,1)
+  const start=c.workshop(k,[])
+  assert(!goals.has(start.goal));goals.add(start.goal)
+  const h=solutions[k]
+  const initial=c.snowScene(k,[],false)
+  scenes.add(initial)
+  assert(!/NaN|undefined/.test(initial))
+  assert.notEqual(c.snowScene(k,h,true),initial)
+  assert(!c.workshop(k,h.slice(0,-1)).won)
+  assert(c.workshop(k,h).won)
+ }
+ assert.equal(scenes.size,15)
 })

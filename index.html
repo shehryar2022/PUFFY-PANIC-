@@ -318,7 +318,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
 .pipeGrid button.pipeTile.flow svg{opacity:1}
 #pipeState{text-align:center;color:#226758}
-/* v1.10.3 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.11.0 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -517,17 +517,19 @@ button.worldChoice:focus-visible,.dashShell button:focus-visible{outline:3px sol
  .heroCta{min-height:112px;padding:12px;gap:5px}
  .dashShell .dashMain{gap:11px}
 }
-.iceBanner{display:flex;align-items:center;justify-content:space-between;width:100%;background:radial-gradient(ellipse at 70% 110%,#54dce3,transparent 46%),linear-gradient(117deg,#263593,#2668cd 58%,#563fa9);border:2px solid #fff;color:white;text-align:left;padding:12px 18px;box-shadow:0 4px #8291e7}
-.iceBanner b{font:22px Bubble}.iceBanner small,.iceItem small{display:block;font-weight:800;font-size:12px}.iceBanner small{color:#ddffff}.iceBanner strong{background:#18258099;color:#fff4a0;padding:9px;border-radius:14px}
-.iceShop{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));align-content:start;gap:10px;overflow:auto;max-height:52dvh;padding:5px 5px 10px;touch-action:pan-y;min-height:148px}
-.iceItem{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;color:#243572;background:linear-gradient(#d6f9ff,#f9faff);border:2px solid white;border-radius:20px;padding:7px;box-shadow:0 3px 0 #b8c7ee}
-.iceItem img{width:68px;height:68px;border-radius:20px}.iceItem b{font-family:Bubble,sans-serif}.iceItem.selected{background:#4345ae;color:white}
-.iceItem small{font-size:12px;line-height:16px}.iceItem button{width:100%;padding:6px 3px;min-height:38px;font-size:14px;border-radius:14px;margin-top:auto}
-.iceItem button:disabled{color:#455578;background:#dce4f3;box-shadow:none;opacity:1}
-.side.winterPane{gap:10px;padding:16px}.winterPane .iceShop{grid-template-columns:repeat(2,minmax(0,1fr));max-height:54dvh}
-.winterPane .between{gap:6px;flex-wrap:wrap}.winterPane h2{font-size:22px}.winterPane small{font-weight:800}
-@media(max-height:540px){.side.winterPane{padding:10px;gap:6px}.winterPane .iceItem img{width:48px;height:48px}.winterPane .iceShop{min-height:130px}}
-.bench5{background:linear-gradient(145deg,#ddfcff,#ecedff)}
+.palGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));align-content:start;gap:10px;overflow:auto;max-height:52dvh;padding:5px 5px 10px;touch-action:pan-y;min-height:148px}
+.palItem{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;color:#243572;background:linear-gradient(#d6f9ff,#f9faff);border:2px solid white;border-radius:20px;padding:7px;box-shadow:0 3px 0 #b8c7ee}
+.palItem img{width:68px;height:68px;border-radius:20px}.palItem b{font-family:Bubble,sans-serif;text-align:center;line-height:1.2}.palItem.selected{background:#4345ae;color:white}
+.palItem small{font-size:12px;line-height:16px}.palItem button{width:100%;padding:6px 3px;min-height:38px;font-size:14px;border-radius:14px;margin-top:auto}
+.palItem button:disabled{color:#455578;background:#dce4f3;box-shadow:none;opacity:1}
+.side.palPane{gap:10px;padding:16px}.palPane .palGrid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:54dvh}
+.palPane .between{gap:6px;flex-wrap:wrap}.palPane h2{font-size:22px}.palPane small{font-weight:800}
+@media(max-height:540px){.side.palPane{padding:10px;gap:6px}.palPane .palItem img{width:48px;height:48px}.palPane .palGrid{min-height:130px}}
+.bench5{background:linear-gradient(145deg,#ddfcff,#ecedff);border-radius:20px;padding:8px}
+.bench5 .benchHead{background:linear-gradient(115deg,#15589e,#44308a);color:white}
+.bench5 #controls button{border-radius:18px;background:linear-gradient(white,#d2f3ff);border:2px solid white}
+.bench5 #controls button:disabled{opacity:.6}
+@media(max-height:540px){.bench5 .benchHead{display:flex;font-size:13px}.bench5 .benchHead svg{height:40px;width:40px}.bench5{padding:4px}}
 </style><!-- Bundled font licenses
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -732,29 +734,18 @@ self.addEventListener('fetch',e=>{
 <script type="module">
 const MATCH_DURATION_MS=900000,REVEAL_MS=10000
 const MATCH_MINUTES=[15,18,17,22,20,25]
-const winterEnd=1798743600000
 function mapDuration(m){return (MATCH_MINUTES[m]||15)*60000}
-function eventOpen(t){return t>=1796065200000&&t<winterEnd}
-function winterReward(map,won,winner,t){
- return map===5&&won&&eventOpen(t)?winner==='Imposter'?5:winner==='Crew'?2:0:0
-}
-const winterItems=[
- ['dora','Doraemon',30,'hero'],['spider','Spider-Man',50,'hero'],['hulk','Hulk',75,'hero'],['goku','Goku',100,'hero'],
- ['parka','Polar Parka',24,'coat'],['frost','Aurora Suit',45,'coat'],['santa','Santa Hat',8,'extra'],['crown','Glacier Crown',35,'extra'],['scarf','Ice Scarf',12,'extra'],['cane','Candy Cane',15,'extra']
+const plushCollection=[
+ ['sheru','Sheru Boss','hero'],['chai','Chai Chacha','hero'],['chiku','Captain Chiku','hero'],
+ ['dholu','DJ Dholu','hero'],['lassi','Lassi Llama','hero'],['mirchi','Mirchi Mian','hero'],
+ ['dora','Doraemon','hero'],['spider','Spider-Man','hero'],['hulk','Hulk','hero'],['goku','Goku','hero'],
+ ['parka','Polar Parka','coat'],['frost','Aurora Suit','coat'],['santa','Santa Hat','extra'],['crown','Glacier Crown','extra'],['scarf','Ice Scarf','extra'],['cane','Candy Cane','extra']
 ]
-function winterPurchase(p,id,t){
- const item=winterItems.find(x=>x[0]===id)
- if(!item||!eventOpen(t))throw Error('Winter shop closed')
- if(p.winterOwned?.[id])throw Error('Already unlocked')
- if(!Number.isSafeInteger(p.winterPoints)||p.winterPoints<item[2])throw Error('Win more Snowy Base matches to unlock this item')
- return {winterPoints:p.winterPoints-item[2],winterOwned:{...p.winterOwned,[id]:true},winterBuy:id}
-}
-function winterLook(look,owned){
+function collectionLook(look,owned){
  const out={}
- for(const [id,,,slot] of winterItems)if(look?.[slot]===id&&owned?.[id]===true)out[slot]=id
+ for(const [id,,slot] of plushCollection)if(look?.[slot]===id&&(slot==='hero'||owned?.[id]===true))out[slot]=id
  return out
 }
-
 const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
 const MISSIONS_PER_PLAYER=15,MAX_PLAYERS=10,MIN_PLAYERS=3,portalCooldown=4000,hubId=0
 const imposterCount=n=>n>=8?3:n>=6?2:1
@@ -1349,10 +1340,13 @@ function dealMissions(m,uids,randFn){
 }
 // A board is derived solely from its move log. Both transports replay the same
 // moves, including disabled choices, before crediting a finished station.
+function rocketIce(h){
+ return h.reduce((mask,k,i)=>k===2?mask:(mask&~(1<<k))|(i===0?1:0),3)
+}
 function workshop(kind,h){
  const n=h.length,last=h[n-1],count=i=>h.filter(k=>k===i).length
  const sum=weights=>h.reduce((v,k)=>v+weights[k],0)
- const limit=({19:4,22:4,28:3,29:3,35:4,38:2,39:2,40:2,44:4,45:7,46:4,49:4,55:5,57:4,58:3,61:4,63:5,72:6})[kind]||32
+ const limit=({19:4,22:4,28:3,29:3,35:4,38:2,39:2,40:2,44:4,45:7,46:4,49:4,55:5,57:4,58:3,61:4,63:5,72:6,75:6,76:4,77:4,80:10,82:5,83:6,85:5,86:5,87:5,88:6,89:5})[kind]||32
  const show=(goal,status,keys,won,columns=2)=>({goal,status,keys:n>=limit&&!won?keys.map(()=>''):keys,won,columns})
  const flip=(masks,init=0)=>h.reduce((v,k)=>v^masks[k],init)
  const chips=(bits,len,a,b)=>Array.from({length:len},(_,i)=>bits&(1<<i)?a:b)
@@ -1605,27 +1599,49 @@ function workshop(kind,h){
    const folded=h.reduce((v,k)=>k===0?[v[0]/2,v[1]]:k===1?[v[0],v[1]/2]:[v[1],v[0]],[8,6])
    return show('Fold a gift sheet into a 3 × 2 carton.',folded.join(' × '),[folded[0]%2===0?'Fold width':'',folded[1]%2===0?'Fold height':'','Turn'],folded[0]===3&&folded[1]===2,3)
   }
-  case 75:return show('Charge the reactor to 12 with three cells.',sum([2,4,6])+' / 12 • '+n+' cells',['+2','+4','+6'],n===3&&sum([2,4,6])===12,3)
+  // Snowy Base. The visible ice, cargo and equipment are derived from the same move history as verification.
+  case 75:{
+   const ice=3-a,charge=b*4
+   return show('Thaw all 3 ice seals. Charge the core to 8, then start it.',ice+' frozen seals · '+charge+'/8 power',[ice?'Thaw seal':'',!ice&&charge<8?'Crystal +4':'',charge===8?'Start core':''],c===1,3)
+  }
   case 76:{
    const gifts=['Red','Blue','Gold','Green']
-   return show('Collect Gold, Green, Red, then Blue.',h.map(i=>gifts[i]).join(' › ')||'Empty sack',gifts.map((v,i)=>count(i)?'':v),path([2,3,0,1]))
+   return show('Pack the gifts in sleigh order. Gold, Green, Red, Blue.',h.map(i=>gifts[i]).join(' › ')||'Empty sleigh',gifts.map((v,i)=>count(i)?'':v),path([2,3,0,1]))
   }
-  case 77:return show('Stack the snowballs from largest to smallest, then add a carrot.',h.map(i=>['Small','Large','Carrot','Medium'][i]).join(' • ')||'Fresh snow',['Small','Large','Carrot','Medium'],path([1,3,0,2]))
+  case 77:{
+   const parts=['Small','Large','Carrot','Medium']
+   return show('Build from the largest snowball up. Add the carrot last.',h.map(i=>parts[i]).join(' › ')||'Fresh powder',parts.map((v,i)=>count(i)?'':v),path([1,3,0,2]))
+  }
   case 78:{
    const bands=flip([3,6,4])
-   return show('Light all three bands. Switches flip the numbered bands.',chips(bands,3,'🟢','⚫').join('   '),['1 + 2','2 + 3','3'],bands===7,3)
+   return show('Light the entire aurora. Each lens toggles its listed bands.',chips(bands,3,'ON','off').join('  ·  '),['1 + 2','2 + 3','3'],bands===7,3)
   }
-  case 79:return show('Bring the packs from −8°C to 2°C using both settings.',(-8+6*a-2*b)+'°C',['Heat +6','Cool −2'],6*a-2*b===10&&b>0)
-  case 80:return show('Fuel twice, seal, then ignite.',a+' tanks • '+(b?'Sealed':'Open'),['Fuel','Seal','Ignite'],path([0,0,1,2]),3)
-  case 81:return show('Load 13 kg on each runner.',(a*3+c)+' kg  ↔  '+(b*4+c)+' kg',['Left +3','Right +4','Both +1'],a*3+c===13&&b*4+c===13&&a>0,3)
-  case 82:return show('Cut a bridge with exactly 5 blocks and length 13.',n+' blocks • '+(a+3*b)+' m',['1 m','3 m'],n===5&&a+3*b===13)
-  case 83:return show('Mix two milk, one cocoa and three marshmallows.',a+' milk • '+b+' cocoa • '+c+' mallows',['Milk','Cocoa','Mallow'],a===2&&b===1&&c===3,3)
-  case 84:return show('Send the SOS beacon. Three short, three long, three short.',h.map(k=>k?'━':'•').join(' ')||'Beacon idle',['Short','Long'],path([0,0,0,1,1,1,0,0,0]))
-  case 85:return show('Play Low, Mid, High, Mid, Low.',h.map(i=>['High','Low','Mid'][i]).join(' ')||'Silent',['High','Low','Mid'],path([1,2,0,2,1]),3)
-  case 86:return show('Route each letter to its matching pole.', ['North','South','South','North','South'].slice(n).join('  ·  ')||'Tray empty',['North','South'],path([0,1,1,0,1]))
-  case 87:return show('Wax each runner twice. Alternate, starting on the right.',h.map(i=>i?'R':'L').join(' ')||'Dry skis',['Left','Right'],path([1,0,1,0]))
-  case 88:return show('Trace opposite pairs. Start north, then east, then northeast.',h.map(j=>['N','NE','E','S','SW','W'][j]).join(' ')||'❄',['N','NE','E','S','SW','W'],path([0,3,2,5,1,4]),3)
-  case 89:return show('Drop pressure from 40 to 17 in four moves.',(40-7*a-2*b)+' kPa • '+n+' moves',['Vent 7','Bleed 2'],n===4&&7*a+2*b===23)
+  case 79:return show('Warm the frozen rescue packs from −8°C to 2°C. Use both settings.',(-8+6*a-2*b)+'°C',['Heat +6','Snow −2'],6*a-2*b===10&&b>0)
+  case 80:{
+   const frozen=rocketIce(h)
+   return show('Clear the rocket fins. A snow gust refreezes the left fin after the first spray. Launch when both are clear.', ['Left','Right'].map((v,j)=>v+(frozen&(1<<j)?' icy':' clear')).join(' · '),[frozen&1?'Spray left':'',frozen&2?'Spray right':'',!frozen?'Launch':''],last===2,3)
+  }
+  case 81:return show('Balance the supply sled with 13 kg on each runner.',(a*3+c)+' kg  ↔  '+(b*4+c)+' kg',['Left +3','Right +4','Both +1'],a*3+c===13&&b*4+c===13&&a>0,3)
+  case 82:return show('Cross the frozen lake with 5 ice slabs spanning exactly 13 m.',n+'/5 slabs · '+(a+3*b)+'/13 m',['1 m ice','3 m ice'],n===5&&a+3*b===13)
+  case 83:return show('Make polar cocoa with 2 milk, 1 cocoa and 3 marshmallows.',a+' milk · '+b+' cocoa · '+c+' mallows',['Milk','Cocoa','Mallow'],a===2&&b===1&&c===3,3)
+  case 84:{
+   const mask=flip([3,7,6],5)
+   return show('Guide the snow patrol home. Light all 3 beacons. Each tap flips that beacon and its neighbours.',chips(mask,3,'Lit','Dark').join('  ·  '),['West','Ridge','East'],mask===7,3)
+  }
+  case 85:return show('Ring the frost bells. Low, Mid, High, Mid, Low.',h.map(i=>['High','Low','Mid'][i]).join(' · ')||'Bells ready',['High','Low','Mid'],path([1,2,0,2,1]),3)
+  case 86:{
+   const letters=['Polar bear','Penguin','Penguin','Reindeer','Penguin']
+   return show('Sort sleigh mail. Bears and reindeer go north. Penguins go south.',n<5?'Letter '+(n+1)+'/5 · '+letters[n]:'Mail sorted',['North Pole','South Pole'],path([0,1,1,0,1]))
+  }
+  case 87:{
+   const ready=a===2&&b===2
+   return show('Wax both skis twice. Alternate sides starting on the right, then polish.', 'Left '+a+'/2 · Right '+b+'/2',[ready?'':'Left',ready?'':'Right',ready?'Polish':''],path([1,0,1,0,2]),3)
+  }
+  case 88:return show('Trace opposite snowflake tips in pairs. Start each pair with N, SE, then NE.',h.map(j=>['N','NE','SE','S','SW','NW'][j]).join(' · ')||'Six ice tips',['N','NE','SE','S','SW','NW'].map((v,i)=>count(i)?'':v),path([0,3,2,5,1,4]),3)
+  case 89:{
+   const pressure=40-7*a-2*b
+   return show('Vent the cryo tank to 17 kPa in four releases, then seal it against frost.',pressure+' kPa · '+(a+b)+'/4 vents',[n<4?'Vent 7':'',n<4?'Bleed 2':'',n===4&&pressure===17?'Seal':''],c===1,3)
+  }
   case 74:{
    const bounce=h.reduce(([t,y],k)=>k===0?[t+1,y]:[0,y+t*t],[0,0])
    return show('Bounce to 13 in two jumps. Height equals compression squared.', 'Spring '+bounce[0]+' · Height '+bounce[1]+' · Jumps '+b,[bounce[0]<4?'Compress':'',bounce[0]&&b<2?'Jump':''],bounce[1]===13&&b===2)
@@ -1773,7 +1789,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.10.3'
+const APP_VERSION='1.11.0'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -2423,7 +2439,8 @@ const customHoodColors=['#ff6e9c','#58a6ff','#4cb983','#ffd05b','#9a74eb','#3531
 
 function puff(parent,o,detail=true){
  const look={...basic,...(o||{})}
- if(look.hero)return winterPuff(parent,look)
+ if(Object.hasOwn(palColors,look.hero))return palPuff(parent,look)
+ if(['goku','dora','spider','hulk'].includes(look.hero))return winterPuff(parent,look)
  const sp=Math.max(0,Math.min(5,Number(look.species)||0))
  const meta=spMeta[sp]
  const naturalCol=look.color===6
@@ -2761,6 +2778,139 @@ function webFabric(){
  }
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  return webHood=new T.MeshLambertMaterial({map})
+}
+// These six mascots share the movement skeleton. Their ears, paws and props
+// follow the same joints in the closet, game, meetings and results.
+const palColors={
+ sheru:['#ffbc44','#2760b1','#a54526','#ffd654'],
+ chai:['#c07949','#007f82','#623634','#ffc66e'],
+ chiku:['#ffdb5f','#148663','#155046','#ff942c'],
+ dholu:['#b39afb','#3b2c79','#744bc2','#56eeed'],
+ lassi:['#fff1dc','#ec647a','#b77865','#63d9ce'],
+ mirchi:['#ff485c','#379768','#982547','#ffd464']
+}
+function palPuff(parent,look){
+ const {hero,coat,extra}=look
+ const [skin,jacket,shade,trim]=palColors[hero],night='#271e40',ivory='#fff3dc'
+ const lion=hero==='sheru',tea=hero==='chai',bird=hero==='chiku',dj=hero==='dholu',wool=hero==='lassi',hot=hero==='mirchi'
+ const cap=extra==='santa'||extra==='crown'
+ const cloth=coat?(coat==='parka'?'#2156bf':'#30c7d9'):jacket
+ const root=group(parent),g=group(root),hips=group(g),torso=group(g,0,.24,0),head=group(g,0,.90,0)
+ const legL=group(hips,-.25,.34,.02),legR=group(hips,.25,.34,.02),feet=[legL,legR]
+ const armL=group(torso,.51,.5,.09),armR=group(torso,-.51,.5,.09)
+ const earL=group(head),earR=group(head),tail=group(hips,0,.44,-.49)
+ const eyeL=group(head),eyeR=group(head),lidL=group(head),lidR=group(head)
+ const seed=5+Object.keys(palColors).indexOf(hero)
+ const blob=(p,c,x,y,z,w,h=w,d=w,tilt=0)=>{const o=mesh(p,smallGeo,c,x,y,z,w,h,d);o.rotation.z=tilt;return o}
+ const tuft=(p,c,x,y,z,w,h,d,t)=>{const o=pMesh(p,plushGeo.catEar,c,'fur',x,y,z,w,h,d);o.rotation.z=t}
+ shadow(root,0,0,.88)
+ pMesh(torso,plushGeo.torso,cloth,'knit',0,0,0,.562,.75,.527)
+ pMesh(head,plushGeo.head,skin,'fur',0,.40,0,wool?.67:.76,.738,.729)
+ for(const [k,arm,leg,ear,eye,lid] of [[-1,armR,legL,earL,eyeL,lidL],[1,armL,legR,earR,eyeR,lidR]]){
+  arm.rotation.z=-k*.46
+  pMesh(arm,plushGeo.arm,cloth,'knit',0,-.37,0,.193,.44,.196)
+  blob(arm,trim,0,-.28,.02,.18,.08,.18)
+  blob(arm,skin,0,-.414,.04,.166,.182,.172)
+  blob(leg,shade,0,-.17,.078,.206,.18,.249)
+  blob(leg,bird?trim:ivory,0,-.245,.083,.222,.098,.268)
+  const ex=k*(wool?.26:.285),ey=bird?.425:.446
+  eye.position.set(ex,ey,.69);lid.position.copy(eye.position);lid.visible=false
+  if(lion){
+   blob(head,trim,ex,ey,.676,.31,.235,.088,-k*.1)
+   blob(head,night,ex,ey,.7,.283,.206,.108,-k*.1)
+   blob(head,'#67dfff',ex-.065,.47,.805,.032,.134,.014,-.63)
+  }else{
+   blob(eye,night,0,0,0,.099,.138,.062)
+   blob(eye,'!#fffaff',-.028,.054,.052,.036)
+   blob(eye,'!#a6e9ff',.036,-.056,.054,.016)
+   blob(lid,night,0,0,.016,.085,.022,.021)
+   blob(head,hot?'#ff9b61':'#ff8ca3',k*.425,.276,.608,.104,.047,.048)
+  }
+  if(lion||tea){
+   ear.position.set(k*.61,.836,.064)
+   blob(ear,skin,0,0,0,.225,.22,.15);blob(ear,shade,0,0,.127,.122,.132,.056)
+   blob(head,ivory,k*.132,.209,.69,.181,.141,.103)
+  }else if(dj){
+   ear.position.set(k*.728,.442,0)
+   blob(ear,shade,0,0,0,.318,.389,.159)
+   blob(ear,trim,0,0,.072,.273,.327,.157)
+   blob(ear,night,0,0,.12,.228,.276,.16)
+   blob(ear,'#ff91e7',0,0,.27,.103,.122,.028)
+   blob(head,ivory,k*.169,.177,.711,.05,.116,.068,k*.45)
+  }else if(wool){
+   ear.position.set(k*.464,.886,.01)
+   blob(ear,skin,0,.14,0,.136,.324,.117,-k*.24)
+   blob(ear,'#f4b9a8',0,.156,.071,.076,.224,.066,-k*.24)
+  }else if(hot){
+   tuft(ear,trim,k*.544,.795,.075,.148,.351,.163,-k*.48)
+   blob(head,shade,k*.278,.646,.648,.138,.038,.052,k*.36)
+  }
+  if(!coat){
+   if(lion)blob(torso,trim,k*.149,.43,.496,.045,.218,.035,-k*.74)
+   if(bird)blob(torso,ivory,k*.153,.438,.475,.047,.223,.055,-k*.78)
+   if(wool)blob(torso,trim,k*.108,.476,.5,.133,.09,.063,k*.27)
+   if(dj)for(let j=0;j<2;j++)blob(torso,j?trim:'#ff76cd',k*(.087+j*.113),.298,.523-j*.035,.035,j?.095:.157,.028)
+  }
+ }
+ if(lion){
+  for(let j=0;j<14;j++){
+   const a=j*tau/14
+   if(cap&&Math.cos(a)>.54)continue
+   blob(head,j%2?shade:'#d65d26',.755*Math.sin(a),.412+.69*Math.cos(a),-.092,.226,.244,.263)
+  }
+  blob(head,shade,0,.431,-.37,.82,.79,.46)
+  blob(head,night,0,.294,.786,.108,.068,.063)
+  blob(head,night,0,.47,.738,.102,.039,.025)
+  if(!coat)blob(torso,gold,0,.257,.555,.103)
+ }else if(tea){
+  if(!cap){
+   cyl(head,'#87324e',0,1,0,.492,.284)
+   ring(head,gold,0,.92,0,.501,true)
+   blob(head,'#ffbf4f',0,1,.497,.079,.081,.032)
+  }
+  for(const k of [-1,1]){
+   blob(head,night,k*.164,.206,.776,.214,.072,.069,-k*.24)
+   blob(head,night,k*.35,.213,.75,.081,.051,.041,k*.68)
+  }
+  blob(head,shade,0,.309,.782,.089,.063,.055)
+  const cup=group(armR,0,-.37,.23)
+  cyl(cup,ivory,0,0,0,.147,.215);cyl(cup,'#af5731',0,.111,0,.123,.016)
+  ring(cup,ivory,-.151,0,0,.081)
+  ring(cup,trim,0,-.03,0,.147,true)
+ }else if(bird){
+  blob(head,trim,0,.245,.75,.225,.106,.168)
+  blob(head,'#dc612a',0,.18,.734,.153,.065,.117)
+  if(!cap){
+   blob(head,shade,0,.868,-.016,.731,.328,.7)
+   blob(head,jacket,.102,.826,.527,.674,.091,.449,-.095)
+   blob(head,ivory,0,1.026,.576,.072,.079,.032)
+  }
+  const bat=group(armR,-.07,-.3,.176);bat.rotation.z=.69
+  cyl(bat,shade,0,.052,0,.05,.363)
+  box(bat,'#ffc478',0,.454,0,.19,.6,.091,true)
+  box(bat,'#ef3748',0,.41,.05,.171,.065,.025)
+  if(extra!=='cane')blob(armL,'#ef3748',0,-.386,.21,.148)
+ }else if(dj){
+  if(!cap)pMesh(head,plushGeo.headBand,night,'fabric',0,.405,-.056,.833,.768,.669)
+  for(let j=0;j<5;j++)blob(head,skin,.013*j*j,.322-.09*j,.732+.029*j,.126-j*.006,.14,.126)
+  blob(head,shade,.209,-.042,.943,.056,.047,.023)
+  if(!coat)blob(torso,gold,0,.288,.534,.036,.118,.04)
+ }else if(wool){
+  for(let j=-3;j<=3;j++)blob(head,j%2?ivory:'#fffdf6',j*.149,.935-.011*j*j,.388,.165,.164,.192)
+  blob(head,'#f7be99',0,.212,.683,.268,.173,.14)
+  blob(head,shade,0,.26,.817,.088,.056,.037)
+  blob(head,pink,.02,.142,.809,.062,.074,.021)
+  if(!coat)blob(torso,gold,0,.463,.574,.062)
+ }else{
+  for(let j=0;j<5;j++)blob(head,j%2?'#239454':'#70bb3d',Math.sin(j*tau/5)*.232,.99,Math.cos(j*tau/5)*.232,.203,.135,.265)
+  if(!cap)blob(head,'#21844c',.04,1.125,0,.086,.222,.071,-.38)
+  blob(head,night,0,.227,.724,.154,.096,.046)
+  blob(head,pink,0,.19,.763,.096,.045,.02)
+  if(!coat)for(let j=0;j<3;j++)blob(torso,trim,0,.187+j*.12,.541-j*.012,.04)
+ }
+ blob(tail,skin,0,0,-.048,.147,.151,.151)
+ batch(earL,opt.low);batch(earR,opt.low)
+ return finishPuff(look,{root,g,hips,torso,head,armL,armR,legL,legR,earL,earR,tail,eyeL,eyeR,lidL,lidR,feet,seed})
 }
 function winterPuff(parent,look){
  const {hero,extra,coat}=look
@@ -4129,61 +4279,36 @@ function flightArt(crew){
    '<g transform="rotate(31 106 80)" stroke="#462957" stroke-width="4" stroke-linejoin="round"><path fill="#ff743f" d="M84 106Q75 128 106 156Q132 129 128 108"/><path d="M95 111Q91 124 106 140Q120 124 117 111" fill="#fff59c" stroke="none"/><path d="M73 64Q34 75 46 129L80 105M140 64Q175 73 166 129L134 105" fill="#f06c88"/><path d="M79 112Q48 55 106 5Q164 55 133 112Z" fill="#f9f6ff"/><path d="M80 36Q91 15 106 5Q124 19 132 36Z" fill="#fe688c"/><circle cx="106" cy="71" r="26" fill="#70ecff"/><g transform="translate(106 73) scale(.67)">'+face(0,0,'#fff5dd',false,0)+'</g><rect x="78" y="105" width="56" height="12" rx="6" fill="#9085ff"/></g>')+'</svg>'
 }
 const floorPlans=new Map()
-function snowBanner(){
- const open=eventOpen(clock())
- if(!open&&!profile.winterOwned)return ''
- return '<button data-do="winter" class="iceBanner"><span><b>❄ '+(open?'Snowy Base':'Winter collection')+'</b><small>'+(open?'Winter Event • Until 31 Dec, PKT':'Equip your unlocked items')+'</small></span><strong>'+(profile.winterPoints||0)+' pts ›</strong></button>'
-}
-function winterCards(){
- const open=eventOpen(clock()),points=profile.winterPoints||0
- return '<div class="iceShop">'+winterItems.map(([id,name,price,slot],i)=>{
-  const owned=profile.winterOwned?.[id]===true,active=owned&&profile.equippedItems[slot]===id
-  if(!owned&&!open)return ''
+function collectionCards(){
+ return '<div class="palGrid">'+plushCollection.map(([id,name,slot],i)=>{
+  if(slot!=='hero'&&!profile.winterOwned?.[id])return ''
+  const active=profile.equippedItems?.[slot]===id
   const look={...basic,species:3,[slot]:id}
-  const label=active?'Unequip':owned?'Equip':'Purchase'
-  const disabled=!owned&&(points<price||!profile._synced||!Number.isSafeInteger(points))
-  const cost=owned?(active?'Equipped':'Unlocked'):'Locked · '+price+' pts'
-  return '<div class="iceItem '+(active?'selected':'')+'"><img alt="" src="'+renderPuffAvatar(look)+'"><b>'+name+'</b><small>'+cost+'</small><button class="primary" data-do="'+(owned?'snow':'buySnow')+':'+i+'" aria-label="'+label+' '+name+(owned?'':' for '+price+' pts')+'" '+(disabled?'disabled':'')+'>'+label+'</button></div>'
+  const label=active?'Unequip':'Equip'
+  return '<div class="palItem '+(active?'selected':'')+'"><img alt="" src="'+renderPuffAvatar(look)+'"><b>'+name+'</b><button class="primary" data-do="wear:'+i+'" aria-label="'+label+' '+name+'">'+label+'</button></div>'
  }).join('')+'</div>'
 }
-function winterShop(){
- const points=profile.winterPoints||0
- dialog('winter','❄ Winter • '+points+' pts','<p>'+(eventOpen(clock())?'Snowy Base wins • Imposters +5 pts each • Crew +2 pts each. Purchase through 31 Dec 2026, Pakistan time.':'Event ended • Your collection stays available.')+'</p>'+winterCards()+(eventOpen(clock())?btn('snowPlay','Create Snowy Base room','play','primary'):''),true)
-}
-let snowBusy=false
-async function snowAction(i,purchase){
- if(snowBusy||!profile||room||!winterItems[i])return
- const [id,name,price,slot]=winterItems[i],inCloset=screen==='closet'
- const scroll=document.querySelector('.iceShop')?.scrollTop||0
- const owner=user.uid
- snowBusy=true
+let wearBusy=false
+async function wearPal(i){
+ if(wearBusy||!profile||room||screen!=='closet'||!plushCollection[i])return
+ const [id,name,slot]=plushCollection[i],owner=user.uid
+ if(slot!=='hero'&&!profile.winterOwned?.[id])return
+ const scroll=document.querySelector('.palGrid')?.scrollTop||0
+ const look={...profile.equippedItems}
+ if(look[slot]===id)delete look[slot];else look[slot]=id
+ wearBusy=true
  try{
-  if(purchase){
-   winterPurchase(profile,id,clock())
-   if(!confirm('Purchase '+name+' for '+price+' Winter Points? You will have '+(profile.winterPoints-price)+' pts left.'))return
-   const delta=await api('winterBuy',{item:id})
-   if(user?.uid!==owner)return
-   if(!profile.winterOwned?.[id])Object.assign(profile,delta)
-   toast(name+' unlocked')
-  }else{
-   if(!profile.winterOwned?.[id])throw Error('Unlock this item first')
-   const look={...profile.equippedItems}
-   if(look[slot]===id)delete look[slot];else look[slot]=id
-   await api('save',{look})
-   if(user?.uid!==owner)return
-   profile.equippedItems=look
-   if(inCloset&&screen==='closet'){
-    if(look[slot])draft[slot]=id;else delete draft[slot]
-    refreshClosetModel()
-   }
-  }
-  if(inCloset&&screen==='closet')closetUI()
-  else if(screen==='home'&&modal==='winter'){renderCurrentDashView();winterShop()}
-  const grid=document.querySelector('.iceShop');if(grid)grid.scrollTop=scroll
- }finally{snowBusy=false}
+  await api('save',{look})
+  if(user?.uid!==owner)return
+  profile.equippedItems=look
+  if(screen!=='closet')return
+  if(look[slot])draft[slot]=id;else delete draft[slot]
+  refreshClosetModel();closetUI()
+  const grid=document.querySelector('.palGrid');if(grid)grid.scrollTop=scroll
+  toast(name+(look[slot]?' equipped':' removed'))
+ }finally{wearBusy=false}
 }
 function mapCard(i,selected,edit){
- if(i===5&&!eventOpen(clock()))return ''
  const [name,,w,h,spots,walls,meta]=maps[i]
  if(!floorPlans.has(i)){
   const tint=['#80d9ff','#ffacdb','#70f1d4','#ffcd73','#d2acff','#85fffd'][i]
@@ -4203,7 +4328,7 @@ function renderDashOverview(){
  const kills=Number(p.totalKills)||0
  const playStr=formatDuration(p.totalPlayTimeMs||0)
  const ach=Array.isArray(p.achievements)?p.achievements:[]
- return snowBanner()+'<div class="ctaGrid">'+
+ return '<div class="ctaGrid">'+
   '<button class="heroCta createCta" data-do="dash:create">'+flightArt(false)+'<span class="tagNote">3–10 PLAYERS</span><span class="heroCtaTitle">Create Room</span><span class="heroCtaSub">Pick a map and invite your crew.</span></button>'+
   '<button class="heroCta serversCta" data-do="dash:servers">'+flightArt(true)+'<span class="tagNote">MULTIPLAYER</span><span class="heroCtaTitle">Public Servers</span><span class="heroCtaSub">Find a room with open seats.</span></button></div>'+
   '<div class="quickLinksGrid">'+
@@ -4222,7 +4347,6 @@ function renderDashCreate(){
   createForm.roomName=sanitizeRoomNameInput(profile.displayName+"'s Room")
   if(createForm.roomName.length<3)createForm.roomName='Fluff Lobby'
  }
- if(createForm.map===5&&!eventOpen(clock()))createForm.map=0
  const f=createForm,imp=impSummary(f.maxPlayers)
  return '<section class="glassCard col"><div class="between wrap"><div><h2>Create Room</h2><small>Set up your match rules before opening the lobby</small></div>'+btn('dash:overview','Back','back')+'</div>'+
   '<form id="createRoomForm" class="col">'+
@@ -4691,11 +4815,11 @@ function refreshClosetModel(){
 function closetUI(){
  const k=tab
  const tools='<div class="top">'+circle('home','back','Back')+badge()+'</div><div class="bottom" style="justify-content:center;'+(phone()?'bottom:55%;right:max(3vw,env(safe-area-inset-right))':'right:53%')+'">'+circle('minus','minus','Zoom out')+'<span class="pill">Drag to rotate</span>'+circle('plus','plus','Zoom in')+'</div>'
- if(k==='winter'){
-  ui.innerHTML=tools+'<div class="card side col winterPane"><div class="between"><h2>❄ Winter · '+(profile.winterPoints||0)+' pts</h2>'+btn('tab:species','Regular closet')+'</div><small>'+(eventOpen(clock())?'Purchase through 31 Dec 2026 · Pakistan time':'Your unlocked collection')+'</small>'+winterCards()+'</div>'
+ if(k==='friends'){
+  ui.innerHTML=tools+'<div class="card side col palPane"><div class="between"><h2>Fluff Friends</h2>'+btn('tab:species','Regular closet')+'</div><small>10 characters · Equip to save your look</small>'+collectionCards()+'</div>'
   return
  }
- ui.innerHTML=tools+'<div class="card side col"><div class="between"><h2>Fluff closet</h2>'+(eventOpen(clock())||profile.winterOwned?btn('tab:winter','❄ Winter','','primary'):'')+'</div><div class="wrap">'+Object.keys(closet).map(key=>btn('tab:'+key,key[0].toUpperCase()+key.slice(1),'',k===key?'selected':'','style="padding:8px 12px;min-height:36px;font-size:14px"')).join('')+'</div><div class="tile wrap">'+closet[k].map((item,i)=>{
+ ui.innerHTML=tools+'<div class="card side col"><div class="between"><h2>Fluff closet</h2>'+btn('tab:friends','Friends','','primary')+'</div><div class="wrap">'+Object.keys(closet).map(key=>btn('tab:'+key,key[0].toUpperCase()+key.slice(1),'',k===key?'selected':'','style="padding:8px 12px;min-height:36px;font-size:14px"')).join('')+'</div><div class="tile wrap">'+closet[k].map((item,i)=>{
   const locked=!profile.cosmetics[k].includes(i)
   return btn('item:'+i,(k==='color'?dot(item):item)+(locked?' · Lv '+need(k,i):''),'',draft[k]===i?'selected':'','aria-label="'+item+'" '+(locked?'disabled':'')+' style="padding:10px 13px"')
  }).join('')+'</div><div class="row">'+btn('reset','Reset')+btn('save','Save look','check','grow primary')+'</div></div>'
@@ -4887,7 +5011,7 @@ function end(){
    if(a)spawnVfx(iWon?'win':'loss',a.position.x,a.position.z,.25)
   }
  }
- dialog('end',esc(s.winner)+' wins!', '<p>'+esc(s.reason)+'</p><div class="tile col">'+Object.entries(s.players).map(([u,p])=>'<div class="between"><div class="row">'+person(p)+'</div><span style="font:700 13px Bubble;color:'+(roleMeta[s.roles?.[u]]?.color||'#6d55b8')+'">'+esc(s.roles?.[u]||'')+'</span></div>').join('')+'</div><h3 id="reward">'+(rtdbDirect?'Saving…':'+'+(s.awards?.[user.uid]??0)+' XP · '+(s.saved?'Progress saved':'Saving…'))+'</h3>'+btn('leave','Main menu','back','primary'),false,true)
+ dialog('end',esc(s.winner)+' wins!', '<p>'+esc(s.reason)+'</p><div class="tile col">'+Object.entries(s.players).map(([u,p])=>'<div class="between"><div class="row">'+person(p)+'</div><span style="font:700 13px Bubble;color:'+(roleMeta[s.roles?.[u]]?.color||'#6d55b8')+'">'+esc(s.roles?.[u]||'')+'</span></div>').join('')+'</div><h3 id="reward">'+(rtdbDirect?'Saving…':'+'+(s.awards?.[user.uid]??0)+' XP'+' · '+(s.saved?'Progress saved':'Saving…'))+'</h3>'+btn('leave','Main menu','back','primary'),false,true)
 }
 const tips={
  Imposter:'Eliminate nearby Crew, coordinate with fellow Imposters, and sabotage lights. Your tasks are fake.',
@@ -5356,6 +5480,39 @@ function fieldPuzzle(i,kind,seq,spot,badge){
  }
  draw()
 }
+// A small inline illustration responds to the same move log as Undo and Reset.
+function snowScene(kind,h,won){
+ const ice='#c5f6ff',gold='#ffcf54',red='#ff567e',blue='#3db4ff',mint='#56f6c9',dark='#192760'
+ const n=h.length,c=i=>h.filter(v=>i===v).length
+ const rect=(x,y,w,d,color,r=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+d+'" rx="'+r+'" fill="'+color+'"/>'
+ const orb=(x,y,r,color)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'"/>'
+ const line=(x,y,a,b,color,w=4)=>'<path d="M'+x+' '+y+'L'+a+' '+b+'" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round"/>'
+ const repeat=(times,f)=>Array.from({length:times},(_,i)=>f(i)).join('')
+ const lamps=(bits)=>repeat(3,j=>orb(25+25*j,35,10,(bits>>j)&1?gold:dark))
+ const spin=(i,draw)=>'<g transform="rotate('+i+' 50 50)">'+draw+'</g>'
+ let art=''
+ switch(kind){
+  case 75:art=rect(21,22,58,60,ice)+rect(28,29,44,46,dark)+repeat(c(1),i=>rect(32,54-i*19,36,16,mint))+repeat(3-c(0),i=>line(30+i*20,20,30+i*20,80,blue,9));break
+  case 76:art=repeat(4,i=>{const x=14+i%2*39,y=14+Math.floor(i/2)*39;return rect(x,y,33,32,h.includes(i)?[red,blue,gold,mint][i]:dark)+rect(x+14,y,5,32,ice)+rect(x,y+6,33,5,ice)});break
+  case 77:art=repeat(3,i=>orb(50,[72,46,24][i],[21,16,12][i],h.includes([1,3,0][i])?'white':dark))+(c(0)?orb(45,21,2,dark)+orb(54,21,2,dark):'')+(c(2)?line(51,26,65,26,'#ff852b',5):'');break
+  case 78:art=repeat(3,i=>'<path d="M12 '+(27+i*21)+' q17 -21 36 0 t40 0" stroke="'+((h.reduce((v,k)=>v^[3,6,4][k],0)>>i)&1?[mint,gold,'#ff9cff'][i]:dark)+'" stroke-width="10" fill="none"/>');break
+  case 79:art=rect(40,10,20,68,ice,10)+orb(50,76,17,ice)+orb(50,76,11,red)+line(50,72,50,Math.max(17,Math.min(72,64-4*(6*c(0)-2*c(1)))),red,9);break
+  case 80:{
+   const bits=rocketIce(h)
+   art=(won?line(50,68,50,90,gold,10):'')+rect(33,10,34,65,'white',17)+orb(50,35,10,blue)+repeat(2,i=>rect(19+48*i,51,14,29,bits&(1<<i)?ice:red));break
+  }
+  case 81:art=repeat(2,i=>{const k=Math.min(14,c(i)*(3+i)+c(2));return rect(13+40*i,77,34,7,ice)+rect(16+40*i,77-4*k,28,4*k,k===13?mint:k>13?red:gold)})+line(13,24,87,24,ice,2);break
+  case 87:art=repeat(2,i=>rect(19+38*i,10,23,80,ice,11)+repeat(Math.min(2,c(i)),j=>rect(23+38*i,50-j*32,15,30,gold)));break
+  case 82:art=rect(4,60,92,14,blue)+repeat(5,i=>rect(5+18*i,52,16,15,i<n?ice:dark))+line(5,38,Math.min(95,5+6.9*(c(0)+3*c(1))),38,gold);break
+  case 83:art=orb(73,54,16,ice)+orb(73,54,9,dark)+rect(15,31,58,50,red,12)+rect(20,33,48,12,c(1)?'#773728':c(0)?'white':dark)+repeat(Math.min(3,c(2)),i=>orb(28+16*i,32,7,'white'));break
+  case 84:art=repeat(3,i=>line(25+25*i,45,25+25*i,81,ice))+lamps(h.reduce((v,k)=>v^[3,7,6][k],5));break
+  case 85:art=repeat(3,i=>orb(21+i*29,68,6,ice)+rect(10+29*i,26,22,36,h[n-1]===i?mint:gold,11)+rect(7+29*i,55,28,8,ice));break
+  case 86:art=rect(13,24,74,52,ice)+line(16,28,50,52,blue)+line(50,52,84,28,blue)+repeat(Math.min(n,5),i=>orb(22+i*14,66,5,red));break
+  case 88:art=repeat(6,i=>spin(i*60,line(50,50,50,13,ice)+orb(50,13,7,h.includes(i)?gold:blue)));break
+  case 89:art=orb(50,50,39,ice)+orb(50,50,32,dark)+spin(100-(7*c(0)+2*c(1))*8,line(50,50,50,25,red,6))+orb(50,50,6,gold);break
+ }
+ return art+(won?orb(81,78,15,'#087764')+line(74,78,79,83,'white')+line(79,83,88,73,'white'):'')
+}
 function workbench(i,kind,spot){
  const deck=s.map,moves=[]
  const art=[
@@ -5372,6 +5529,7 @@ function workbench(i,kind,spot){
  const draw=()=>{
   if(task!==cur)return
   const {keys,won,status,columns,goal}=workshop(kind,moves)
+  if(deck===5)document.querySelector('.bench5 .benchHead svg').innerHTML=snowScene(kind,moves,won)
   $('objective').textContent=goal
   $('reading').textContent=status
   const controls=$('controls')
@@ -5383,11 +5541,12 @@ function workbench(i,kind,spot){
    button.textContent=key||(kind===25&&(moves.at(-1)??0)===j?'☠':kind===47?'Broken':'·')
    button.onclick=()=>{
     if(task!==cur||cur.submitting||button.disabled)return
-    moves.push(j);beep(kind===58?[262,294,330,349,392,440,494][j]:320+j*54);draw()
+    moves.push(j);beep(kind===85?[784,392,523][j]:kind===58?[262,294,330,349,392,440,494][j]:320+j*54);draw()
    }
    controls.append(button)
   })
-  $('echo').textContent=won?'Solved ✓':moves.length>=32||!keys.some(Boolean)?'Undo or reset to try again':moves.length?'Moves · '+moves.length:''
+  const invalid=deck===5&&!won&&!keys.some(Boolean)
+  $('echo').textContent=invalid?'Check the order or totals. Undo or reset.':won?'Solved ✓':moves.length>=32||!keys.some(Boolean)?'Undo or reset to try again':moves.length?'Moves · '+moves.length:''
   $('finishMove').disabled=!won
   $('undoMove').disabled=$('resetMoves').disabled=!moves.length
   $('reading').classList.toggle('success',won)
@@ -5398,15 +5557,14 @@ function workbench(i,kind,spot){
 }
 async function mission(i){
  if(openingTask||warping||screen!=='play')return
- const rid=room,mark=round
+ const rid=room,mark=round,priorTask=task,startedDead=s.players[user.uid].dead
  openingTask=true
  let data
  try{
   if(!await flushMotion())return
   data=await api('begin',{i})
  }finally{openingTask=false}
- if(room!==rid||mark!==round)return
- if(screen!=='play')return
+ if(room!==rid||mark!==round||screen!=='play'||s?.phase!=='play'||s.players[user.uid]?.dead!==startedDead||task!==priorTask||(modal&&modal!=='task'))return
  const [,,,,spots]=maps[s.map],spot=spots[i]
  const kind=data.kind??spot[4]
  data.sequence??=data.seq
@@ -6308,10 +6466,7 @@ async function act(id){
    if(screen==='play'&&avatar?.userData.grounded&&!s.players[user.uid].dead){requestJump()}
    return
   case 'dash':return openDashView(x||'overview')
-  case 'winter':return winterShop()
-  case 'buySnow':return snowAction(i,true)
-  case 'snow':return snowAction(i,false)
-  case 'snowPlay':close();createForm.map=5;return openDashView('create')
+  case 'wear':return wearPal(i)
   case 'crVis':createForm.isPublic=x==='1';if(createForm.isPublic)createForm.passkey='';createForm.error='';return renderCurrentDashView()
   case 'crMax':{const next=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,createForm.maxPlayers+i));createForm.maxPlayers=next;createForm.error='';return renderCurrentDashView()}
   case 'crMap':createForm.map=i;createForm.error='';return renderCurrentDashView()
@@ -6329,12 +6484,12 @@ async function act(id){
   case 'retryScore':return recordResult(room,s)
   case 'stats':return stats()
   case 'home':return openDashView('overview')
-  case 'closet':stopPublicSub();tab=eventOpen(clock())||profile.winterOwned?'winter':'species';draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
+  case 'closet':stopPublicSub();tab='friends';draft={...profile.equippedItems};screen='closet';titleScene();return closetUI()
   case 'tab':tab=x;return closetUI()
   case 'reset':case 'item':
-   if(op==='reset')draft={...basic,color:6};else draft[tab]=i
+   if(op==='reset')draft={...basic,color:6};else{draft[tab]=i;if(tab==='species')delete draft.hero}
    refreshClosetModel();return closetUI()
-  case 'save':await api('save',{look:draft});profile.equippedItems=draft;openDashView('overview');return toast('Look saved')
+  case 'save':if(wearBusy)return;await api('save',{look:draft});profile.equippedItems=draft;openDashView('overview');return toast('Look saved')
   case 'focus':return recenter()
   case 'plus':case 'minus':return magnify(op==='plus'?-.8:.8)
   case 'create':if(room)return selectMap();return openDashView('create')
@@ -6842,7 +6997,7 @@ async function rtdbSha256(txt){
  throw Error('Secure hashing unavailable')
 }
 const rtdbSafeLook=look=>{
- const out=look?.hero||look?.coat||look?.extra?winterLook(look,profile?.winterOwned):{}
+ const out=look?.hero||look?.coat||look?.extra?collectionLook(look,profile?.winterOwned):{}
  for(const k of Object.keys(closet))out[k]=Number.isInteger(look?.[k])?Math.max(0,Math.min(closet[k].length-1,look[k])):0
  return out
 }
@@ -7099,8 +7254,6 @@ async function recordResult(id,st){
     tasksCompleted:raw.tasksCompleted+tasks,achievements,
     ['history/'+id]:{at:serverTimestamp(),role,map:st.map,won,winner:st.winner,xp,tasks}
    }
-   const earned=st.map===5?winterReward(st.map,won,st.winner,Number(st.ended)):0
-   if(earned)corePatch.winterPoints=(raw.winterPoints||0)+earned
    const fullPatch={
     ...corePatch,
     totalKills:prevKills+kills,totalDeaths:prevDeaths+deaths,totalPlayTimeMs:prevPlay+playTimeMs,
@@ -7122,8 +7275,7 @@ async function recordResult(id,st){
    raw=(await get(ref(rt,path))).val()
   }
   if(!raw?.history?.[id])throw Error('Result not confirmed')
-  const award=st.map===5?winterReward(5,raw.history[id].won,st.winner,Number(st.ended)):0
-  status('+'+Number(raw.history[id].xp)+' XP'+(award?' · +'+award+' Winter pts':'')+' · Progress saved')
+  status('+'+Number(raw.history[id].xp)+' XP'+' · Progress saved')
   try{await publishRank(uid,raw)}catch(e){
    status('Progress saved · Open Ranks to retry ranking sync')
    rtdbDiag('set','ppRanks',e,'recordResult')
@@ -7334,7 +7486,7 @@ async function rtdbCreateRoom(pub,mapIdx,opts={}){
  const curUser=auth?.currentUser||user
  if(!curUser)throw Error('Sign in first')
  const isPub=Boolean(pub),mapNum=Number(mapIdx)
- if(!Number.isInteger(mapNum)||!maps[mapNum]||(mapNum===5&&!eventOpen(clock())))throw Error('Invalid map')
+ if(!Number.isInteger(mapNum)||!maps[mapNum])throw Error('Invalid map')
  const maxPlayers=opts.maxPlayers===undefined?MAX_PLAYERS:Number(opts.maxPlayers)
  if(!Number.isInteger(maxPlayers)||maxPlayers<MIN_PLAYERS||maxPlayers>MAX_PLAYERS)throw Error('Max players must be 3–10')
  const hostName=rtdbSafeName(profile?.displayName)
@@ -7613,12 +7765,6 @@ async function rtdbApi(op,f={}){
   if(room&&s?.players?.[uid])await update(ref(rt,'ppLive/'+room+'/live/players/'+uid),{name:displayName}).catch(e=>rtdbDiag('update','ppLive/'+room+'/live/players/'+uid,e,'rename'))
   return {time:Date.now(),displayName}
  }
- if(op==='winterBuy'){
-  if(room||!profile?._synced)throw Error('Return to the dashboard and sync first')
-  const delta=winterPurchase(profile,f.item,t)
-  await update(ref(rt,'ppProfiles/'+uid),{winterPoints:delta.winterPoints,winterBuy:f.item,['winterOwned/'+f.item]:true})
-  return delta
- }
  if(op==='save'){
   if(room)throw Error('Leave the room first')
   const look=rtdbSafeLook(f.look)
@@ -7661,7 +7807,7 @@ async function rtdbApi(op,f={}){
     }
    }
   }
-  return {time:Date.now(),room:await rtdbCreateRoom(true,Math.floor(Math.random()*(eventOpen(t)?maps.length:5)))}
+  return {time:Date.now(),room:await rtdbCreateRoom(true,Math.floor(Math.random()*(maps.length)))}
  }
  const rid=f._room||room,st=f._st||s
  if(!rid||!st)throw Error('Room expired')
@@ -7742,7 +7888,7 @@ async function rtdbApi(op,f={}){
   const minCap=Math.max(MIN_PLAYERS,rtdbRoster(st).length)
   const maxP=f.maxPlayers===undefined?(st.maxPlayers||MAX_PLAYERS):Number(f.maxPlayers)
   if(!Number.isInteger(maxP)||maxP<minCap||maxP>MAX_PLAYERS)throw Error('Max players must be '+minCap+'–'+MAX_PLAYERS)
-  if(!Number.isInteger(f.i)||!maps[f.i]||(f.i===5&&!eventOpen(t)))throw Error('Map unavailable')
+  if(!Number.isInteger(f.i)||!maps[f.i])throw Error('Map unavailable')
   const patch={map:f.i,jester:Boolean(f.jester),maxPlayers:maxP}
   for(const v of rtdbRoster(st))patch['players/'+v+'/ready']=false
   try{await update(ref(rt,'ppLive/'+rid+'/live'),patch)}catch(e){throw Error(rtdbDiag('update','ppLive/'+rid+'/live',e,'config'))}
@@ -7755,7 +7901,6 @@ async function rtdbApi(op,f={}){
   const us=rtdbRoster(st),cap=Math.max(MIN_PLAYERS,Math.min(MAX_PLAYERS,Number(st.maxPlayers)||MAX_PLAYERS))
   if(us.length<MIN_PLAYERS||us.length>cap||!us.every(v=>st.players[v].ready&&st.players[v].connected!==false))throw Error('Everyone must be ready • 3–10 players')
   rtdbMoveStrikes=0;rtdbMoveCooldown=0;rtdbMoveLastStrike=0
-  if(st.map===5&&!eventOpen(t))throw Error('Winter Event ended')
   const roles=dealRoles(us.length,Boolean(st.jester),n=>Math.floor(Math.random()*n))
   const assigned=dealMissions(st.map,us,n=>Math.floor(Math.random()*n))
   const playAt=t+REVEAL_MS

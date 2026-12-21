@@ -1,10 +1,10 @@
 {
-  "currentVersion": "1.10.3",
-  "latestVersion": "1.10.3",
-  "minSupportedVersion": "1.10.3",
+  "currentVersion": "1.11.0",
+  "latestVersion": "1.11.0",
+  "minSupportedVersion": "1.11.0",
   "mandatory": true,
-  "title": "Puffy Panic — Snowy Base",
+  "title": "Puffy Panic — Fluff Friends",
   "description": "Install the latest Puffy Panic build before joining a room.",
-  "releaseNotes": "Visit Winter in the Closet. Unlock Doraemon for 30, Spider-Man for 50, Hulk for 75 or Goku for 100 Winter Points through 31 December, Pakistan time. Keep all previous unlocks.",
+  "releaseNotes": "Six new plush friends and four returning heroes are free in the Closet. Snowy Base stays open as a regular map. Winter purchases and point awards have ended.",
   "updateUrl": "/"
 }

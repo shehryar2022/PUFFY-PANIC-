@@ -122,7 +122,7 @@
           },
           ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()",
           "hero": {
-            ".validate": "newData.isString() && newData.val().matches(/^(goku|dora|spider|hulk)$/) && newData.parent().parent().child('winterOwned').child(newData.val()).val() === true"
+            ".validate": "newData.isString() && newData.val().matches(/^(goku|dora|spider|hulk|sheru|chai|chiku|dholu|lassi|mirchi)$/)"
           },
           "coat": {
             ".validate": "newData.isString() && newData.val().matches(/^(parka|frost)$/) && newData.parent().parent().child('winterOwned').child(newData.val()).val() === true"
@@ -150,18 +150,13 @@
           ".validate": false
         },
         "winterPoints": {
-          ".write": "auth != null && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()",
-          ".validate": "newData.isNumber() && newData.val() >= 0 && ((newData.parent().child('lastMatchId').val() !== data.parent().child('lastMatchId').val() && newData.parent().child('history').child(newData.parent().child('lastMatchId').val()).child('won').val() === true && newData.parent().child('history').child(newData.parent().child('lastMatchId').val()).child('map').val() === 5 && newData.parent().child('history').child(newData.parent().child('lastMatchId').val()).child('winner').val() !== 'Jester' && root.child('ppLive').child(newData.parent().child('lastMatchId').val()).child('live/ended').val() >= 1796065200000 && root.child('ppLive').child(newData.parent().child('lastMatchId').val()).child('live/ended').val() < 1798743600000 && newData.val() === (data.exists() ? data.val() : 0) + (newData.parent().child('history').child(newData.parent().child('lastMatchId').val()).child('winner').val() === 'Imposter' ? 5 : 2)) || (now >= 1796065200000 && now < 1798743600000 && newData.parent().child('winterBuy').val().matches(/^(goku|dora|spider|hulk|parka|frost|santa|crown|scarf|cane)$/) && !data.parent().child('winterOwned').child(newData.parent().child('winterBuy').val()).exists() && newData.parent().child('winterOwned').child(newData.parent().child('winterBuy').val()).val() === true && newData.val() === data.val() - (newData.parent().child('winterBuy').val() === 'cane' ? 15 : (newData.parent().child('winterBuy').val() === 'scarf' ? 12 : (newData.parent().child('winterBuy').val() === 'crown' ? 35 : (newData.parent().child('winterBuy').val() === 'santa' ? 8 : (newData.parent().child('winterBuy').val() === 'frost' ? 45 : (newData.parent().child('winterBuy').val() === 'parka' ? 24 : (newData.parent().child('winterBuy').val() === 'hulk' ? 75 : (newData.parent().child('winterBuy').val() === 'spider' ? 50 : (newData.parent().child('winterBuy').val() === 'dora' ? 30 : (newData.parent().child('winterBuy').val() === 'goku' ? 100 : -1))))))))))))"
+          ".write": false
         },
         "winterBuy": {
-          ".write": "auth != null && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists() && now >= 1796065200000 && now < 1798743600000",
-          ".validate": "newData.isString() && newData.parent().child('winterPoints').val() < data.parent().child('winterPoints').val()"
+          ".write": false
         },
         "winterOwned": {
-          "$item": {
-            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists() && now >= 1796065200000 && now < 1798743600000 && !data.exists()",
-            ".validate": "newData.val() === true && newData.parent().parent().child('winterBuy').val() === $item && newData.parent().parent().child('winterPoints').val() < data.parent().parent().child('winterPoints').val()"
-          }
+          ".write": false
         }
       }
     },

@@ -12,7 +12,7 @@ const pushServerLog=(severity,category,message,err=null,component='server.cjs',m
  const entry={id:'srv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),ts,firstTs:ts,lastTs:ts,count:1,severity,category,message:msg,component,version:versionInfo.currentVersion,sourceSide:'server',state:'active',...(meta.status?{status:meta.status}:{}),...(urlStr?{url:urlStr}:{}),...(err?.stack?{stack:redact(String(err.stack).split('\n').slice(0,6).join('\n'))}:{})}
  serverLogs.unshift(entry);if(serverLogs.length>60)serverLogs.length=60
 }
-let versionInfo={currentVersion:'1.10.3',latestVersion:'1.10.3',minSupportedVersion:'1.10.3',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
+let versionInfo={currentVersion:'1.11.0',latestVersion:'1.11.0',minSupportedVersion:'1.11.0',mandatory:false,releaseNotes:'',updateUrl:'/',publishedAt:''}
 try{versionInfo={...versionInfo,...JSON.parse(fs.readFileSync(__dirname+'/version.json','utf8'))}}catch{}
 const hasFirebaseUrl=/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(databaseURL)
 const hasServiceAccountJson=Boolean((process.env.FIREBASE_SERVICE_ACCOUNT_JSON||'').trim())
@@ -146,29 +146,18 @@ const html=fs.readFileSync(__dirname+'/index.html')
 const worker=fs.existsSync(__dirname+'/sw.js')?fs.readFileSync(__dirname+'/sw.js'):Buffer.from(html.toString().split('id="worker">')[1]?.split('</script>')[0]||'')
 const MATCH_DURATION_MS=900000,REVEAL_MS=10000
 const MATCH_MINUTES=[15,18,17,22,20,25]
-const winterEnd=1798743600000
 function mapDuration(m){return (MATCH_MINUTES[m]||15)*60000}
-function eventOpen(t){return t>=1796065200000&&t<winterEnd}
-function winterReward(map,won,winner,t){
- return map===5&&won&&eventOpen(t)?winner==='Imposter'?5:winner==='Crew'?2:0:0
-}
-const winterItems=[
- ['dora','Doraemon',30,'hero'],['spider','Spider-Man',50,'hero'],['hulk','Hulk',75,'hero'],['goku','Goku',100,'hero'],
- ['parka','Polar Parka',24,'coat'],['frost','Aurora Suit',45,'coat'],['santa','Santa Hat',8,'extra'],['crown','Glacier Crown',35,'extra'],['scarf','Ice Scarf',12,'extra'],['cane','Candy Cane',15,'extra']
+const plushCollection=[
+ ['sheru','Sheru Boss','hero'],['chai','Chai Chacha','hero'],['chiku','Captain Chiku','hero'],
+ ['dholu','DJ Dholu','hero'],['lassi','Lassi Llama','hero'],['mirchi','Mirchi Mian','hero'],
+ ['dora','Doraemon','hero'],['spider','Spider-Man','hero'],['hulk','Hulk','hero'],['goku','Goku','hero'],
+ ['parka','Polar Parka','coat'],['frost','Aurora Suit','coat'],['santa','Santa Hat','extra'],['crown','Glacier Crown','extra'],['scarf','Ice Scarf','extra'],['cane','Candy Cane','extra']
 ]
-function winterPurchase(p,id,t){
- const item=winterItems.find(x=>x[0]===id)
- if(!item||!eventOpen(t))throw Error('Winter shop closed')
- if(p.winterOwned?.[id])throw Error('Already unlocked')
- if(!Number.isSafeInteger(p.winterPoints)||p.winterPoints<item[2])throw Error('Win more Snowy Base matches to unlock this item')
- return {winterPoints:p.winterPoints-item[2],winterOwned:{...p.winterOwned,[id]:true},winterBuy:id}
-}
-function winterLook(look,owned){
+function collectionLook(look,owned){
  const out={}
- for(const [id,,,slot] of winterItems)if(look?.[slot]===id&&owned?.[id]===true)out[slot]=id
+ for(const [id,,slot] of plushCollection)if(look?.[slot]===id&&(slot==='hero'||owned?.[id]===true))out[slot]=id
  return out
 }
-
 const MEET_DISC_MS=12000,MEET_VOTE_MS=30000,MEET_PROC_MS=1500,MEET_RES_MS=7500
 const MISSIONS_PER_PLAYER=15,MAX_PLAYERS=10,MIN_PLAYERS=3,portalCooldown=4000,hubId=0
 const imposterCount=n=>n>=8?3:n>=6?2:1
@@ -744,10 +733,13 @@ function dealMissions(m,uids,randFn){
 }
 // A board is derived solely from its move log. Both transports replay the same
 // moves, including disabled choices, before crediting a finished station.
+function rocketIce(h){
+ return h.reduce((mask,k,i)=>k===2?mask:(mask&~(1<<k))|(i===0?1:0),3)
+}
 function workshop(kind,h){
  const n=h.length,last=h[n-1],count=i=>h.filter(k=>k===i).length
  const sum=weights=>h.reduce((v,k)=>v+weights[k],0)
- const limit=({19:4,22:4,28:3,29:3,35:4,38:2,39:2,40:2,44:4,45:7,46:4,49:4,55:5,57:4,58:3,61:4,63:5,72:6})[kind]||32
+ const limit=({19:4,22:4,28:3,29:3,35:4,38:2,39:2,40:2,44:4,45:7,46:4,49:4,55:5,57:4,58:3,61:4,63:5,72:6,75:6,76:4,77:4,80:10,82:5,83:6,85:5,86:5,87:5,88:6,89:5})[kind]||32
  const show=(goal,status,keys,won,columns=2)=>({goal,status,keys:n>=limit&&!won?keys.map(()=>''):keys,won,columns})
  const flip=(masks,init=0)=>h.reduce((v,k)=>v^masks[k],init)
  const chips=(bits,len,a,b)=>Array.from({length:len},(_,i)=>bits&(1<<i)?a:b)
@@ -1000,27 +992,49 @@ function workshop(kind,h){
    const folded=h.reduce((v,k)=>k===0?[v[0]/2,v[1]]:k===1?[v[0],v[1]/2]:[v[1],v[0]],[8,6])
    return show('Fold a gift sheet into a 3 × 2 carton.',folded.join(' × '),[folded[0]%2===0?'Fold width':'',folded[1]%2===0?'Fold height':'','Turn'],folded[0]===3&&folded[1]===2,3)
   }
-  case 75:return show('Charge the reactor to 12 with three cells.',sum([2,4,6])+' / 12 • '+n+' cells',['+2','+4','+6'],n===3&&sum([2,4,6])===12,3)
+  // Snowy Base. The visible ice, cargo and equipment are derived from the same move history as verification.
+  case 75:{
+   const ice=3-a,charge=b*4
+   return show('Thaw all 3 ice seals. Charge the core to 8, then start it.',ice+' frozen seals · '+charge+'/8 power',[ice?'Thaw seal':'',!ice&&charge<8?'Crystal +4':'',charge===8?'Start core':''],c===1,3)
+  }
   case 76:{
    const gifts=['Red','Blue','Gold','Green']
-   return show('Collect Gold, Green, Red, then Blue.',h.map(i=>gifts[i]).join(' › ')||'Empty sack',gifts.map((v,i)=>count(i)?'':v),path([2,3,0,1]))
+   return show('Pack the gifts in sleigh order. Gold, Green, Red, Blue.',h.map(i=>gifts[i]).join(' › ')||'Empty sleigh',gifts.map((v,i)=>count(i)?'':v),path([2,3,0,1]))
   }
-  case 77:return show('Stack the snowballs from largest to smallest, then add a carrot.',h.map(i=>['Small','Large','Carrot','Medium'][i]).join(' • ')||'Fresh snow',['Small','Large','Carrot','Medium'],path([1,3,0,2]))
+  case 77:{
+   const parts=['Small','Large','Carrot','Medium']
+   return show('Build from the largest snowball up. Add the carrot last.',h.map(i=>parts[i]).join(' › ')||'Fresh powder',parts.map((v,i)=>count(i)?'':v),path([1,3,0,2]))
+  }
   case 78:{
    const bands=flip([3,6,4])
-   return show('Light all three bands. Switches flip the numbered bands.',chips(bands,3,'🟢','⚫').join('   '),['1 + 2','2 + 3','3'],bands===7,3)
+   return show('Light the entire aurora. Each lens toggles its listed bands.',chips(bands,3,'ON','off').join('  ·  '),['1 + 2','2 + 3','3'],bands===7,3)
   }
-  case 79:return show('Bring the packs from −8°C to 2°C using both settings.',(-8+6*a-2*b)+'°C',['Heat +6','Cool −2'],6*a-2*b===10&&b>0)
-  case 80:return show('Fuel twice, seal, then ignite.',a+' tanks • '+(b?'Sealed':'Open'),['Fuel','Seal','Ignite'],path([0,0,1,2]),3)
-  case 81:return show('Load 13 kg on each runner.',(a*3+c)+' kg  ↔  '+(b*4+c)+' kg',['Left +3','Right +4','Both +1'],a*3+c===13&&b*4+c===13&&a>0,3)
-  case 82:return show('Cut a bridge with exactly 5 blocks and length 13.',n+' blocks • '+(a+3*b)+' m',['1 m','3 m'],n===5&&a+3*b===13)
-  case 83:return show('Mix two milk, one cocoa and three marshmallows.',a+' milk • '+b+' cocoa • '+c+' mallows',['Milk','Cocoa','Mallow'],a===2&&b===1&&c===3,3)
-  case 84:return show('Send the SOS beacon. Three short, three long, three short.',h.map(k=>k?'━':'•').join(' ')||'Beacon idle',['Short','Long'],path([0,0,0,1,1,1,0,0,0]))
-  case 85:return show('Play Low, Mid, High, Mid, Low.',h.map(i=>['High','Low','Mid'][i]).join(' ')||'Silent',['High','Low','Mid'],path([1,2,0,2,1]),3)
-  case 86:return show('Route each letter to its matching pole.', ['North','South','South','North','South'].slice(n).join('  ·  ')||'Tray empty',['North','South'],path([0,1,1,0,1]))
-  case 87:return show('Wax each runner twice. Alternate, starting on the right.',h.map(i=>i?'R':'L').join(' ')||'Dry skis',['Left','Right'],path([1,0,1,0]))
-  case 88:return show('Trace opposite pairs. Start north, then east, then northeast.',h.map(j=>['N','NE','E','S','SW','W'][j]).join(' ')||'❄',['N','NE','E','S','SW','W'],path([0,3,2,5,1,4]),3)
-  case 89:return show('Drop pressure from 40 to 17 in four moves.',(40-7*a-2*b)+' kPa • '+n+' moves',['Vent 7','Bleed 2'],n===4&&7*a+2*b===23)
+  case 79:return show('Warm the frozen rescue packs from −8°C to 2°C. Use both settings.',(-8+6*a-2*b)+'°C',['Heat +6','Snow −2'],6*a-2*b===10&&b>0)
+  case 80:{
+   const frozen=rocketIce(h)
+   return show('Clear the rocket fins. A snow gust refreezes the left fin after the first spray. Launch when both are clear.', ['Left','Right'].map((v,j)=>v+(frozen&(1<<j)?' icy':' clear')).join(' · '),[frozen&1?'Spray left':'',frozen&2?'Spray right':'',!frozen?'Launch':''],last===2,3)
+  }
+  case 81:return show('Balance the supply sled with 13 kg on each runner.',(a*3+c)+' kg  ↔  '+(b*4+c)+' kg',['Left +3','Right +4','Both +1'],a*3+c===13&&b*4+c===13&&a>0,3)
+  case 82:return show('Cross the frozen lake with 5 ice slabs spanning exactly 13 m.',n+'/5 slabs · '+(a+3*b)+'/13 m',['1 m ice','3 m ice'],n===5&&a+3*b===13)
+  case 83:return show('Make polar cocoa with 2 milk, 1 cocoa and 3 marshmallows.',a+' milk · '+b+' cocoa · '+c+' mallows',['Milk','Cocoa','Mallow'],a===2&&b===1&&c===3,3)
+  case 84:{
+   const mask=flip([3,7,6],5)
+   return show('Guide the snow patrol home. Light all 3 beacons. Each tap flips that beacon and its neighbours.',chips(mask,3,'Lit','Dark').join('  ·  '),['West','Ridge','East'],mask===7,3)
+  }
+  case 85:return show('Ring the frost bells. Low, Mid, High, Mid, Low.',h.map(i=>['High','Low','Mid'][i]).join(' · ')||'Bells ready',['High','Low','Mid'],path([1,2,0,2,1]),3)
+  case 86:{
+   const letters=['Polar bear','Penguin','Penguin','Reindeer','Penguin']
+   return show('Sort sleigh mail. Bears and reindeer go north. Penguins go south.',n<5?'Letter '+(n+1)+'/5 · '+letters[n]:'Mail sorted',['North Pole','South Pole'],path([0,1,1,0,1]))
+  }
+  case 87:{
+   const ready=a===2&&b===2
+   return show('Wax both skis twice. Alternate sides starting on the right, then polish.', 'Left '+a+'/2 · Right '+b+'/2',[ready?'':'Left',ready?'':'Right',ready?'Polish':''],path([1,0,1,0,2]),3)
+  }
+  case 88:return show('Trace opposite snowflake tips in pairs. Start each pair with N, SE, then NE.',h.map(j=>['N','NE','SE','S','SW','NW'][j]).join(' · ')||'Six ice tips',['N','NE','SE','S','SW','NW'].map((v,i)=>count(i)?'':v),path([0,3,2,5,1,4]),3)
+  case 89:{
+   const pressure=40-7*a-2*b
+   return show('Vent the cryo tank to 17 kPa in four releases, then seal it against frost.',pressure+' kPa · '+(a+b)+'/4 vents',[n<4?'Vent 7':'',n<4?'Bleed 2':'',n===4&&pressure===17?'Seal':''],c===1,3)
+  }
   case 74:{
    const bounce=h.reduce(([t,y],k)=>k===0?[t+1,y]:[0,y+t*t],[0,0])
    return show('Bounce to 13 in two jumps. Height equals compression squared.', 'Spring '+bounce[0]+' · Height '+bounce[1]+' · Jumps '+b,[bounce[0]<4?'Compress':'',bounce[0]&&b<2?'Jump':''],bounce[1]===13&&b===2)
@@ -1178,7 +1192,7 @@ function unlocks(level){return Object.fromEntries(Object.entries(closet).map(([k
 function outfit(o,p){
  check(o&&typeof o==='object'&&Object.keys(o).every(k=>Object.hasOwn(closet,k)||['hero','coat','extra'].includes(k)))
  for(let k in closet)check(Number.isInteger(o[k])&&p.cosmetics[k].includes(o[k]),'Item locked')
- return {...Object.fromEntries(Object.keys(closet).map(k=>[k,o[k]])),...winterLook(o,p.winterOwned)}
+ return {...Object.fromEntries(Object.keys(closet).map(k=>[k,o[k]])),...collectionLook(o,p.winterOwned)}
 }
 const roster=r=>Object.keys(r.s.players),alive=r=>roster(r).filter(u=>!r.s.players[u].dead),active=r=>roster(r).filter(u=>r.s.players[u].connected&&!r.a[u].left)
 function publish(r,meta=false){
@@ -1195,7 +1209,6 @@ function publish(r,meta=false){
  }
 }
 function create(pub,map,opts={}){
- check(map!==5||eventOpen(now()),'Winter Event ended')
  const isPub=Boolean(pub)
  const maxP=opts.maxPlayers===undefined?MAX_PLAYERS:Number(opts.maxPlayers)
  check(Number.isInteger(maxP)&&maxP>=MIN_PLAYERS&&maxP<=MAX_PLAYERS,'Max players must be 3–10')
@@ -1247,7 +1260,6 @@ function leave(r,u){
 }
 const crew=a=>!['Imposter','Jester'].includes(a.role)
 function start(r){
- check(r.s.map!==5||eventOpen(now()),'Winter Event ended')
  const s=r.s,us=roster(r),n=us.length,cap=s.maxPlayers||MAX_PLAYERS
  check(n>=MIN_PLAYERS&&n<=cap&&us.every(u=>s.players[u].ready&&s.players[u].connected),'Everyone must be ready • 3–10 players')
  const roles=dealRoles(n,Boolean(s.jester),randomInt)
@@ -1335,8 +1347,6 @@ function finish(r,winner,reason){
      if(!snap.exists)return null
      const u=us[i],p=snap.data(),h=records[u],xp=(p.xp||0)+h.xp,level=1+Math.floor(xp/100)
      const delta={xp,level,cosmetics:unlocks(level),totalMatches:(p.totalMatches||0)+1,wins:(p.wins||0)+Number(h.won),losses:(p.losses||0)+Number(!h.won),tasksCompleted:(p.tasksCompleted||0)+h.tasks,imposterWins:(p.imposterWins||0)+Number(h.won&&h.role==='Imposter'&&winner==='Imposter'),goodTeamWins:(p.goodTeamWins||0)+Number(h.won&&winner==='Crew'),totalKills:(p.totalKills||0)+h.kills,totalDeaths:(p.totalDeaths||0)+h.deaths,totalPlayTimeMs:(p.totalPlayTimeMs||0)+h.playTimeMs,achievements:[...new Set([...(p.achievements||[]),'First flight',...(h.won?['Winner']:[]),...(h.tasks>=4?['All systems go']:[])])]}
-     const points=winterReward(s.map,h.won,winner,s.ended)
-     if(points)delta.winterPoints=(p.winterPoints||0)+points
      tx.update(refs[i],delta);tx.create(hist[i],h);return [u,delta]
     }).filter(Boolean)
    })
@@ -1432,7 +1442,7 @@ function game(r,u,b){
     s.event=kickedName+' was removed by the host';s.eventAt=t
     leave(r,target);return
    }
-   check(op==='config'&&Number.isInteger(i)&&maps[i]&&(i!==5||eventOpen(t))&&typeof b.jester==='boolean')
+   check(op==='config'&&Number.isInteger(i)&&maps[i]&&typeof b.jester==='boolean')
    const maxP=b.maxPlayers===undefined?(s.maxPlayers||MAX_PLAYERS):Number(b.maxPlayers)
    const minCap=Math.max(MIN_PLAYERS,roster(r).length)
    check(Number.isInteger(maxP)&&maxP>=minCap&&maxP<=MAX_PLAYERS,'Max players must be '+minCap+'–'+MAX_PLAYERS)
@@ -1591,15 +1601,6 @@ async function api(user,b){
  const p=session.profile,t=now()
  session.seen=t;session.requests=session.requests.filter(v=>v>t-1000);check(session.requests.length<21,'Slow down');session.requests.push(t)
  let r=members.get(u)
- if(op==='winterBuy'){
-  check(!r,'Leave the room first')
-  const doc=profiles.doc(u)
-  const delta=await db.runTransaction(async tx=>{
-   const raw=(await tx.get(doc)).data(),next=winterPurchase(raw,b.item,now())
-   tx.update(doc,next);return next
-  })
-  Object.assign(p,delta);return delta
- }
  if(op==='save'){
   check(!r,'Leave the room first');check(t-(session.save||0)>650,'Slow down');session.save=t
   const look=outfit(b.look,p)
@@ -1648,7 +1649,7 @@ async function api(user,b){
      session.badPass=0;session.badPassUntil=0
     }
    }else if(op==='public'){
-    r=[...rooms.values()].find(x=>x.s.public&&x.s.phase==='lobby'&&roster(x).length<(x.s.maxPlayers||MAX_PLAYERS)&&active(x).length)||create(true,randomInt(eventOpen(t)?maps.length:5),{hostName:p.displayName})
+    r=[...rooms.values()].find(x=>x.s.public&&x.s.phase==='lobby'&&roster(x).length<(x.s.maxPlayers||MAX_PLAYERS)&&active(x).length)||create(true,randomInt(maps.length),{hostName:p.displayName})
    }else{
     check(Number.isInteger(b.i)&&maps[b.i],'Choose a valid map')
     r=create(Boolean(b.pub),b.i,{roomName:b.roomName,maxPlayers:b.maxPlayers,jester:b.jester,passkey:b.passkey,hostName:p.displayName})
