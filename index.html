@@ -318,7 +318,7 @@ body.mobile .rankLine strong{grid-column:4}
 .pipeGrid button.pipeTile svg{width:100%;height:100%;opacity:.58}
 .pipeGrid button.pipeTile.flow svg{opacity:1}
 #pipeState{text-align:center;color:#226758}
-/* v1.11.1 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
+/* v1.12.0 Post-login Social Dashboard, Server Browser, Private Join, Stats & Ranks (Liquid Glass + Soft Claymorphism) */
 .dashShell{position:fixed;inset:0;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));z-index:1;pointer-events:auto;overflow:hidden}
 .dashSide{background:linear-gradient(165deg,rgba(255,255,255,.82),rgba(244,238,255,.72));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:2.5px solid rgba(255,255,255,.94);border-radius:30px;box-shadow:inset 0 2px #fff,0 7px #cbbcf3,0 18px 42px rgba(48,26,88,.18);padding:16px;display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 .dashBrand{display:flex;align-items:center;gap:11px;padding:6px 6px 12px;border-bottom:2px solid rgba(117,83,222,.12);margin-bottom:4px}
@@ -736,6 +736,7 @@ const MATCH_DURATION_MS=900000,REVEAL_MS=10000
 const MATCH_MINUTES=[15,18,17,22,20,25]
 function mapDuration(m){return (MATCH_MINUTES[m]||15)*60000}
 const plushCollection=[
+ ['imran','Imran Khan','hero'],['nawaz','Nawaz Sharif','hero'],['modi','Narendra Modi','hero'],['sherubhai','Sheru Bhai','hero'],
  ['sheru','Sheru Boss','hero'],['chai','Chai Chacha','hero'],['chiku','Captain Chiku','hero'],
  ['dholu','DJ Dholu','hero'],['lassi','Lassi Llama','hero'],['mirchi','Mirchi Mian','hero'],
  ['dora','Doraemon','hero'],['spider','Spider-Man','hero'],['hulk','Hulk','hero'],['goku','Goku','hero'],
@@ -1789,7 +1790,7 @@ function switchInput(next){
  touchInput=next;releaseKeys();resize()
  if(modal==='help')info()
 }
-const APP_VERSION='1.11.1'
+const APP_VERSION='1.12.0'
 function setLoadProgress(pct,label){
  const el=$('loadBar');if(!el)return
  if(pct>=100){el.hidden=true;return}
@@ -2439,6 +2440,7 @@ const customHoodColors=['#ff6e9c','#58a6ff','#4cb983','#ffd05b','#9a74eb','#3531
 
 function puff(parent,o,detail=true){
  const look={...basic,...(o||{})}
+ if(Object.hasOwn(portraitStyles,look.hero))return portraitPuff(parent,look)
  if(Object.hasOwn(palColors,look.hero))return palPuff(parent,look)
  if(['goku','dora','spider','hulk'].includes(look.hero))return winterPuff(parent,look)
  const sp=Math.max(0,Math.min(5,Number(look.species)||0))
@@ -2781,6 +2783,156 @@ function webFabric(){
 }
 // These six mascots share the movement skeleton. Their ears, paws and props
 // follow the same joints in the closet, game, meetings and results.
+// Plush portraits use the standard movement rig, so held objects move with the hands.
+const portraitStyles={
+ imran:['#f2b894','#154d3b','#342728','#193e33'],
+ nawaz:['#f6bf9b','#f7deba','#694539','#4d302a'],
+ modi:['#df9b71','#fff0d4','#fff8eb','#bc7a50'],
+ sherubhai:['#f5b955','#fff8e6','#944826','#f5bd68']
+}
+function portraitPuff(parent,look){
+ const {hero,coat,extra}=look
+ const [skin,suit,hair,shoe]=portraitStyles[hero]
+ const ik=hero==='imran',ns=hero==='nawaz',pm=hero==='modi',lion=hero==='sherubhai'
+ const ink='#241819',white='#fff7e6',brass='#e7ad47',coffee='#57301d'
+ const root=group(parent),g=group(root),hips=group(g),torso=group(g,0,.24,0),head=group(g,0,.90,0)
+ const legL=group(hips,-.25,.34,.02),legR=group(hips,.25,.34,.02),feet=[legL,legR]
+ const armL=group(torso,.51,.5,.09),armR=group(torso,-.51,.5,.09)
+ const earL=group(head),earR=group(head),tail=group(hips,0,.44,-.49)
+ const eyeL=group(head),eyeR=group(head),lidL=group(head),lidR=group(head)
+ const seed=12+Object.keys(portraitStyles).indexOf(hero)
+ const oval=(p,c,x,y,z,w,h=w,d=w,t=0)=>{const m=mesh(p,smallGeo,c,x,y,z,w,h,d);m.rotation.z=t;return m}
+ const bar=(p,c,x,y,z,w,h,d,t=0)=>{const m=mesh(p,opt.low||Math.min(w,h,d)<.055?cube:soft,c,x,y,z,w,h,d);m.rotation.z=t;return m}
+ const cloth=coat?(coat==='parka'?'#2156bf':'#30c7d9'):suit
+ shadow(root,0,0,.88)
+ pMesh(torso,plushGeo.torso,cloth,'knit',0,0,0,.56,.75,.52)
+ pMesh(head,plushGeo.head,skin,'fur',0,.40,0,.74,.72,.71)
+ const dark=lion?'#4e2918':pm?'#fff8ed':ns?'#845638':'#503533'
+ for(const [k,arm,leg,ear,eye,lid] of [[-1,armR,legL,earL,eyeL,lidL],[1,armL,legR,earR,eyeR,lidR]]){
+  pMesh(arm,plushGeo.arm,cloth,'knit',0,-.37,0,.173,.44,.18)
+  oval(arm,lion&&k>0?brass:cloth,0,-.29,.02,.173,.067,.18)
+  oval(arm,skin,0,-.414,.04,.145,.158,.156)
+  oval(leg,ik?suit:shoe,0,-.16,.075,.204,.18,.237)
+  oval(leg,ik?skin:shoe,0,-.217,.173,.192,.126,.21)
+  if(lion){
+   oval(leg,coffee,0,-.235,.38,.065,.05,.012)
+   for(let j=-1;j<=1;j++)oval(leg,coffee,j*.069,-.164,.366,.025,.031,.015)
+  }
+  ear.position.set(k*(lion?.59:.73),lion?.87:.347,lion?.342:0)
+  oval(ear,skin,0,0,0,lion?.19:.091,.152,.11)
+  oval(ear,lion?'#ab5c27':'#df886c',0,0,.095,lion?.106:.044,.085,.022)
+  eye.position.set(k*.281,.417,.68);lid.position.copy(eye.position);lid.visible=false
+  if(lion){
+   oval(head,brass,k*.29,.43,.687,.293,.209,.092,-k*.1)
+   oval(head,'#2a1c19',k*.29,.43,.699,.273,.193,.106,-k*.1)
+   oval(head,'#745748',k*.29-.09,.49,.795,.027,.071,.012,-.56)
+   oval(head,'#ffda8c',k*.125,.22,.69,.176,.144,.106)
+  }else{
+   oval(eye,ink,0,0,0,.094,.103,.066)
+   oval(eye,'!#fff6e8',-.026,.039,.057,.022)
+   oval(lid,ink,0,0,.01,.082,.015,.021)
+   oval(head,'#f59d8a',k*.43,.282,.596,.1,.049,.04)
+  }
+  oval(head,dark,k*.306,lion?.663:.608,.649,.115,pm?.05:.029,.033,-k*.18)
+  if(pm){
+   const rim=ring(head,'#d7b495',k*.273,.417,.758,.208);rim.scale.set(.214,.173,.094)
+   bar(head,'#bd9672',k*.592,.435,.468,.021,.022,.61).rotation.y=-k*.37
+   oval(head,hair,k*.54,.167,.424,.16,.23,.142,-k*.44)
+  }
+  if(pm||lion)oval(head,dark,k*.124,.196,.802,.152,.046,.053,-k*.19)
+  if(!lion){
+   oval(head,hair,k*.646,.669,.009,.121,ns?.278:.328,.386,k*.19)
+   oval(head,hair,k*.673,.56,.264,.056,.185,.11,k*.06)
+   if(!ns)for(let j=0;j<3;j++)oval(head,ik&&j===2?'#64504b':hair,k*(.42+j*.105),.982-j*.082,.28-j*.031,.27,.166-j*.016,.317,-k*(.65-j*.11))
+  }
+  if(!coat&&(ns||pm)){
+   const panel=group(torso,k*.265,.30,.465);panel.rotation.z=-k*.17
+   bar(panel,ns?'#45312b':'#ed8339',0,0,0,.34,.59,.118)
+   const wrap=group(panel,k*.123,0,.065)
+   bar(wrap,pm?'#ffe5ae':'#c49572',0,0,0,.178,.64,.07)
+   for(const a of [-1,1])bar(wrap,pm?'#e17d30':'#87513a',a*.049,0,.036,.023,.63,.01)
+   if(ns)for(let j=-3;j<=3;j++)bar(wrap,j%2?'#774433':'#ffdcaf',0,j*.09,.038,.175,.019,.012)
+  }
+ }
+ oval(head,lion?coffee:pm?'#ef9778':'#ffbd99',0,.31,.723,.116,.086,.093)
+ if(pm||lion){
+  oval(head,ink,0,.109,.724,.158,.086,.05)
+  oval(head,'#ff9393',0,.077,.765,.09,.032,.019)
+ }else for(let j=-2;j<=2;j++)oval(head,coffee,j*.048,.137+.009*j*j,.696-.003*j*j,.037,.011,.019,j*.34)
+ if(lion){
+  bar(head,brass,0,.56,.745,.38,.023,.025)
+  for(let j=0;j<22;j++){
+   const a=j*tau/22
+   oval(head,j%2?'#a45323':'#bf682c',.765*Math.sin(a),.425+.735*Math.cos(a),-.026,.183,.296,.389,.54-a)
+  }
+  for(let j=-2;j<=2;j++)oval(head,j%2?'#b15825':'#d08138',j*.127,1.048,.392,.12,.236,.123,-j*.379)
+  oval(head,hair,0,.438,-.414,.799,.771,.399)
+  if(!coat)for(let j=-5;j<=5;j++)oval(torso,brass,j*.072,.329+j*j*.009,.556-j*j*.004,.044)
+  const mic=group(armR,0,-.377,.19);mic.rotation.z=-.11
+  cyl(mic,ink,0,0,0,.053,.49);oval(mic,'#88848a',0,.292,0,.119,.148,.119)
+  cyl(mic,'#c0bfc5',0,.285,0,.122,.031)
+  if(extra!=='cane'){
+   const bag=group(armL,0,-.568,.151);bag.rotation.z=-.46
+   ring(bag,coffee,0,.104,0,.083)
+   bar(bag,coffee,0,-.041,0,.419,.268,.156)
+   bar(bag,brass,0,-.038,.082,.235,.088,.019)
+   for(let k of [-1,1])bar(bag,brass,k*.164,-.039,.08,.019,.26,.012)
+  }
+ }else{
+  oval(head,hair,0,ns?.617:.77,-.321,.707,ns?.453:.43,.412)
+  if(!ns){
+   oval(head,hair,0,1.001,0,.586,.211,.508)
+   for(let j=-2;j<=2;j++)oval(head,ik&&j===-1?'#493935':hair,.118*j,.996-.021*Math.abs(j),.403,.158,.268,.19,ik?-1.04+j*.068:-1.23+j*.044)
+   if(ik)oval(head,hair,-.292,.842,.575,.045,.194,.06,-.546)
+  }else for(let j=0;j<4;j++)oval(head,j%2?'#ad7651':'#855439',.052*j,1.044-j*.016,.061,.326,.049,.19,-.073*j)
+ }
+ if(pm){
+  oval(head,hair,0,.017,.434,.544,.229,.266)
+  for(let j=-2;j<=2;j++)oval(head,hair,j*.152,-.024+.018*j*j,.613-.025*j*j,.162,.152,.102)
+  bar(head,'#c09577',0,.445,.761,.145,.018,.023)
+  if(!coat){
+   for(const k of [-1,1])bar(torso,coffee,k*.151,.441,.591,.027,.407,.027,-k*.34)
+   bar(torso,ink,0,.248,.6,.35,.215,.126)
+   bar(torso,'#b5afaa',0,.327,.669,.342,.046,.014)
+   ring(torso,'#d3c6ad',0,.239,.678,.084)
+   oval(torso,'#25364c',0,.239,.68,.077,.077,.022)
+  }
+  const lotus=group(armR,0,-.311,.176);lotus.rotation.z=.27
+  cyl(lotus,'#56963d',0,.034,0,.022,.39)
+  oval(lotus,'#669643',0,.187,0,.199,.05,.102)
+  for(let j=-2;j<=2;j++)oval(lotus,j%2?'#ff88a3':'#ffbfd1',j*.063,.278-.018*Math.abs(j),.02*Math.abs(j),.057,.132,.054,-.39*j)
+ }
+ if(ik||ns){
+  const hand=ik?armR:armL
+  if(ik||extra!=='cane'){
+   const bat=group(hand,0,-.411,.213);bat.rotation.z=ik?.78:-.75
+   cyl(bat,ik?ink:'#3d5379',0,.043,0,.038,.345)
+   bar(bat,'#edbb79',0,.493,0,.172,.593,.084)
+   bar(bat,'#ba4933',0,.304,.043,.058,.212,.008,.19)
+  }
+  if(ik){
+   if(!coat&&extra!=='scarf'){
+    oval(torso,'#097347',0,.533,0,.6,.143,.609)
+    oval(torso,'#c51c31',0,.47,0,.594,.092,.638,.147)
+    for(let j=0;j<2;j++)bar(torso,j?'#046b46':'#bb1428',.231+j*.109,.253,.533,.114,.475,.076,-.062)
+   }
+   if(extra!=='cane')for(let j=0;j<14;j++)oval(armL,coffee,.106*Math.sin(j*tau/14),-.511+.158*Math.cos(j*tau/14),.195,.032)
+  }else{
+   const cub=group(armR,0,-.345,.24)
+   oval(cub,'#ac5928',0,.066,0,.187,.191,.092)
+   oval(cub,'#ffc660',0,.066,.058,.141,.137,.073)
+   for(const k of [-1,1]){
+    oval(cub,ink,k*.056,.096,.13,.018)
+    oval(cub,'#ffc966',k*.109,.193,.017,.048)
+   }
+   oval(cub,coffee,0,.043,.135,.034,.021,.013)
+  }
+ }
+ if(!coat&&!pm)for(let j=0;j<3;j++)oval(torso,lion?brass:ns?'#ddb484':'#3c7458',0,.131+j*.117,.54,.024)
+ batch(earL,opt.low);batch(earR,opt.low)
+ return finishPuff(look,{root,g,hips,torso,head,armL,armR,legL,legR,earL,earR,tail,eyeL,eyeR,lidL,lidR,feet,seed})
+}
+
 const palColors={
  sheru:['#ffbc44','#2760b1','#a54526','#ffd654'],
  chai:['#c07949','#007f82','#623634','#ffc66e'],
@@ -3052,7 +3204,7 @@ function winterPuff(parent,look){
 function finishPuff(look,{root,g,hips,torso,head,armL,armR,legL,legR,earL,earR,tail,eyeL,eyeR,lidL,lidR,feet,seed}){
  const {hero,extra}=look
  if(!hero&&['santa','crown'].includes(extra)){earL.clear();earR.clear()}
- const hat=hero?group(head,0,hero==='goku'||hero==='hulk'?.176:.064,0):head
+ const hat=hero?group(head,0,hero==='sherubhai'?.282:hero==='goku'||hero==='hulk'||['imran','modi'].includes(hero)?.183:hero==='nawaz'?.032:.064,0):head
 
  if(look.coat){
   for(let j=0;j<3;j++)ball(torso,gold,0,.15+j*.135,.57,.038)
@@ -4820,7 +4972,7 @@ function closetUI(){
  const k=tab
  const tools='<div class="top">'+circle('home','back','Back')+badge()+'</div><div class="bottom" style="justify-content:center;'+(phone()?'bottom:55%;right:max(3vw,env(safe-area-inset-right))':'right:53%')+'">'+circle('minus','minus','Zoom out')+'<span class="pill">Drag to rotate</span>'+circle('plus','plus','Zoom in')+'</div>'
  if(k==='friends'){
-  ui.innerHTML=tools+'<div class="card side col palPane"><div class="between"><h2>Fluff Friends</h2>'+btn('tab:species','Regular closet')+'</div><small>10 characters · Equip to save your look</small>'+collectionCards()+'</div>'
+  ui.innerHTML=tools+'<div class="card side col palPane"><div class="between"><h2>Fluff Friends</h2>'+btn('tab:species','Regular closet')+'</div><small>14 characters · Equip to save your look</small>'+collectionCards()+'</div>'
   return
  }
  ui.innerHTML=tools+'<div class="card side col"><div class="between"><h2>Fluff closet</h2>'+btn('tab:friends','Friends','','primary')+'</div><div class="wrap">'+Object.keys(closet).map(key=>btn('tab:'+key,key[0].toUpperCase()+key.slice(1),'',k===key?'selected':'','style="padding:8px 12px;min-height:36px;font-size:14px"')).join('')+'</div><div class="tile wrap">'+closet[k].map((item,i)=>{

@@ -122,7 +122,7 @@
           },
           ".write": "auth != null && (auth.token.firebase.sign_in_provider === 'anonymous' || auth.token.firebase.sign_in_provider === 'google.com') && auth.uid === $uid && data.parent().child('provider').val() === auth.token.firebase.sign_in_provider && newData.exists()",
           "hero": {
-            ".validate": "newData.isString() && newData.val().matches(/^(goku|dora|spider|hulk|sheru|chai|chiku|dholu|lassi|mirchi)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(goku|dora|spider|hulk|sheru|chai|chiku|dholu|lassi|mirchi|imran|nawaz|modi|sherubhai)$/)"
           },
           "coat": {
             ".validate": "newData.isString() && newData.val().matches(/^(parka|frost)$/) && newData.parent().parent().child('winterOwned').child(newData.val()).val() === true"

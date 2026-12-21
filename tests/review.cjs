@@ -680,7 +680,7 @@ test('RTDB rules-enforced 10-player capacity, 11th player rejection, finish, and
  assert.equal(leaver.diags.length,0)
 })
 
-test('v1.11.1 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
+test('v1.12.0 UI, RTDB security rules, private passkey proof, host kick/closeRoom, and stats telemetry',async()=>{
  // 1. UI & Rules sanity: no Quick Play button, 3D disabled on home, security rules present
  assert(!app.includes("btn('public'"),'Quick Play button removed from UI')
  assert(app.includes("if(screen!=='home')R.render(scene,cam)"),'3D canvas rendering skipped on dashboard home')
@@ -863,7 +863,7 @@ test('live server.cjs HTTP E2E: auth, public/private passkey rooms, inspect, kic
    return {status:r.status,data:await r.json()}
   }
   const rt=await call('/runtime')
-  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.11.1')
+  assert.equal(rt.status,200);assert.equal(rt.data.version,'1.12.0')
 
   const authUser=async(op,name)=>{
    const a=await call('/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name})})
@@ -1444,7 +1444,7 @@ test('ten free characters on every account, existing extras only, no event shop 
  for(const src of [app,server])assert(!/eventOpen\(|winterPurchase\(|winterReward\(|op==='winterBuy'/.test(src))
  for(const c of [deckContext(),srv]){
   for(const [m,min] of [15,18,17,22,20,25].entries())assert.equal(c.mapDuration(m),min*60000)
-  for(const hero of ['sheru','chai','chiku','dholu','lassi','mirchi','goku','dora','spider','hulk']){
+  for(const hero of ['imran','nawaz','modi','sherubhai','sheru','chai','chiku','dholu','lassi','mirchi','goku','dora','spider','hulk']){
    assert.equal(c.collectionLook({hero}).hero,hero)
    assert(profile.equippedItems.hero['.validate'].includes(hero))
   }

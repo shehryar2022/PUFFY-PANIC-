@@ -1,3 +1,9 @@
+# Puffy Panic 1.12.0
+
+![Imran Khan, Nawaz Sharif, Narendra Modi and Sheru Bhai](plush-four.png)
+
+Open Closet → Friends to equip one of fourteen free characters. Sheru Boss and Sheru Bhai are separate looks. The four new models share the gameplay skeleton, with hand props attached to animated joints. The matching Realtime Database rules add four allowed hero IDs.
+
 # Puffy Panic 1.11.0
 
 ![Sheru Boss, Chai Chacha, Captain Chiku, DJ Dholu, Lassi Llama and Mirchi Mian](fluff-friends.png)

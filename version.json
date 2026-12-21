@@ -1,10 +1,10 @@
 {
-  "currentVersion": "1.11.1",
-  "latestVersion": "1.11.1",
-  "minSupportedVersion": "1.11.1",
+  "currentVersion": "1.12.0",
+  "latestVersion": "1.12.0",
+  "minSupportedVersion": "1.12.0",
   "mandatory": true,
   "title": "Puffy Panic — Fluff Friends",
   "description": "Install the latest Puffy Panic build before joining a room.",
-  "releaseNotes": "Six new plush friends and four returning heroes are free in the Closet. Snowy Base stays open as a regular map. Winter purchases and point awards have ended.",
+  "releaseNotes": "Four new free plush characters in Closet → Friends. All previous looks are still available.",
   "updateUrl": "/"
 }
