@@ -1,3 +1,9 @@
+# Puffy Panic 1.14.1
+
+![Updated Mahatma Gandhi plush with three optional looks](gandhi-plush.png)
+
+A new face, round wire frames and a folded shawl for Mahatma Gandhi. The default look has empty hands. The walking stick, pocket watch, lotus and camera shown here are optional. Find them in Closet → Accessories.
+
 # Puffy Panic 1.14.0
 
 ![Mahatma Gandhi in his default look, with a walking stick and pocket watch, and with a lotus and camera](plush-wardrobe.png)
